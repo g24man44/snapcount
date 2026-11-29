@@ -2279,6 +2279,7 @@ function renderLeague(v, L){
         const ot = d.teams.find(t => t.id === opp.id) || {name:"Opponent"};
         h += '<div class="card heroCard' + (m.platform === "flea" && g.id ? ' tapable" data-game="' + esc(g.id) : "") + '">' + matchupHero(d, me, g, false) + (m.platform === "flea" && g.id ? '<p class="small" style="text-align:center;margin:10px 0 0;color:var(--accent);font-weight:700">See the full box score ›</p>' : "") + "</div>";
         if (me.mine) h += '<button type="button" class="gbglink" data-gbgopen="1">Game by game: which NFL games decide it ›</button>';
+        if (me.mine) h += '<button type="button" class="gbglink" data-blkopen="1">Block your opponent: free agents they need ›</button>';
         if (me.mine) h += tauntRow(L);
       }
       const right = p => {
@@ -2326,6 +2327,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="cutBtn"><i class=ic-list aria-hidden=true></i>Who to cut</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hcBtn"><i class=ic-medic aria-hidden=true></i>Handcuffs</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="nmuBtn"><i class=ic-medic aria-hidden=true></i>Next man up: injury cover</button>');
+    if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="blkBtn"><i class=ic-target aria-hidden=true></i>Block your opponent: who they need</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hncBtn"><i class=ic-flame aria-hidden=true></i>Hot and cold: who’s trending</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="gbgBtn"><i class=ic-calendar aria-hidden=true></i>Game by game: where it’s won</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="fcBtn"><i class=ic-target aria-hidden=true></i>Floor or ceiling: lineup that wins</button>');
@@ -2337,7 +2339,7 @@ function renderLeague(v, L){
     if (["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="pbBtn"><i class=ic-list aria-hidden=true></i>Pick bank: who owns every pick</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "swapBtn", "histBtn", "rcBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "swapBtn", "histBtn", "rcBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2406,6 +2408,7 @@ function renderLeague(v, L){
   const ctb = v.querySelector("#cutBtn"); if (ctb) ctb.addEventListener("click", () => openCuts(L));
   const hcb = v.querySelector("#hcBtn"); if (hcb) hcb.addEventListener("click", () => openHandcuffs(L));
   const nmb = v.querySelector("#nmuBtn"); if (nmb) nmb.addEventListener("click", () => openNextManUp(L));
+  const blb = v.querySelector("#blkBtn"); if (blb) blb.addEventListener("click", () => openBlock(L));
   const hnb = v.querySelector("#hncBtn"); if (hnb) hnb.addEventListener("click", () => openHotCold(L));
   const kdb = v.querySelector("#kdBtn"); if (kdb) kdb.addEventListener("click", () => openKD(L));
   const pmb = v.querySelector("#pmBtn"); if (pmb) pmb.addEventListener("click", () => openPoSched(L));
@@ -2414,6 +2417,7 @@ function renderLeague(v, L){
   const fcb = v.querySelector("#fcBtn"); if (fcb) fcb.addEventListener("click", () => openFloorCeiling(L));
   const gbb = v.querySelector("#gbgBtn"); if (gbb) gbb.addEventListener("click", () => openGameByGame(L));
   v.querySelectorAll("[data-gbgopen]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openGameByGame(L); }));
+  v.querySelectorAll("[data-blkopen]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openBlock(L); }));
   const wvb = v.querySelector("#wvBtn"); if (wvb) wvb.addEventListener("click", () => openWaiverReport(L));
   const pkb = v.querySelector("#pkBtn"); if (pkb) pkb.addEventListener("click", () => openPickem(L));
   const shb = v.querySelector("#showBtn"); if (shb) shb.addEventListener("click", () => openShow(L));
@@ -6826,6 +6830,7 @@ async function edgeWeek(L, el){
   if (!/data-luopen/.test(h)) h += '<button type="button" class="btn ghost" data-luopen="1" style="width:100%;margin-top:10px"><i class=ic-pencil aria-hidden=true></i> Set your lineup</button>';
   if (g) h += '<button type="button" class="btn ghost" data-fcopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Floor or ceiling: the lineup that wins most often</button>';
   if (g) h += '<button type="button" class="btn ghost" data-gbgopen="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Game by game: which NFL games decide your matchup</button>';
+  if (g) h += '<button type="button" class="btn ghost" data-blkopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Block your opponent: free agents they need</button>';
   h += '<button type="button" class="btn ghost" data-planopen="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Bye &amp; injury planner: next 4 weeks</button>';
   el.innerHTML = h;
   wireRows(el);
@@ -6833,6 +6838,7 @@ async function edgeWeek(L, el){
   el.querySelectorAll("[data-planopen]").forEach(b => b.addEventListener("click", openPlanner));
   el.querySelectorAll("[data-fcopen]").forEach(b => b.addEventListener("click", () => openFloorCeiling(L)));
   el.querySelectorAll("[data-gbgopen]").forEach(b => b.addEventListener("click", () => openGameByGame(L)));
+  el.querySelectorAll("[data-blkopen]").forEach(b => b.addEventListener("click", () => openBlock(L)));
   el.querySelectorAll("[data-wxopen]").forEach(b => b.addEventListener("click", openWeather));
 }
 
@@ -8693,6 +8699,104 @@ async function openNextManUp(L){
     body.innerHTML = h;
     wireRows(body);
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t test your depth: ' + esc(e.message) + "</div>"; }
+}
+
+/* ===================== Block your opponent: free agents who'd help this week's opponent most ===================== */
+// This week's opponent's best lineup from their roster as it stands (bye weeks, players ruled out and games already
+// played count), then the same lineup with each top free agent added: the gain is what that pickup is worth to them.
+// The same test on your roster shows which pickups help you too, and the win chance shows what a block protects.
+async function blkPlan(L){
+  const d = L.detail, me = d.teams.find(t => t.mine);
+  if (!me) return {none: "Pick your team first."};
+  const g = (d.games || []).find(x => x.a.id === me.id || x.b.id === me.id);
+  const opp = g ? d.teams.find(t => t.id === (g.a.id === me.id ? g.b.id : g.a.id)) : null;
+  if (!opp) return {none: "You don’t have a matchup this week."};
+  await Promise.all([getPlayers(), getProj(), gamesAt ? null : loadScoreboard().catch(() => {}), rosterFor(L, me).catch(() => null), rosterFor(L, opp).catch(() => null)]);
+  ensureSidIndex();
+  if (nflList.length && nflList.every(x => x.state === "post")) return {me, opp, over: true};
+  // Players whose games are over count what they scored; games under way count the larger of points so far and projection.
+  const pj = p => { const v = projFor(L, p) ?? 0, st = gameState(p.team), pts = Number(p.pts) || 0; return st === "post" ? (p.pts != null || L.meta.platform === "flea" ? pts : v) : st === "in" ? Math.max(pts, v) : v; };
+  const slots = edgeSlots(L);
+  const usable = t => (t.roster || []).filter(p => p.name && p.slot !== "ir" && !p.taxi);
+  const mineBase = optimize(usable(me), slots, pj), oppBase = optimize(usable(opp), slots, pj);
+  // Their holes: a starting spot that's empty, or filled by someone projected well under a normal starter.
+  const holes = oppBase.list.filter(x => !x.locked && (!x.p || (WEAK[x.slot] != null && x.v < WEAK[x.slot])));
+  const outs = usable(opp).filter(p => p.slot === "start" && !isLocked(p) && (OUTISH_C.test(String(p.inj || "")) || gameState(p.team) === "bye"));
+  // Free agents at every position a lineup spot can use, playing in a game that hasn't started.
+  const POS = [...new Set(slots.flatMap(s => FLEX[s] || [s === "DEF" && L.meta.platform === "flea" ? "D/ST" : s]))];
+  const pools = await Promise.all(POS.map(pos => faPool(L, pos).catch(() => [])));
+  const seen = new Set(), fas = [];
+  pools.forEach(list => list.slice(0, 12).forEach(p => {
+    const k = norm(p.name) + "|" + p.pos;
+    if (!p.name || seen.has(k) || !p.team || isLocked(p) || OUTISH_C.test(String(p.inj || "")) || gameState(p.team) === "bye" || pj(p) <= 0.5) return;
+    seen.add(k); fas.push(p);
+  }));
+  const rows = fas.map(p => {
+    const o = optimize(usable(opp).concat([p]), slots, pj), m = optimize(usable(me).concat([p]), slots, pj);
+    const spot = o.list.find(x => x.p === p);
+    const bumped = spot ? oppBase.list.find(x => x.slot === spot.slot && x.p && !o.list.some(y => y.p === x.p)) || oppBase.list.find(x => x.p && !o.list.some(y => y.p === x.p)) : null;
+    return {p, them: Math.max(0, o.total - oppBase.total), you: Math.max(0, m.total - mineBase.total), slot: spot ? spot.slot : null, bumped: bumped ? bumped.p : null};
+  }).filter(r => r.them > 0.05 || r.you > 0.05).sort((a, b) => b.them - a.them || b.you - a.you);
+  // Win chance from the projected gap, with less spread the more of the week is already played.
+  const left = t => t.list.filter(x => x.p && !x.locked).reduce((s, x) => s + x.v, 0) + t.list.filter(x => x.p && x.locked && gameState(x.p.team) === "in").reduce((s, x) => s + x.v / 2, 0);
+  const share = Math.min(1, (left(mineBase) + left(oppBase)) / Math.max(1, mineBase.total + oppBase.total));
+  const sc = Math.max(3, 14 * Math.sqrt(share));
+  const wpOf = (a, b) => 1 / (1 + Math.exp(-(a - b) / sc));
+  const wp = wpOf(mineBase.total, oppBase.total);
+  const top = rows.filter(r => r.them >= 1).slice(0, 2);
+  // If they picked up the two best, and if you took the best one first.
+  let worst = oppBase.total; if (top.length) worst = optimize(usable(opp).concat(top.map(r => r.p)), slots, pj).total;
+  const best = rows[0] && rows[0].them >= 1 ? rows[0] : null;
+  const after = best ? wpOf(mineBase.total + best.you, oppBase.total) : wp, risk = wpOf(mineBase.total, worst);
+  // The bench player you'd miss least this week, if a block means dropping someone.
+  const inLu = new Set(mineBase.list.filter(x => x.p).map(x => x.p));
+  const cut = usable(me).filter(p => !inLu.has(p) && !isLocked(p)).sort((a, b) => pj(a) - pj(b))[0] || null;
+  return {me, opp, mineBase, oppBase, holes, outs, rows, wp, after, risk, worst, best, cut, pj, fasN: fas.length};
+}
+async function openBlock(L){
+  const body = openSheetShell("Block your opponent");
+  body.innerHTML = '<p class="spin">Checking which free agents would help your opponent most…</p>';
+  try {
+    const P = await blkPlan(L);
+    if (P.none) { body.innerHTML = '<div class="card"><p style="margin:0">' + esc(P.none) + "</p></div>"; return; }
+    if (P.over) { body.innerHTML = '<div class="card"><p style="margin:0"><b>This week’s games are over.</b> Check back once next week’s matchup with ' + esc(P.opp.name) + " or your next opponent is set.</p></div>"; return; }
+    const r1 = x => x.toFixed(1), pc = x => x < 0.005 ? "under 1%" : x > 0.995 ? "over 99%" : Math.round(x * 100) + "%", O = P.opp;
+    const tag = (txt, t) => '<span class="chip' + (t ? " " + t : "") + '" style="padding:4px 8px">' + txt + "</span>";
+    const row = (p, right, sub) => miniRow(p, right, sub).replace("<small>", '<small style="white-space:normal">');
+    const lab = s => SLOT_LABEL[s] || s;
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Your opponent this week is <b>' + esc(O.name) + "</b>. If they have a hole in their lineup, the best free agent can swing the matchup. Adding that player first keeps that player off their roster. Built from this week’s projections" + (L.meta.platform === "flea" ? " in your league’s scoring" : "") + ".</p>";
+    h += '<div class="card heroCard">';
+    const B = P.best;
+    if (!B) h += '<p style="margin:0"><b>No need to block anyone.</b></p><p class="small" style="margin:6px 0 0">' + (P.fasN ? "No free agent would add even a point to " + esc(O.name) + "’s best lineup this week" : "There aren’t any useful free agents left whose games haven’t started") + ". Keep your roster spots.</p>";
+    else {
+      const decided = P.wp < 0.03 || P.wp > 0.97, big = B.them >= 3 && !decided;
+      h += '<p style="margin:0"><b>' + (big ? "Block " + esc(B.p.name) + "." : decided ? "This matchup is all but decided, so a block won’t change it." : "Low stakes: " + esc(B.p.name) + " would help them a little.") + "</b></p>" +
+        '<p class="small" style="margin:6px 0 0">He’d add <b>' + r1(B.them) + " points</b> to " + esc(O.name) + "’s best lineup" + (B.slot ? " at " + esc(lab(B.slot)) : "") + (B.bumped ? ", in place of " + esc(B.bumped.name) + " (" + r1(P.pj(B.bumped)) + ")" : "") + "." +
+        (B.you >= 1 ? " He’d also add " + r1(B.you) + " to your lineup, so the pickup helps you twice." : " He wouldn’t crack your lineup, so this is purely a block.") + (decided && B.you < 1 ? " Save your roster spot for next week." : "") + "</p>";
+      h += '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0 0;margin-top:10px;border-top:1px solid var(--line)"><span class="small">Your win chance now</span><b>' + pc(P.wp) + "</b></div>";
+      if (P.risk < P.wp - 0.005) h += '<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0 0"><span class="small">If they add ' + (P.rows.filter(r => r.them >= 1).length > 1 ? "the two best" : "him") + '</span><b style="color:var(--warn)">' + pc(P.risk) + "</b></div>";
+      if (P.after > P.wp + 0.005) h += '<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0 0"><span class="small">If you add him and start him</span><b style="color:var(--ok)">' + pc(P.after) + "</b></div>";
+      if (P.cut && big) h += '<p class="small" style="margin:8px 0 0">Need a roster spot? Your least useful bench player this week is ' + esc(P.cut.name) + " (" + r1(P.pj(P.cut)) + " projected). In dynasty and keeper leagues, only drop someone you wouldn’t miss later.</p>";
+    }
+    h += "</div>";
+    // Their lineup this week, holes first.
+    const holeSet = new Set(P.holes);
+    h += "<h3>" + esc(O.name) + "’s best lineup · " + r1(P.oppBase.total) + "</h3>";
+    if (P.outs.length) h += '<ul class="reasons">' + P.outs.map(p => '<li class="good">Their starter ' + esc(p.name) + (gameState(p.team) === "bye" ? " is on bye" : " is " + esc(p.inj)) + ".</li>").join("") + "</ul>";
+    h += '<ul class="plist">' + P.oppBase.list.map(x => x.p ? row(x.p, '<span class="avg">' + r1(x.v) + "<small>" + (x.locked ? (gameState(x.p.team) === "post" ? "final" : "live") : "proj") + "</small></span>", '<em class="pt" data-pos="' + esc(x.p.pos) + '">' + esc(lab(x.slot)) + "</em>" + gameLine(x.p.team) + (holeSet.has(x) ? " " + tag("weak spot", "ok") : "")) :
+      '<li><div class="prow"><span class="av" aria-hidden="true"><i>–</i></span><span class="pname"><b>' + esc(lab(x.slot)) + ": nobody</b><small style=\"white-space:normal\">Empty spot: any free agent here is a big add for them</small></span><span class=\"pts\">" + tag("hole", "ok") + "</span></div></li>").join("") + "</ul>";
+    if (P.rows.length) {
+      const list = P.rows.slice(0, 10), mx = Math.max(3, ...list.map(r => r.them));
+      h += "<h3>Free agents who’d help them</h3>" + '<p class="small" style="margin:-2px 2px 8px">Points each one adds to their best lineup this week, and to yours.</p><ul class="plist">' + list.map(r => {
+        const bar = '<span style="display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden"><span style="display:block;height:100%;width:' + Math.max(2, r.them / mx * 100).toFixed(1) + "%;background:" + (r.them >= 3 ? "var(--warn)" : "var(--ink)") + '"></span></span>';
+        const sub = posTag(r.p) + esc(r.p.team || "") + " · " + r1(P.pj(r.p)) + " projected" + (r.them >= 0.05 && r.slot ? " · would start at " + esc(lab(r.slot)) + " for them" : " · wouldn’t start for them") + (r.you >= 1 ? " · " + tag("helps you +" + r1(r.you), "ok") : "") + bar;
+        return row(r.p, '<span class="avg">+' + r1(r.them) + "<small>for them</small></span>", sub);
+      }).join("") + "</ul>" + '<div class="actions" style="margin-top:8px">' + extBtn(waiverUrl(L), "Add players in " + siteName(L)) + "</div>";
+    }
+    h += '<p class="small muted" style="margin:10px 4px 0">Only players whose games haven’t started, who aren’t ruled out or on bye. Starters already playing stay in their lineup. Win chance compares both best lineups’ projections. If your league uses waivers, a claim may decide who gets him, so put in the claim early.</p>';
+    body.innerHTML = h;
+    wireRows(body);
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t check the waiver wire: ' + esc(e.message) + "</div>"; }
 }
 
 /* ===================== Hot and cold: who's trending, and whether the playing time backs it up ===================== */
