@@ -1198,7 +1198,7 @@ async function sleeperDetail(L){
     const roster = (r.players || []).map(pid => {
       const p = players[pid] || [pid, "", "", null, null];
       return {id:pid, name:p[0], pos:p[1] || (/^[A-Z]{2,3}$/.test(pid) ? "DEF" : ""), team:p[2], inj:p[3], injPart:p[4],
-        slot: starters.has(pid) ? "start" : reserve.has(pid) ? "ir" : "bench", pts: pp[pid]};
+        slot: starters.has(pid) ? "start" : reserve.has(pid) ? "ir" : "bench", pts: pp[pid], lslot: starters.has(pid) ? (((lg && lg.roster_positions) || [])[(r.starters || []).indexOf(pid)] || null) : null};
     });
     return {id:String(r.roster_id), name:(u.metadata && u.metadata.team_name) || u.display_name || ("Team " + r.roster_id), logo: u.avatar ? "https://sleepercdn.com/avatars/thumbs/" + u.avatar : "",
       owner:u.display_name || "", div: s.division || null, w:s.wins||0, l:s.losses||0, t:s.ties||0,
@@ -2067,13 +2067,13 @@ function renderLeagues(v){
 /* ---------- NFL games (live status for every player) ---------- */
 const TEAM_ALIAS = {WSH:"WAS", JAC:"JAX", LA:"LAR", OAK:"LV", SD:"LAC"};
 const tnorm = t => { t = String(t || "").toUpperCase(); return TEAM_ALIAS[t] || t; };
-let nflGames = {}, gamesAt = 0, nflList = [];
+let nflGames = {}, gamesAt = 0, nflList = [], nflWeek = null;
 async function loadScoreboard(){
   try {
     const r = await api("/api/scoreboard");
     const map = {};
     (r.games || []).forEach(g => { map[tnorm(g.away)] = g; map[tnorm(g.home)] = g; });
-    nflGames = map; nflList = r.games || []; gamesAt = Date.now();
+    nflGames = map; nflList = r.games || []; gamesAt = Date.now(); nflWeek = r.week || null;
     if (!wxAt && (r.games || []).some(g => g.state === "pre")) loadWeather().catch(() => {});
   } catch(e){}
 }
@@ -2199,6 +2199,11 @@ const SCORE_IDX = {ppr:0, half:1, std:2};
 function seasonPts(pid, fmtKey){ const s = sstats && sstats[pid]; if (!s) return null; return {pts:s[SCORE_IDX[fmtKey] || 0], gp:s[3]}; }
 
 /* ---------- Fleaflicker: live lineup for one team ---------- */
+// Fleaflicker names lineup spots by who can play there ("RB/WR/TE"); map them to the app's slot names.
+function fleaSlotName(pos){
+  const lab = String((pos && pos.label) || "").toUpperCase();
+  return ({"RB/WR/TE": "FLEX", "QB/RB/WR/TE": "SUPER_FLEX", "WR/TE": "REC_FLEX", "RB/WR": "WRRB_FLEX", "WR/RB": "WRRB_FLEX"})[lab] || lab || null;
+}
 async function fleaTeamRoster(L, team){
   try {
     const r = await api(fq("FetchRoster", {league_id:L.meta.id, team_id:team.id}));
@@ -2213,7 +2218,7 @@ async function fleaTeamRoster(L, team){
         inj: inj ? (inj.typeAbbreviaition || inj.typeAbbreviation || inj.typeFull) : null,
         injPart: inj ? (inj.description || inj.typeFull) : null,
         slot: grp === "START" ? "start" : (grp === "INJURED" || grp === "IR") ? "ir" : "bench",
-        pts: pts, proj: proj, avg: val(lp.seasonAverage), tot: val(lp.seasonTotal), ...fleaExtras(lp, p, L.meta.id)});
+        pts: pts, proj: proj, avg: val(lp.seasonAverage), tot: val(lp.seasonTotal), lslot: grp === "START" ? fleaSlotName(s.position) : null, ...fleaExtras(lp, p, L.meta.id)});
     }));
     if (out.length) {
       team.roster = out; team.live = true; team.liveAt = Date.now();
@@ -2280,6 +2285,7 @@ function renderLeague(v, L){
         h += '<div class="card heroCard' + (m.platform === "flea" && g.id ? ' tapable" data-game="' + esc(g.id) : "") + '">' + matchupHero(d, me, g, false) + (m.platform === "flea" && g.id ? '<p class="small" style="text-align:center;margin:10px 0 0;color:var(--accent);font-weight:700">See the full box score ›</p>' : "") + "</div>";
         if (me.mine) h += '<button type="button" class="gbglink" data-gbgopen="1">Game by game: which NFL games decide it ›</button>';
         if (me.mine) h += '<button type="button" class="gbglink" data-blkopen="1">Block your opponent: free agents they need ›</button>';
+        if (me.mine) { const gn = gtdCount(L, me); if (gn) h += '<button type="button" class="gbglink" data-gtdopen="1">Game-time decisions: ' + gn + " starter" + (gn > 1 ? "s" : "") + " to sort out ›</button>"; }
         if (me.mine) h += tauntRow(L);
       }
       const right = p => {
@@ -2327,6 +2333,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="cutBtn"><i class=ic-list aria-hidden=true></i>Who to cut</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hcBtn"><i class=ic-medic aria-hidden=true></i>Handcuffs</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="nmuBtn"><i class=ic-medic aria-hidden=true></i>Next man up: injury cover</button>');
+    if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="gtdBtn"><i class=ic-medic aria-hidden=true></i>Game-time decisions: backup plans</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="blkBtn"><i class=ic-target aria-hidden=true></i>Block your opponent: who they need</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hncBtn"><i class=ic-flame aria-hidden=true></i>Hot and cold: who’s trending</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="gbgBtn"><i class=ic-calendar aria-hidden=true></i>Game by game: where it’s won</button>');
@@ -2339,7 +2346,7 @@ function renderLeague(v, L){
     if (["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="pbBtn"><i class=ic-list aria-hidden=true></i>Pick bank: who owns every pick</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "swapBtn", "histBtn", "rcBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "swapBtn", "histBtn", "rcBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2418,6 +2425,8 @@ function renderLeague(v, L){
   const gbb = v.querySelector("#gbgBtn"); if (gbb) gbb.addEventListener("click", () => openGameByGame(L));
   v.querySelectorAll("[data-gbgopen]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openGameByGame(L); }));
   v.querySelectorAll("[data-blkopen]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openBlock(L); }));
+  v.querySelectorAll("[data-gtdopen]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openGameTime(L); }));
+  const gtb = v.querySelector("#gtdBtn"); if (gtb) gtb.addEventListener("click", () => openGameTime(L));
   const wvb = v.querySelector("#wvBtn"); if (wvb) wvb.addEventListener("click", () => openWaiverReport(L));
   const pkb = v.querySelector("#pkBtn"); if (pkb) pkb.addEventListener("click", () => openPickem(L));
   const shb = v.querySelector("#showBtn"); if (shb) shb.addEventListener("click", () => openShow(L));
@@ -6831,6 +6840,7 @@ async function edgeWeek(L, el){
   if (g) h += '<button type="button" class="btn ghost" data-fcopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Floor or ceiling: the lineup that wins most often</button>';
   if (g) h += '<button type="button" class="btn ghost" data-gbgopen="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Game by game: which NFL games decide your matchup</button>';
   if (g) h += '<button type="button" class="btn ghost" data-blkopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Block your opponent: free agents they need</button>';
+  h += '<button type="button" class="btn ghost" data-gtdopen="1" style="width:100%;margin-top:10px"><i class=ic-medic aria-hidden=true></i> Game-time decisions: questionable starters and backups</button>';
   h += '<button type="button" class="btn ghost" data-planopen="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Bye &amp; injury planner: next 4 weeks</button>';
   el.innerHTML = h;
   wireRows(el);
@@ -6839,6 +6849,7 @@ async function edgeWeek(L, el){
   el.querySelectorAll("[data-fcopen]").forEach(b => b.addEventListener("click", () => openFloorCeiling(L)));
   el.querySelectorAll("[data-gbgopen]").forEach(b => b.addEventListener("click", () => openGameByGame(L)));
   el.querySelectorAll("[data-blkopen]").forEach(b => b.addEventListener("click", () => openBlock(L)));
+  el.querySelectorAll("[data-gtdopen]").forEach(b => b.addEventListener("click", () => openGameTime(L)));
   el.querySelectorAll("[data-wxopen]").forEach(b => b.addEventListener("click", openWeather));
 }
 
@@ -8798,6 +8809,224 @@ async function openBlock(L){
     wireRows(body);
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t check the waiver wire: ' + esc(e.message) + "</div>"; }
 }
+/* ===================== Game-time decisions: questionable starters, backup plans, and a late flex ===================== */
+// Inactive lists come out about 90 minutes before kickoff, and most sites lock each player at his own kickoff.
+// So a questionable starter is only safe if someone on your bench who can take his spot plays at the same time or
+// later: you can still make the swap once he's ruled out. If every backup plays earlier, you have to choose first.
+const GTD_PLAY = {Q: 0.75, D: 0.1};
+function gtdTag(p){
+  const s = String(p.inj || "").toUpperCase();
+  if (/^(Q|QUES|QUESTIONABLE|GTD)$/.test(s)) return "Q";
+  if (/^(D|DOUBT|DOUBTFUL)$/.test(s)) return "D";
+  return null;
+}
+// Once every game of the week is final (Monday night to Wednesday), lineups are already set for next week,
+// so the schedule switches to next week's games.
+let gtdNext = null, gtdNextP = null;
+function gtdSched(){ return nflList.length && nflList.every(x => x.state === "post") && gtdNext && gtdNext.week > (nflWeek || 0) ? gtdNext.map : nflGames; }
+async function gtdLoadNext(){
+  if (!nflList.length || !nflList.every(x => x.state === "post") || !nflWeek || nflWeek >= 18) return;
+  if (gtdNext && gtdNext.week === nflWeek + 1 && Date.now() - gtdNext.at < 30 * 60e3) return;
+  if (!gtdNextP) gtdNextP = api("/api/scoreboard?week=" + (nflWeek + 1)).then(r => { const map = {}; (r.games || []).forEach(g => { map[tnorm(g.away)] = g; map[tnorm(g.home)] = g; }); if ((r.games || []).length) gtdNext = {week: nflWeek + 1, map, at: Date.now()}; }).catch(() => {}).finally(() => { gtdNextP = null; });
+  return gtdNextP;
+}
+const gtdGame = p => p && p.team ? gtdSched()[tnorm(p.team)] || null : null;
+const gtdState = p => { const g = gtdGame(p); return g ? g.state || "pre" : "bye"; };
+const gtdLocked = p => { const s = gtdState(p); return s === "in" || s === "post"; };
+function gtdKick(p){ const g = gtdGame(p); const t = g && g.date ? new Date(g.date).getTime() : NaN; return isNaN(t) ? null : t; }
+function gtdLine(p){
+  if (!p.team) return '<span class="muted">Free agent</span>';
+  const t = tnorm(p.team), g = gtdGame(p);
+  if (!g) return esc(t) + ' · <span class="muted">Bye</span>';
+  if (g !== nflGames[t]) return esc(t) + " " + esc(tnorm(g.away) === t ? "@" + tnorm(g.home) : "vs " + tnorm(g.away)) + ' · <span class="muted">' + esc(gtdWhen(gtdKick(p))) + "</span>";
+  return gameLine(p.team);
+}
+function gtdWhen(t){
+  if (t == null) return "";
+  const d = new Date(t);
+  try { return new Intl.DateTimeFormat([], {weekday: "short", hour: "numeric", minute: "2-digit"}).format(d); } catch(e){ return d.toLocaleString(); }
+}
+// Your starters in the spots they actually hold (Fleaflicker and Sleeper report the spot; otherwise the app's best guess).
+function gtdSeat(L, slots, roster){
+  const st = roster.filter(p => p.slot === "start");
+  if (st.length && st.every(p => p.lslot)) {
+    const seat = slots.map(() => null), left = st.slice();
+    slots.forEach((s, i) => { const j = left.findIndex(p => p.lslot === s || (s === "DEF" && p.lslot === "D/ST") || (s === "D/ST" && p.lslot === "DEF")); if (j >= 0) { seat[i] = left[j]; left.splice(j, 1); } });
+    if (!left.length) return {seat, real: true};
+  }
+  return {seat: seatStarters(L, slots, roster), real: false};
+}
+// Cheap check for the My team link: starters who are questionable, doubtful, ruled out or on bye and haven't played.
+function gtdCount(L, me){
+  if (!me || !me.roster) return 0;
+  if (!gamesAt) return 0;
+  if (gtdSched() === nflGames && nflList.length && nflList.every(x => x.state === "post")) { if (!gtdNextP && !(gtdNext && gtdNext.week === nflWeek + 1)) gtdLoadNext().then(() => { if (gtdSched() !== nflGames) render(); }); return 0; }
+  return me.roster.filter(p => p.slot === "start" && !gtdLocked(p) && (gtdTag(p) || OUTISH_C.test(String(p.inj || "")) || gtdState(p) === "bye")).length;
+}
+async function gtdPlan(L){
+  const d = L.detail, me = d.teams.find(t => t.mine);
+  if (!me) return {none: "Pick your team in this league first."};
+  await Promise.all([getPlayers(), getProj(), loadScoreboard().catch(() => {}), rosterFor(L, me).catch(() => null)]);
+  ensureSidIndex();
+  if (!nflList.length) return {none: "The NFL schedule isn’t available right now. Try again in a few minutes."};
+  await gtdLoadNext();
+  const G = gtdSched();
+  if (!Object.values(G).some(x => x.state !== "post")) return {over: true};
+  const isLocked = gtdLocked, gameState = t => gtdState({team: t});
+  const pj = p => { const v = projFor(L, p); return v == null ? 0 : Math.max(0, v); };
+  const slots = edgeSlots(L), roster = (me.roster || []).filter(p => p.name);
+  const {seat, real} = gtdSeat(L, slots, roster);
+  const bench = roster.filter(p => p.slot === "bench" && !p.taxi && !isLocked(p) && p.team && !OUTISH_C.test(String(p.inj || "")) && gameState(p.team) !== "bye" && gtdKick(p) != null);
+  // A backup is only worth naming if he'd actually score something.
+  const useful = b => pj(b) >= 0.5;
+  const lab = s => SLOT_LABEL[s] || s;
+  const flexIdx = slots.map((s, i) => i).filter(i => FLEX[slots[i]]);
+  const cases = [], fixes = [];
+  seat.forEach((x, i) => {
+    if (!x || isLocked(x)) return;
+    const s = slots[i], kx = gtdKick(x), tag = gtdTag(x);
+    const bye = !x.team || gameState(x.team) === "bye" || kx == null, out = !tag && OUTISH_C.test(String(x.inj || ""));
+    if (bye || out) fixes.push({x, s, i, why: bye ? "on bye" : String(x.inj)});
+    else if (tag) cases.push({x, s, i, kx, tag, p: GTD_PLAY[tag], px: pj(x)});
+  });
+  // Spots that can't be played: fill them one at a time (fixed spots first), each bench player used once. Any healthy
+  // player beats an empty spot, so low projections still count here. A flex starter can slide over to open the flex.
+  const usedB = new Set(), broken = new Set(fixes.map(f => f.x).concat(cases.map(c => c.x))), movedFlex = new Set();
+  fixes.sort((a, b) => (FLEX[a.s] ? 1 : 0) - (FLEX[b.s] ? 1 : 0)).forEach(f => {
+    const fits = slot => bench.filter(b => !usedB.has(b) && slotOk(slot, b.pos)).sort((a, b) => pj(b) - pj(a))[0] || null;
+    let best = fits(f.s), flex = null;
+    if (!FLEX[f.s]) flexIdx.forEach(fi => {
+      const y = seat[fi]; if (!y || broken.has(y) || movedFlex.has(fi) || isLocked(y) || !slotOk(f.s, y.pos)) return;
+      const c = fits(slots[fi]); if (c && (!best || pj(c) > pj(best) + 0.5)) { best = c; flex = {fi, y}; }
+    });
+    if (best) { usedB.add(best); f.best = best; f.flex = flex; if (flex) movedFlex.add(flex.fi); }
+  });
+  // Questionable and doubtful starters: the best backup who plays at the same time or later (a safe swap), and the
+  // best one who plays earlier. Bench players already filling a hole above aren't counted twice.
+  cases.forEach(c => {
+    const later = b => { const kb = gtdKick(b); return kb != null && kb >= c.kx - 60e3; };
+    const best = arr => arr.filter(b => !usedB.has(b)).sort((a, b) => pj(b) - pj(a))[0] || null;
+    const direct = bench.filter(b => slotOk(c.s, b.pos) && useful(b));
+    // Moving him into a flex spot (and that flex player into his spot) can open up more backups.
+    let viaFlex = null;
+    if (!FLEX[c.s]) flexIdx.forEach(fi => {
+      const y = seat[fi]; if (!slotOk(slots[fi], c.x.pos) || movedFlex.has(fi) || (y && (broken.has(y) || isLocked(y) || !slotOk(c.s, y.pos)))) return;
+      const extra = bench.filter(b => slotOk(slots[fi], b.pos) && !slotOk(c.s, b.pos) && useful(b));
+      if (extra.length && (!viaFlex || extra.length > viaFlex.extra.length)) viaFlex = {fi, y, extra};
+    });
+    c.viaFlex = viaFlex;
+    c.lateD = best(direct.filter(later)); c.earlyD = best(direct.filter(b => !later(b)));
+    c.lateF = viaFlex ? best(viaFlex.extra.filter(later)) : null;
+    if (c.lateF && c.lateD && pj(c.lateD) >= pj(c.lateF)) c.lateF = null;
+    const pick = c.lateD || c.lateF;
+    if (pick) usedB.add(pick);
+  });
+  // Free agents who play at the same time or later, for anyone without a safe backup.
+  const needFa = cases.filter(c => !c.lateD && !c.lateF).concat(fixes.filter(f => !f.best || pj(f.best) < 3));
+  if (needFa.length) {
+    const posNeed = [...new Set(needFa.flatMap(c => (FLEX[c.s] || [c.s === "DEF" && L.meta.platform === "flea" ? "D/ST" : c.s])))];
+    const pools = await Promise.all(posNeed.map(pos => faPool(L, pos).then(l => [pos, l]).catch(() => [pos, []])));
+    const fa = []; const seen = new Set();
+    pools.forEach(([pos, l]) => l.slice(0, 15).forEach(p => { const k = norm(p.name) + "|" + p.pos; if (seen.has(k) || !p.team || isLocked(p) || OUTISH_C.test(String(p.inj || "")) || gtdTag(p) || gameState(p.team) === "bye" || gtdKick(p) == null || pj(p) < 1) return; seen.add(k); fa.push(p); }));
+    needFa.forEach(c => {
+      const kx = c.kx != null ? c.kx : -Infinity;
+      c.fa = fa.filter(p => slotOk(c.s, p.pos) && (c.kx == null || gtdKick(p) >= kx - 60e3)).sort((a, b) => pj(b) - pj(a))[0] || null;
+    });
+  }
+  // Verdict for each questionable or doubtful starter.
+  cases.forEach(c => {
+    const L2 = c.lateF || c.lateD, E = c.earlyD;
+    c.evKeep = c.p * c.px + (1 - c.p) * (L2 ? pj(L2) : 0);
+    if (L2 && pj(L2) >= c.px) c.verdict = {k: "Start " + L2.name + " instead", tone: "warn", ev: pj(L2)};
+    else if (L2) c.verdict = {k: c.tag === "D" ? "Start him only if he’s active" : "Keep him in, with a backup plan", tone: "ok", ev: c.evKeep};
+    else if (E && pj(E) >= c.p * c.px) c.verdict = {k: "Start " + E.name + " instead", tone: "warn", ev: pj(E)};
+    else if (E) c.verdict = {k: "Keep him in and hope", tone: "", ev: c.p * c.px};
+    else c.verdict = {k: c.fa ? "Add a backup" : "No backup on your bench", tone: "bad", ev: c.p * c.px};
+  });
+  // Late flex: the latest-playing flex-eligible starter should sit in the flex, so a late change can be anyone.
+  const flexTips = [];
+  if (real) flexIdx.forEach(fi => {
+    const f = seat[fi]; if (!f || isLocked(f)) return;
+    const kf = gtdKick(f); if (kf == null) return;
+    let best = null;
+    seat.forEach((y, j) => {
+      if (!y || j === fi || FLEX[slots[j]] || isLocked(y) || gtdTag(y) || OUTISH_C.test(String(y.inj || ""))) return;
+      const ky = gtdKick(y); if (ky == null || ky < kf + 3600e3) return;
+      if (!slotOk(slots[fi], y.pos) || !slotOk(slots[j], f.pos)) return;
+      if (!best || ky > best.ky) best = {y, j, ky};
+    });
+    if (best && !flexTips.some(t => t.y === best.y)) flexTips.push({f, fi, kf, y: best.y, j: best.j, ky: best.ky});
+  });
+  // Your lineup in kickoff order.
+  const order = seat.map((x, i) => ({x, s: slots[i], k: x ? gtdKick(x) : null})).filter(r => r.x).sort((a, b) => (a.k == null ? 9e15 : a.k) - (b.k == null ? 9e15 : b.k));
+  return {me, cases, fixes, flexTips, order, real, pj, lab, slots};
+}
+async function openGameTime(L){
+  const body = openSheetShell("Game-time decisions");
+  body.innerHTML = '<p class="spin">Checking your starters’ injury tags against kickoff times…</p>';
+  try {
+    const P = await gtdPlan(L);
+    if (P.none) { body.innerHTML = '<div class="card"><p style="margin:0">' + esc(P.none) + "</p></div>"; return; }
+    if (P.over) { body.innerHTML = '<div class="card"><p style="margin:0"><b>This week’s games are over.</b> Check back once next week’s injury reports come out (Wednesday to Friday).</p></div>'; return; }
+    const r1 = x => x.toFixed(1), lab = P.lab, pj = P.pj, pc = x => Math.round(x * 100) + "%";
+    const tag = (txt, t) => '<span class="chip' + (t ? " " + t : "") + '" style="padding:4px 8px">' + txt + "</span>";
+    const row = (p, right, sub) => miniRow(p, right, sub).replace("<small>", '<small style="white-space:normal">');
+    const when = p => gtdWhen(gtdKick(p));
+    const inact = t => t == null ? "" : gtdWhen(t - 90 * 60e3);
+    const n = P.cases.length + P.fixes.length;
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Starters who might not play, and whether you can still swap them once you know. Inactive lists come out about 90 minutes before each kickoff, and each player locks when his game starts.</p>';
+    h += '<div class="card heroCard">';
+    if (!n) h += '<p style="margin:0"><b>No game-time decisions this week.</b></p><p class="small" style="margin:6px 0 0">None of your starters who haven’t played yet are questionable, doubtful, ruled out or on bye. Injury reports come out Wednesday to Friday, so check back before kickoff.</p>';
+    else {
+      const risky = P.cases.filter(c => !c.lateD && !c.lateF).length + P.fixes.filter(f => !f.best).length;
+      h += '<p style="margin:0"><b>' + n + " starter" + (n > 1 ? "s" : "") + " to sort out" + (risky ? ", " + risky + " without a safe backup" : ", all with a backup plan") + ".</b></p>" +
+        '<p class="small" style="margin:6px 0 0">' + [P.fixes.length ? P.fixes.length + " can’t play (ruled out or on bye)" : "", P.cases.filter(c => c.tag === "Q").length ? P.cases.filter(c => c.tag === "Q").length + " questionable" : "", P.cases.filter(c => c.tag === "D").length ? P.cases.filter(c => c.tag === "D").length + " doubtful" : ""].filter(Boolean).join(", ") + ". Questionable players usually play (about 3 in 4); doubtful players rarely do (about 1 in 10).</p>";
+    }
+    h += "</div>";
+    if (P.fixes.length) {
+      h += '<h3>Can’t play: swap now</h3><ul class="plist">' + P.fixes.map(f => {
+        const sub = '<em class="pt" data-pos="' + esc(f.x.pos) + '">' + esc(lab(f.s)) + "</em>" + (f.why === "on bye" ? "On bye this week" : "Listed " + esc(f.why)) + ". " +
+          (f.best ? "Start <b>" + esc(f.best.name) + "</b> (" + r1(pj(f.best)) + " projected, " + esc(when(f.best)) + ")" + (f.flex ? " at " + esc(lab(P.slots[f.flex.fi])) + ", and move " + esc(f.flex.y.name) + " over to " + esc(lab(f.s)) : "") + "." +
+            (f.fa && pj(f.fa) > pj(f.best) + 1 ? " Better: add free agent <b>" + esc(f.fa.name) + "</b> (" + esc(f.fa.team) + ", " + r1(pj(f.fa)) + " projected)." : "") :
+            f.fa ? "Nobody on your bench fits. Best free agent: <b>" + esc(f.fa.name) + "</b> (" + esc(f.fa.team) + ", " + r1(pj(f.fa)) + " projected)." : "Nobody on your bench or the waiver wire fits this spot.");
+        return row(f.x, tag(f.why === "on bye" ? "Bye" : "Out", "bad"), sub);
+      }).join("") + "</ul>";
+    }
+    if (P.cases.length) {
+      h += "<h3>Questionable and doubtful</h3>";
+      P.cases.sort((a, b) => (a.kx || 0) - (b.kx || 0)).forEach(c => {
+        const L2 = c.lateF || c.lateD, E = c.earlyD, v = c.verdict;
+        h += '<div class="card" style="margin-bottom:10px"><ul class="plist" style="margin:0">' + row(c.x, '<span class="avg">' + r1(c.px) + "<small>proj</small></span>", '<em class="pt" data-pos="' + esc(c.x.pos) + '">' + esc(lab(c.s)) + "</em>" + gtdLine(c.x) + (c.x.injPart ? " · " + esc(c.x.injPart) : "")) + "</ul>";
+        h += '<p style="margin:8px 0 0"><b style="color:' + (v.tone === "ok" ? "var(--ok)" : v.tone === "bad" ? "var(--bad)" : v.tone === "warn" ? "var(--warn)" : "var(--ink)") + '">' + esc(v.k) + ".</b></p>";
+        const bits = [];
+        bits.push((c.tag === "Q" ? "Questionable" : "Doubtful") + ": plays about " + pc(c.p) + " of the time. His inactive news should come around " + esc(inact(c.kx)) + ".");
+        if (L2) bits.push("Backup that plays " + (gtdKick(L2) > c.kx + 60e3 ? "later" : "at the same time") + ": <b>" + esc(L2.name) + "</b> (" + esc(L2.pos) + ", " + esc(when(L2)) + ", " + r1(pj(L2)) + " projected). If " + esc(c.x.name) + " is inactive, swap in " + esc(L2.name) + " before " + esc(gtdWhen(c.kx)) + "." + (c.lateF && c.viaFlex ? " First move " + esc(c.x.name) + " to your " + esc(lab(P.slots[c.viaFlex.fi])) + " spot" + (c.viaFlex.y ? " and " + esc(c.viaFlex.y.name) + " to " + esc(lab(c.s)) : "") + ", so " + esc(L2.name) + " can replace him there." : ""));
+        else if (E) bits.push("Your best backup, <b>" + esc(E.name) + "</b> (" + r1(pj(E)) + " projected), plays earlier (" + esc(when(E)) + "), so you have to choose before " + esc(gtdWhen(gtdKick(E))) + ", likely before you know. Expected points: " + esc(c.x.name) + " " + r1(c.p * c.px) + " vs " + esc(E.name) + " " + r1(pj(E)) + ".");
+        else bits.push("Nobody on your bench who’s projected to score can take his spot.");
+        if (!L2 && c.fa) bits.push("Safer: add <b>" + esc(c.fa.name) + "</b> (" + esc(c.fa.pos) + ", " + esc(c.fa.team) + ", " + esc(when(c.fa)) + ", " + r1(pj(c.fa)) + " projected), a free agent who plays at the same time or later, as a backup.");
+        if (L2) bits.push("Expected points with this plan: " + r1(c.evKeep) + " (vs " + r1(c.p * c.px) + " with no backup).");
+        h += '<ul class="reasons" style="margin:6px 0 0">' + bits.map(b => "<li>" + b + "</li>").join("") + "</ul></div>";
+      });
+      if (P.cases.some(c => !c.lateD && !c.lateF) || P.fixes.some(f => f.fa && (!f.best || pj(f.fa) > pj(f.best) + 1))) h += '<div class="actions" style="margin-top:4px">' + extBtn(waiverUrl(L), "Add players in " + siteName(L)) + "</div>";
+    }
+    if (P.flexTips.length) {
+      h += '<h3>Keep your flex late</h3><div class="card"><p class="small" style="margin:0 0 6px">Same players, same points, more options. A player in a flex spot can be swapped for more positions, so the flex should hold whoever plays last.</p><ul class="reasons" style="margin:0">' +
+        P.flexTips.map(t => "<li>Move <b>" + esc(t.y.name) + "</b> (" + esc(gtdWhen(t.ky)) + ") to " + esc(lab(P.slots[t.fi])) + " and <b>" + esc(t.f.name) + "</b> (" + esc(gtdWhen(t.kf)) + ") to " + esc(lab(P.slots[t.j])) + ". If someone gets hurt or ruled out late, your " + esc(lab(P.slots[t.fi])) + " spot stays open until " + esc(gtdWhen(t.ky)) + ".</li>").join("") + "</ul></div>";
+    }
+    if (n || P.flexTips.length) h += '<button type="button" class="btn" data-gtdlu="1" style="width:100%;margin-top:10px"><i class=ic-pencil aria-hidden=true></i> Set your lineup</button>';
+    if (P.order.length) {
+      h += '<h3>Your lineup by kickoff</h3><ul class="plist">' + P.order.map(r => {
+        const st = gtdState(r.x), t = gtdTag(r.x), bad = (!t && OUTISH_C.test(String(r.x.inj || ""))) || !r.x.team || st === "bye";
+        const right = st === "in" || st === "post" ? tag(st === "in" ? "Live" : "Done") : bad ? tag(st === "bye" || !r.x.team ? "Bye" : "Out", "bad") : t ? tag(t === "Q" ? "Questionable" : "Doubtful", "warn") : tag("Set", "ok");
+        return row(r.x, right, '<em class="pt" data-pos="' + esc(r.x.pos) + '">' + esc(lab(r.s)) + "</em>" + gtdLine(r.x));
+      }).join("") + "</ul>";
+    }
+    h += '<p class="small muted" style="margin:10px 4px 0">“Plays at the same time or later” compares NFL kickoff times. Play rates are typical NFL rates for each injury tag, not this player’s. ' + (P.real ? "" : "Your lineup spots are inferred, so check which spot each player is in. ") + "Most leagues lock each player at his own kickoff; if yours locks everyone at the first game, swap before then.</p>";
+    body.innerHTML = h;
+    wireRows(body);
+    body.querySelectorAll("[data-gtdlu]").forEach(b => b.addEventListener("click", () => openLineup(L)));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t check your lineup: ' + esc(e.message) + "</div>"; }
+}
 
 /* ===================== Hot and cold: who's trending, and whether the playing time backs it up ===================== */
 // Each player's last three games against his games before that, in your league's scoring, next to how much work he got
@@ -9902,7 +10131,7 @@ function pathLines(pp, me){
 let clips = null, clipsAt = 0, clipsP = null;
 function loadClips(){
   if (clips && Date.now() - clipsAt < 600000) return Promise.resolve(clips);
-  if (!clipsP) clipsP = api("/api/highlights").then(r => { clips = r.clips || []; clipsAt = Date.now(); clipsP = null; return clips; }).catch(() => { clipsP = null; return clips || []; });
+  if (!clipsP) clipsP = api("/api/highlights").then(r => { clips = Array.isArray(r.clips) ? r.clips : []; clipsAt = Date.now(); clipsP = null; return clips; }).catch(() => { clipsP = null; return clips || []; });
   return clipsP;
 }
 const nickOf = abbr => { const t = tnorm(abbr), g = nflList.find(x => tnorm(x.away) === t || tnorm(x.home) === t); return g ? (tnorm(g.away) === t ? g.awayName : g.homeName) || "" : ""; };
