@@ -2341,12 +2341,13 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine) && (kdHasDst(d) || kdHasK(d))) tiles.push('<button type="button" class="btn ghost" id="kdBtn"><i class=ic-target aria-hidden=true></i>Kickers and defenses</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="rcBtn"><i class=ic-scale aria-hidden=true></i>Your report card</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="ptsBtn"><i class=ic-bars aria-hidden=true></i>Points by position</button>');
+    if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="plsBtn"><i class=ic-scale aria-hidden=true></i>Perfect lineups: standings if no one blundered</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="wvBtn"><i class=ic-swap aria-hidden=true></i>Waiver report: best pickups</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="pkBtn"><i class=ic-flame aria-hidden=true></i>Pick’em and roast</button>'); tiles.push('<button type="button" class="btn ghost" id="showBtn"><i class=ic-speaker aria-hidden=true></i>The league show</button>'); if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="commBtn"><i class=ic-trophy aria-hidden=true></i>Dues, rules and awards</button>');
     if (["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="pbBtn"><i class=ic-list aria-hidden=true></i>Pick bank: who owns every pick</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "swapBtn", "histBtn", "rcBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2421,6 +2422,7 @@ function renderLeague(v, L){
   const pmb = v.querySelector("#pmBtn"); if (pmb) pmb.addEventListener("click", () => openPoSched(L));
   const rcb = v.querySelector("#rcBtn"); if (rcb) rcb.addEventListener("click", () => openReport(L));
   const ptb = v.querySelector("#ptsBtn"); if (ptb) ptb.addEventListener("click", () => openPosPoints(L));
+  const plb = v.querySelector("#plsBtn"); if (plb) plb.addEventListener("click", () => openPerfect(L));
   const fcb = v.querySelector("#fcBtn"); if (fcb) fcb.addEventListener("click", () => openFloorCeiling(L));
   const gbb = v.querySelector("#gbgBtn"); if (gbb) gbb.addEventListener("click", () => openGameByGame(L));
   v.querySelectorAll("[data-gbgopen]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openGameByGame(L); }));
@@ -8027,6 +8029,7 @@ async function seasonBoxes(L){
           return [side("away", String((g.away || {}).id), b.pointsAway), side("home", String((g.home || {}).id), b.pointsHome)];
         } catch(e){ return []; }
       }));
+      games.forEach(p => { if (p.length === 2) { p[0].opp = p[1].tid; p[1].opp = p[0].tid; } });
       weeks.push({w, sides: games.flat(), start: Number(((sb.schedulePeriod || {}).low || {}).startEpochMilli) || 0});
     } catch(e){}
   }
@@ -8256,6 +8259,89 @@ async function openPosPoints(L){
     body.querySelectorAll("[data-ppi]").forEach(b => b.addEventListener("click", () => openPlayer(body._ppReg[+b.dataset.ppi])));
     body.querySelectorAll("[data-ppgo]").forEach(b => b.addEventListener("click", () => b.dataset.ppgo === "po" ? openPoSched(L) : openLandscape(L)));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t add up the points: ' + esc(e.message) + "</div>"; }
+}
+/* ===================== Perfect lineups: the standings if every manager had started his best lineup ===================== */
+// Fleaflicker only. Every finished regular-season game from the weekly box scores, which carry each side's actual
+// points and its best possible lineup in hindsight ("optimum"). Each game is replayed three ways: as played, with
+// only one side's lineup fixed (did his bench cost him the game, or did his opponent's bench hand it to him?), and
+// with both sides perfect. The perfect-lineup standings rank teams by that last record, then best-possible points.
+function perfectData(L, B, poStart){
+  const d = L.detail, T = {};
+  d.teams.forEach(t => { T[t.id] = {t, w: 0, l: 0, ti: 0, pw: 0, pl: 0, pti: 0, act: 0, opt: 0, cost: [], gift: [], n: 0}; });
+  const games = [];
+  B.weeks.filter(W => !poStart || W.w < poStart).forEach(W => W.sides.forEach(s => {
+    if (!s.opp || s.tid > s.opp) return; // each game once
+    const o = W.sides.find(x => x.tid === s.opp && x.opp === s.tid); if (!o || !T[s.tid] || !T[o.tid]) return;
+    if (!(s.act || o.act)) return; // not played yet
+    games.push({w: W.w, a: s, b: o});
+  }));
+  const res = (x, y) => x > y + 0.001 ? 1 : y > x + 0.001 ? -1 : 0;
+  games.forEach(g => [[g.a, g.b], [g.b, g.a]].forEach(([me, op]) => {
+    const R = T[me.tid], r = res(me.act, op.act), pr = res(me.opt, op.opt);
+    R.n++; R.act += me.act; R.opt += Math.max(me.opt, me.act);
+    if (r > 0) R.w++; else if (r < 0) R.l++; else R.ti++;
+    if (pr > 0) R.pw++; else if (pr < 0) R.pl++; else R.pti++;
+    if (r <= 0 && me.opt > op.act + 0.001) R.cost.push({w: g.w, me, op, tie: r === 0}); // his own bench would have won it
+    if (r > 0 && op.opt > me.act + 0.001) R.gift.push({w: g.w, me, op}); // the loser's bench would have beaten him
+  }));
+  const rows = Object.values(T).filter(R => R.n);
+  const wins = (w, ti) => w + ti / 2;
+  const actual = rows.slice().sort((a, b) => wins(b.w, b.ti) - wins(a.w, a.ti) || b.act - a.act);
+  const perfect = rows.slice().sort((a, b) => wins(b.pw, b.pti) - wins(a.pw, a.pti) || b.opt - a.opt);
+  actual.forEach((R, i) => { R.ar = i + 1; }); perfect.forEach((R, i) => { R.prk = i + 1; });
+  const effOrder = rows.slice().sort((a, b) => b.act / Math.max(1, b.opt) - a.act / Math.max(1, a.opt)); effOrder.forEach((R, i) => { R.er = i + 1; });
+  const flipped = games.filter(g => { const r = res(g.a.act, g.b.act); return r !== res(g.a.opt, g.b.opt) || (r > 0 && g.b.opt > g.a.act + 0.001) || (r < 0 && g.a.opt > g.b.act + 0.001); });
+  const weeks = [...new Set(games.map(g => g.w))].sort((a, b) => a - b);
+  return {T, rows, actual, perfect, games, flipped, weeks};
+}
+async function openPerfect(L){
+  const body = openSheetShell("Perfect lineups");
+  if (L.meta.platform !== "flea") { body.innerHTML = '<div class="card"><p style="margin:0">Perfect lineups needs week-by-week box scores with each team’s best possible lineup, which are available for Fleaflicker leagues.</p></div>'; return; }
+  body.innerHTML = '<p class="spin">Replaying every game this season with perfect lineups…</p>';
+  try {
+    const d = L.detail, meT = d.teams.find(t => t.mine);
+    const [B, po] = await Promise.all([seasonBoxes(L), (async () => { if (d.sched && d.sched.po && d.sched.po.start) return d.sched.po; try { return await api("/api/flea-playoffs?league_id=" + L.meta.id); } catch(e){ return {}; } })()]);
+    const poStart = (po && po.start) || d.playoffStart || null, poN = (po && po.teams) || d.playoffTeams || (d.teams.length >= 12 ? 6 : 4);
+    const P = perfectData(L, B, poStart);
+    if (!P.games.length) { body.innerHTML = '<div class="card"><p style="margin:0">Check back after week 1: this replays every finished game with each team’s best possible lineup.</p></div>'; return; }
+    const N = P.rows.length, me = meT && P.T[meT.id], f1 = n => (Math.round(n * 10) / 10).toFixed(1);
+    const rec = (w, l, ti) => w + "-" + l + (ti ? "-" + ti : ""), pct = R => Math.round(100 * R.act / Math.max(1, R.opt));
+    const tn = id => { const t = d.teams.find(x => x.id === id); return t ? t.name : "another team"; };
+    const wkTxt = P.weeks.length > 1 ? "weeks " + P.weeks[0] + "–" + P.weeks[P.weeks.length - 1] : "week " + P.weeks[0];
+    const sgn = n => n > 0 ? "+" + n : n < 0 ? "−" + Math.abs(n) : "0";
+    const netOf = R => (R.pw + R.pti / 2) - (R.w + R.ti / 2), nf = n => sgn(Math.round(n * 2) / 2).replace(".5", "½");
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Every ' + esc(L.meta.name) + " game (" + wkTxt + ") replayed with each manager’s best possible lineup, picked with hindsight from his own roster that week.</p>";
+    const swapTxt = s => { const b = blunder(s); return "Best lineup: " + f1(s.opt) + "." + (b ? " Biggest miss: " + b.bench.name + " (" + f1(b.bench.pts) + ") sat while " + b.start.name + " (" + f1(b.start.pts) + ") started." : ""); };
+    if (me) {
+      const net = netOf(me), inPo = me.ar <= poN, inPerf = me.prk <= poN;
+      const hero = net >= 1 ? "bad" : net <= -1 ? "good" : "mid";
+      const lines = [];
+      lines.push({t: "You’re " + rec(me.w, me.l, me.ti) + ". If you and every opponent had started your best lineups, you’d be " + rec(me.pw, me.pl, me.pti) + ".", c: ""});
+      if (me.cost.length) lines.push({t: "Your bench cost you " + me.cost.length + " game" + (me.cost.length > 1 ? "s" : "") + ": your best lineup would have beaten what " + (me.cost.length > 1 ? "those opponents" : "that opponent") + " actually scored.", c: "bad"});
+      else lines.push({t: "Your lineup calls never cost you a game.", c: "good"});
+      if (me.gift.length) lines.push({t: me.gift.length + " of your wins came from an opponent’s lineup mistake: his best lineup would have beaten you.", c: "warn"});
+      lines.push({t: "You scored " + pct(me) + "% of your best possible points, " + ORDN(me.er) + " of " + N + " in the league.", c: me.er <= N / 3 ? "good" : me.er > N * 2 / 3 ? "bad" : ""});
+      if (inPo !== inPerf) lines.push({t: inPerf ? "With everyone’s best lineups you’d be " + ORDN(me.prk) + ", inside the top " + poN + " playoff line; as played you’re " + ORDN(me.ar) + "." : "As played you’re " + ORDN(me.ar) + ", but with everyone’s best lineups you’d be " + ORDN(me.prk) + ", outside the top " + poN + ". Lineup calls are carrying you.", c: inPerf ? "bad" : "warn"});
+      h += '<div class="card grade heroCard ' + hero + '"><div class="gtop"><div class="gnum"><b>' + me.prk + '</b><small>of ' + N + '</small></div><div><b class="glabel">Perfect-lineup record ' + rec(me.pw, me.pl, me.pti) + '</b><span class="muted small">' + ORDN(me.ar) + " as played (" + rec(me.w, me.l, me.ti) + ")" + (net ? " · " + nf(net) + " win" + (Math.abs(net) === 1 ? "" : "s") + " with perfect lineups" : "") + "</span></div></div>" +
+        '<ul class="reasons">' + lines.map((r, i) => '<li class="' + r.c + '">' + (i ? esc(r.t) : "<b>" + esc(r.t) + "</b>") + "</li>").join("") + "</ul></div>";
+      if (me.cost.length) h += "<h3>Games your bench cost you</h3>" + '<div class="card rcrows">' + me.cost.sort((a, b) => a.w - b.w).map(c => '<div class="mrow" style="grid-template-columns:44px minmax(0,1fr) auto"><span class="dslot">Wk ' + c.w + '</span><span class="sn">' + (c.tie ? "Tied " : "Lost to ") + esc(tn(c.op.tid)) + "<small style=\"white-space:normal\">" + f1(c.me.act) + "–" + f1(c.op.act) + ". " + esc(swapTxt(c.me)) + '</small></span><span class="chip bad">+' + f1(c.me.opt - c.me.act) + "</span></div>").join("") + "</div>" +
+        '<p class="small muted" style="margin:6px 4px 0">The chip is how many points your best lineup would have added that week.</p>';
+      if (me.gift.length) h += "<h3>Wins handed to you</h3>" + '<div class="card rcrows">' + me.gift.sort((a, b) => a.w - b.w).map(c => '<div class="mrow" style="grid-template-columns:44px minmax(0,1fr) auto"><span class="dslot">Wk ' + c.w + '</span><span class="sn">Beat ' + esc(tn(c.op.tid)) + '<small style="white-space:normal">' + f1(c.me.act) + "–" + f1(c.op.act) + ". His best lineup scored " + f1(c.op.opt) + '.</small></span><span class="chip warn">Lucky</span></div>').join("") + "</div>";
+    }
+    // Standings with perfect lineups, playoff line marked.
+    h += "<h3>Standings with perfect lineups</h3>" + '<div class="card" style="padding:6px 0;overflow-x:auto"><table class="otable lsheat"><thead><tr><th scope="col">#</th><th scope="col" style="text-align:left">Team</th><th scope="col">Perfect</th><th scope="col">Actual</th><th scope="col" title="Wins gained with perfect lineups">Diff</th></tr></thead><tbody>' +
+      P.perfect.map(R => { const n = netOf(R), mv = R.ar - R.prk; return '<tr class="' + (R === me ? "me" : "") + '"' + (R.prk === poN && R.prk < N ? ' style="border-bottom:2px dashed var(--accent)"' : "") + '><td><b>' + R.prk + '</b></td><th scope="row" style="text-align:left"><b>' + esc(R.t.name) + "</b><small>" + (mv ? (mv > 0 ? "▲ " : "▼ ") + Math.abs(mv) + " from " + ORDN(R.ar) : "same as played") + " · " + pct(R) + "% of best</small></th>" +
+        "<td><b>" + rec(R.pw, R.pl, R.pti) + "</b></td><td>" + rec(R.w, R.l, R.ti) + '</td><td><span class="lsr ' + (n >= 1 ? "bad" : n <= -1 ? "ok" : "mid") + '">' + nf(n) + "</span></td></tr>"; }).join("") + "</tbody></table></div>" +
+      '<p class="small muted" style="margin:8px 4px 0">Ranked by record with every team’s best lineup, then best-possible points. The dashed line is the top ' + poN + ' playoff cut (by record alone, so divisions and tiebreakers can differ). Diff: wins a team would gain (red, its lineups cost it) or lose (green, it out-managed its luck) if everyone had been perfect.</p>';
+    // Biggest lineup blunders that flipped a game, whole league.
+    const flips = P.rows.flatMap(R => R.cost.map(c => Object.assign({R}, c))).sort((a, b) => (b.me.opt - b.me.act) - (a.me.opt - a.me.act));
+    if (flips.length) h += "<h3>Games decided by the bench</h3>" + '<div class="card rcrows">' + flips.slice(0, 6).map(c => '<div class="mrow' + (c.R === me ? " me" : "") + '" style="grid-template-columns:44px minmax(0,1fr) auto"><span class="dslot">Wk ' + c.w + '</span><span class="sn">' + esc(c.R.t.name) + '<small style="white-space:normal">' + (c.tie ? "Tied " : "Lost to ") + esc(tn(c.op.tid)) + " " + f1(c.me.act) + "–" + f1(c.op.act) + ", with " + f1(c.me.opt) + ' on the table.</small></span><span class="chip bad">+' + f1(c.me.opt - c.me.act) + "</span></div>").join("") + "</div>" +
+      '<p class="small muted" style="margin:6px 4px 0">' + flips.length + " game" + (flips.length === 1 ? "" : "s") + " this season " + (flips.length === 1 ? "was" : "were") + " lost by a team whose best lineup would have won; " + P.flipped.length + " of " + P.games.length + " games would have gone differently if either side had been perfect.</p>";
+    h += '<div class="actions" style="margin-top:12px;display:grid;gap:8px"><button type="button" class="btn ghost" data-pfgo="rc" style="width:100%"><i class=ic-scale aria-hidden=true></i> Your report card: costliest start/sit calls</button>' +
+      '<button type="button" class="btn ghost" data-pfgo="gt" style="width:100%"><i class=ic-medic aria-hidden=true></i> This week: game-time decisions</button></div>';
+    body.innerHTML = h;
+    body.querySelectorAll("[data-pfgo]").forEach(b => b.addEventListener("click", () => b.dataset.pfgo === "rc" ? openReport(L) : openGameTime(L)));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t replay the season: ' + esc(e.message) + "</div>"; }
 }
 /* ===================== 5. Injury outlook ===================== */
 const INJ_RULES = [
@@ -9323,6 +9409,7 @@ async function edgeLeague(L, el){
   try { h += await sosHtml(L, me, sched, base); } catch(e){}
   h += '<button type="button" class="btn ghost" id="edPoSched" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Playoff matchups: who to buy for your playoffs</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPts" style="width:100%;margin-top:8px"><i class=ic-bars aria-hidden=true></i> Points by position: where your points come from</button>';
+  if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPerf" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Perfect lineups: games your bench cost you</button>';
   // intel
   el.innerHTML = h + '<p class="spin">Reading the league’s trade history…</p>';
   const qbs = qbsOf(d), ppr = ({ppr:"1", half:"0.5", std:"0"}[d.scoring] || "1");
@@ -9362,6 +9449,7 @@ async function edgeLeague(L, el){
   const pth = el.querySelector("#edPath"); if (pth) pth.addEventListener("click", () => openPlayoffPath(L));
   const eps = el.querySelector("#edPoSched"); if (eps) eps.addEventListener("click", () => openPoSched(L));
   const ept = el.querySelector("#edPts"); if (ept) ept.addEventListener("click", () => openPosPoints(L));
+  const epf = el.querySelector("#edPerf"); if (epf) epf.addEventListener("click", () => openPerfect(L));
 }
 
 /* ===================== Kickers and defenses: which to start each week, who to grab for the playoffs ===================== */
