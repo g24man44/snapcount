@@ -234,7 +234,7 @@ form.add{display:flex;flex-direction:column;gap:10px}
 .ltg{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:12px;font-weight:900;font-size:17px;background:var(--surface2);color:var(--ink)}
 .ltg.good{background:var(--ok-soft);color:var(--ok)}.ltg.bad{background:var(--bad-soft);color:var(--bad)}.ltg.mid{background:var(--warn-soft);color:var(--warn)}
 .ltl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}.ltl li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:14px}.ltl li span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ltl .pos{font-size:11px;padding:2px 6px}.ltshare{width:100%;margin-top:8px;padding:9px}
+.ltl .pos{font-size:11px;padding:2px 6px}.ltl li.tdrli{grid-template-columns:34px minmax(0,1fr) auto}.ltl li.tdrli .pos{justify-self:start}.ltl li.tdrli span:nth-child(2){white-space:normal}.tdrli small{display:block;font-size:12px}.tdrli[data-i]{cursor:pointer}.ltshare{width:100%;margin-top:8px;padding:9px}
 .seg.sub{overflow-x:auto;scrollbar-width:none}.seg.sub button{white-space:nowrap;flex:1 1 auto;padding:10px 5px;font-size:13px}
 
 /* news + alerts */
@@ -2342,12 +2342,13 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="rcBtn"><i class=ic-scale aria-hidden=true></i>Your report card</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="ptsBtn"><i class=ic-bars aria-hidden=true></i>Points by position</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="plsBtn"><i class=ic-scale aria-hidden=true></i>Perfect lineups: standings if no one blundered</button>');
+    if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="trsBtn"><i class=ic-swap aria-hidden=true></i>Trade results: who’s winning in points</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="wvBtn"><i class=ic-swap aria-hidden=true></i>Waiver report: best pickups</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="pkBtn"><i class=ic-flame aria-hidden=true></i>Pick’em and roast</button>'); tiles.push('<button type="button" class="btn ghost" id="showBtn"><i class=ic-speaker aria-hidden=true></i>The league show</button>'); if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="commBtn"><i class=ic-trophy aria-hidden=true></i>Dues, rules and awards</button>');
     if (["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="pbBtn"><i class=ic-list aria-hidden=true></i>Pick bank: who owns every pick</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2430,6 +2431,7 @@ function renderLeague(v, L){
   v.querySelectorAll("[data-gtdopen]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openGameTime(L); }));
   const gtb = v.querySelector("#gtdBtn"); if (gtb) gtb.addEventListener("click", () => openGameTime(L));
   const wvb = v.querySelector("#wvBtn"); if (wvb) wvb.addEventListener("click", () => openWaiverReport(L));
+  const trb = v.querySelector("#trsBtn"); if (trb) trb.addEventListener("click", () => openTradeResults(L));
   const pkb = v.querySelector("#pkBtn"); if (pkb) pkb.addEventListener("click", () => openPickem(L));
   const shb = v.querySelector("#showBtn"); if (shb) shb.addEventListener("click", () => openShow(L));
   const cmb = v.querySelector("#commBtn"); if (cmb) cmb.addEventListener("click", () => openComm(L));
@@ -6568,6 +6570,7 @@ async function renderLeagueTrades(L, el){
   }
   if (more) h += '<button type="button" class="btn ghost" id="ltOlder" style="width:100%;margin-top:10px">' + (S.loading ? "Loading…" : "Load older trades") + "</button>";
   if (S.err) h += '<p class="small" style="color:var(--bad)">' + esc(S.err) + "</p>";
+  if (L.meta.platform === "flea" && nGraded) h += '<button type="button" class="btn ghost" id="ltTrs" style="width:100%;margin-top:10px"><i class=ic-swap aria-hidden=true></i> Trade results: points each side has scored since</button>';
   h += '<p class="small muted" style="margin:10px 4px 0">' + loaded + (S.total ? " of " + S.total : "") + " trades loaded. Graded at today’s " + (dyn ? "dynasty" : "redraft") + " " + esc(pack.src) + " values" + (qbs === 2 ? " with the superflex QB boost" : "") + ", so older trades show how they aged. Picks already used count as the player drafted with them.</p>";
   el.innerHTML = h;
   const rerender = () => renderLeagueTrades(L, el).catch(e => { el.innerHTML = '<div class="err">Couldn’t grade trades: ' + esc(e.message) + "</div>"; });
@@ -6576,6 +6579,7 @@ async function renderLeagueTrades(L, el){
     if (S.next != null) { b.textContent = "Loading…"; S.onProgress = null; await ltLoad(L, S, S.year === "all" ? "all" : S.year); }
     rerender();
   }));
+  const ltr = el.querySelector("#ltTrs"); if (ltr) ltr.addEventListener("click", () => openTradeResults(L));
   const ts = el.querySelector("#ltTeam"); if (ts) ts.addEventListener("change", () => { S.team = ts.value; rerender(); });
   el.querySelectorAll("[data-ls]").forEach(b => b.addEventListener("click", () => { S.sort = b.dataset.ls; rerender(); }));
   const mb = el.querySelector("#ltMore"); if (mb) mb.addEventListener("click", () => { S.limit = (S.limit || 40) + 40; rerender(); });
@@ -8170,6 +8174,142 @@ async function openWaiverReport(L){
   } catch(e){ body.innerHTML = '<div class="err">' + esc(e.message) + "</div>"; }
 }
 
+/* ===================== Trade results: who's winning each trade in points ===================== */
+// Fleaflicker only. Every trade since February of this season, joined with the weekly box scores: each side earns
+// the points the players it got (and rookies drafted with picks it got) scored in its starting lineup, for the
+// weeks he was on that team after the trade. Shown next to today's trade value, so a trade can be "won now"
+// (points this season) and "won later" (value) separately.
+async function tradeResults(L){
+  const d = L.detail, B = await seasonBoxes(L);
+  const weeks = B.weeks.filter(W => W.start).map((W, k, a) => Object.assign({}, W, {end: (a[k + 1] && a[k + 1].start) || W.start + 7 * 864e5}));
+  if (!weeks.length) return null;
+  const yr = new Date(weeks[0].start).getFullYear(), since = new Date(yr, 1, 1).getTime();
+  const S = ltState(L);
+  const oldest = () => S.trades.length ? Math.min(...S.trades.map(t => t.t || Infinity)) : Infinity;
+  if (S.next != null && oldest() >= since) await ltLoad(L, S, yr);
+  const VV = await leagueVals(L);
+  await ltBoards(L, S, S.trades.filter(t => t.t >= since).flatMap(t => t.sides.flatMap(s => s.picks.map(x => x.season)))).catch(() => {});
+  const val = ltValuer(L, S, VV.V, VV.pack.flea, VV.prem, d.teams.length);
+  const trades = S.trades.filter(t => t.t >= since && (t.sides || []).length >= 2).sort((a, b) => a.t - b.t).map(t => {
+    const g = ltGrade(t, val);
+    const sides = t.sides.map(s => {
+      const gs = g.sides.find(x => x.s === s) || {raw: 0};
+      const items = s.players.map(p => ({p: Object.assign({}, p, {fl: true, lg: String(L.meta.id)}), v: val.pv(p), pts: 0, starts: 0, wks: 0}))
+        .concat(s.picks.map(x => { const r = val.pk(x, s.id), dr = r.drafted;
+          return {pick: r.label, p: dr ? {id: String(dr.id), name: dr.name, pos: dr.pos, team: dr.team, img: dr.img || "", fl: true, lg: String(L.meta.id)} : null, v: r.v, pts: 0, starts: 0, wks: 0}; }));
+      return {id: String(s.id), name: s.name, logo: s.logo, items, raw: gs.raw || 0, pts: 0, starts: 0};
+    });
+    return {t, g, sides};
+  });
+  // Who got each player by trade, newest last, so a player traded twice credits the latest owner.
+  const acq = {};
+  trades.forEach(tr => tr.sides.forEach(sd => sd.items.forEach(it => { if (it.p && it.p.id) (acq[sd.id + "|" + it.p.id] = acq[sd.id + "|" + it.p.id] || []).push({t: tr.t.t, it, sd}); })));
+  weeks.forEach(W => W.sides.forEach(s => {
+    const starters = new Set(s.start);
+    s.start.concat(s.bench).forEach(pl => {
+      const list = acq[s.tid + "|" + pl.id]; if (!list) return;
+      let a = null; list.forEach(x => { if (x.t < W.end) a = x; }); if (!a) return;
+      a.it.wks++; a.it.lastW = W.w;
+      if (starters.has(pl)) { a.it.pts += pl.pts; a.it.starts++; a.sd.pts += pl.pts; a.sd.starts++; }
+    });
+  }));
+  const wkOf = t => { const W = weeks.find(W => t >= W.start && t < W.end); return W ? "Week " + W.w : t < weeks[0].start ? "Offseason" : "Week " + (d.week || weeks[weeks.length - 1].w + 1); };
+  const wksSince = t => weeks.filter(W => W.end > t).length;
+  // Each side vs what it gave up: in a two-team deal the other side's haul; in bigger deals the others' average.
+  const T = {}; d.teams.forEach(t => { T[t.id] = {t, n: 0, in: 0, out: 0, vin: 0, vout: 0, best: null}; });
+  trades.forEach(tr => {
+    const n = tr.sides.length;
+    tr.sides.forEach(sd => {
+      const others = tr.sides.filter(x => x !== sd);
+      sd.gave = others.reduce((s, x) => s + x.pts, 0) / (n === 2 ? 1 : n - 1);
+      sd.gaveV = others.reduce((s, x) => s + x.raw, 0) / (n === 2 ? 1 : n - 1);
+      sd.net = sd.pts - sd.gave; sd.vnet = sd.raw - sd.gaveV;
+      const o = T[sd.id]; if (!o) return;
+      o.n++; o.in += sd.pts; o.out += sd.gave; o.vin += sd.raw; o.vout += sd.gaveV;
+      if (!o.best || sd.net > o.best.sd.net) o.best = {tr, sd};
+    });
+    const top = tr.sides.slice().sort((a, b) => b.pts - a.pts);
+    tr.lead = top[0]; tr.margin = top[0].pts - top[1].pts; tr.wks = wksSince(tr.t.t);
+  });
+  return {weeks, trades, T, wkOf, upTo: weeks[weeks.length - 1].w, yr};
+}
+// "Won now" is points this season, "won later" is today's trade value.
+function trsCall(sd, ptsTie, vTie){
+  const now = sd.net >= ptsTie ? 1 : sd.net <= -ptsTie ? -1 : 0, later = sd.vnet >= vTie ? 1 : sd.vnet <= -vTie ? -1 : 0;
+  if (now > 0 && later >= 0) return ["Winning it now and later", "ok"];
+  if (now > 0) return ["Paying off now, costing value", "warn"];
+  if (now === 0 && later > 0) return ["Even in points, ahead in value", "ok"];
+  if (now === 0 && later < 0) return ["Even in points, behind in value", "warn"];
+  if (now === 0) return ["Even so far", ""];
+  if (later > 0) return ["Behind in points, ahead in value", "warn"];
+  if (later === 0) return ["Behind in points", "warn"];
+  return ["Losing it now and later", "warn"];
+}
+async function openTradeResults(L){
+  const body = openSheetShell("Trade results");
+  if (L.meta.platform !== "flea") { body.innerHTML = '<div class="card"><p style="margin:0">Trade results needs the league’s trades and week-by-week box scores, which are available for Fleaflicker leagues.</p></div>'; return; }
+  body.innerHTML = '<p class="spin">Reading every trade and box score this season…</p>';
+  try {
+    const d = L.detail, meT = d.teams.find(t => t.mine), R = await tradeResults(L);
+    if (!R) { body.innerHTML = '<div class="card"><p style="margin:0">Check back after week 1: trades are scored by the points each side’s new players put in its starting lineup.</p></div>'; return; }
+    const f1 = n => (Math.round(n * 10) / 10).toFixed(1), sgn = n => (n >= 0 ? "+" : "−") + f1(Math.abs(n)), sgnV = n => (n >= 0 ? "+" : "−") + fmtV(Math.abs(n));
+    const PT = 10, vTie = sd => Math.max(300, 0.08 * Math.max(sd.raw, sd.gaveV));
+    const me = meT && R.T[meT.id], N = d.teams.length;
+    const active = Object.values(R.T).filter(o => o.n);
+    const order = active.slice().sort((a, b) => (b.in - b.out) - (a.in - a.out));
+    const myRank = me && me.n ? order.indexOf(me) + 1 : 0;
+    const dt = t => new Date(t).toLocaleDateString([], {month: "short", day: "numeric"});
+    const itemRow = (it, wks) => {
+      const name = it.p ? it.p.name + (it.pick ? " (" + it.pick.split(" → ")[0] + ")" : "") : it.pick;
+      const pos = it.p ? it.p.pos : "PICK";
+      const sub = it.p ? (it.starts ? it.starts + " start" + (it.starts > 1 ? "s" : "") + " in " + Math.max(it.wks, it.starts) + " week" + (Math.max(it.wks, it.starts) > 1 ? "s" : "") + " with them" : it.wks ? "on their bench, " + it.wks + " week" + (it.wks > 1 ? "s" : "") : "hasn’t been in their lineup") : "future pick";
+      const i = it.p ? reg.push(it.p) - 1 : -1;
+      return '<li class="tdrli"' + (i >= 0 ? ' data-i="' + i + '" role="button" tabindex="0"' : "") + '><span class="pos" data-pos="' + esc(pos === "PICK" ? "PICK" : pos) + '">' + esc(pos === "PICK" ? "PK" : pos) + "</span><span>" + esc(name) + '<small class="muted">' + esc(sub) + '</small></span><span' + (it.pts > 0 ? ' style="font-weight:800"' : ' class="muted"') + ">" + (it.p ? f1(it.pts) : "—") + "</span></li>";
+    };
+    const tradeCard = (tr, mineId) => {
+      const lead = tr.margin >= PT ? tr.lead : null;
+      const mineSd = mineId && tr.sides.find(s => s.id === mineId);
+      const call = mineSd ? trsCall(mineSd, PT, vTie(mineSd)) : lead ? [lead.name + " leads by " + f1(tr.margin), "ok"] : ["Even so far", ""];
+      const sides = mineSd ? [mineSd].concat(tr.sides.filter(s => s !== mineSd)) : tr.sides.slice().sort((a, b) => b.pts - a.pts);
+      return '<div class="card ltc"><div class="lth"><small class="muted">' + esc(R.wkOf(tr.t.t)) + " · " + dt(tr.t.t) + (tr.wks ? " · " + tr.wks + " week" + (tr.wks > 1 ? "s" : "") + " since" : "") + '</small><span class="chip ' + call[1] + '">' + esc(call[0]) + "</span></div>" +
+        sides.map(sd => { const tone = tr.sides.length && lead ? (sd === lead ? "good" : "bad") : "";
+          return '<div class="lts"><span class="ltg ' + tone + '" title="Points in ' + esc(sd.name) + '’s starting lineup">' + Math.round(sd.pts) + '</span><div style="min-width:0"><b' + (sd.id === mineId ? ' class="me"' : "") + ">" + esc(sd.id === mineId ? "You" : sd.name) + '</b><small class="muted">' + (sd.items.length ? " · got " + fmtV(sd.raw) + " in value today" : " got nothing") + "</small>" +
+            '<ul class="ltl">' + sd.items.slice().sort((a, b) => b.pts - a.pts || b.v - a.v).map(it => itemRow(it, tr.wks)).join("") + "</ul></div></div>"; }).join("") +
+        (mineSd ? '<p class="small muted" style="margin:6px 0 0">' + "Points " + sgn(mineSd.net) + " · value today " + sgnV(mineSd.vnet) + "</p>" : "") + "</div>";
+    };
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Every trade in ' + esc(L.meta.name) + " since February, scored by the points each side’s new players have put in its starting lineup (through week " + R.upTo + "), next to what they’re worth today.</p>";
+    if (!R.trades.length) { body.innerHTML = h + '<div class="card"><p style="margin:0">No trades in your league this season yet.</p></div>'; return; }
+    const mine = meT ? R.trades.filter(tr => tr.sides.some(s => s.id === meT.id)).reverse() : [];
+    if (me && me.n) {
+      const net = me.in - me.out, vnet = me.vin - me.vout;
+      const hero = net >= PT ? "good" : net <= -PT ? "bad" : "mid";
+      const wks = mine.reduce((s, tr) => s + tr.wks, 0);
+      const lines = [];
+      lines.push({t: "Players you traded for have scored " + f1(me.in) + " points in your starting lineup. What you gave up scored " + f1(me.out) + " for the teams that got it.", c: ""});
+      lines.push({t: (Math.abs(net) < PT ? "So far your trades are about even in points" : "Your trades are " + sgn(net) + " points " + (net > 0 ? "in your favor" : "against you")) + (wks && Math.abs(net) >= PT ? ", about " + f1(Math.abs(net) / Math.max(1, Math.max(...mine.map(tr => tr.wks)))) + " a week" : "") + ". " + (myRank === 1 ? "Best in the league." : ORDN(myRank) + " of " + active.length + " teams that traded."), c: net >= PT ? "good" : net <= -PT ? "bad" : ""});
+      lines.push({t: "By today’s trade values you’re " + (Math.abs(vnet) < 300 ? "about even" : sgnV(vnet) + (vnet > 0 ? " ahead" : " behind")) + " across " + me.n + " trade" + (me.n > 1 ? "s" : "") + ".", c: vnet >= 300 ? "good" : vnet <= -300 ? "bad" : ""});
+      const top = me.best && me.best.sd.net >= PT ? me.best : null;
+      if (top) lines.push({t: "Best deal: " + top.sd.items.filter(i => i.p).sort((a, b) => b.pts - a.pts).slice(0, 2).map(i => i.p.name).join(" and ") + " (" + R.wkOf(top.tr.t.t) + "), " + sgn(top.sd.net) + " points.", c: "good"});
+      const worst = mine.map(tr => tr.sides.find(s => s.id === meT.id)).sort((a, b) => a.net - b.net)[0];
+      if (worst && worst.net <= -PT) { const tr = mine.find(x => x.sides.includes(worst)), gave = tr.sides.filter(s => s !== worst).flatMap(s => s.items).filter(i => i.p).sort((a, b) => b.pts - a.pts)[0];
+        lines.push({t: "Costliest: " + (gave ? gave.p.name + " has scored " + f1(gave.pts) + " for " + tr.sides.find(s => s.items.includes(gave)).name : "that deal") + " since " + (R.wkOf(tr.t.t) === "Offseason" ? "the offseason" : R.wkOf(tr.t.t).toLowerCase()) + ", " + sgn(worst.net) + " points for you.", c: "bad"}); }
+      h += '<div class="card grade heroCard ' + hero + '"><div class="gtop"><div class="gnum"><b>' + myRank + '</b><small>of ' + active.length + '</small></div><div><b class="glabel">Trades: ' + sgn(net) + ' points</b><span class="muted small">' + me.n + " trade" + (me.n > 1 ? "s" : "") + " this season · value " + sgnV(vnet) + "</span></div></div>" +
+        '<ul class="reasons">' + lines.map((r, i) => '<li class="' + r.c + '">' + (i ? esc(r.t) : "<b>" + esc(r.t) + "</b>") + "</li>").join("") + "</ul></div>";
+      h += "<h3>Your trades</h3>" + mine.map(tr => tradeCard(tr, meT.id)).join("") +
+        '<p class="small muted" style="margin:-2px 4px 0">The number is points in each team’s starting lineup from what it got, counted only for weeks he was on that team. “Now” is points this season; “value” is what each side would fetch today.</p>';
+    } else if (meT) h += '<div class="card"><p style="margin:0">You haven’t made a trade this season. Here’s how everyone else’s are going.</p></div>';
+    h += "<h3>Trade standings</h3>" + '<div class="card race">' + order.map((o, k) => { const net = o.in - o.out;
+      return '<div class="mrow' + (o.t.mine ? " me" : "") + '" style="grid-template-columns:28px minmax(0,1fr) auto"><span class="dslot">' + (k + 1) + '</span><span class="sn">' + esc(o.t.name) + '<small style="white-space:normal">' + o.n + " trade" + (o.n > 1 ? "s" : "") + " · got " + f1(o.in) + ", gave up " + f1(o.out) + " · value " + sgnV(o.vin - o.vout) + '</small></span><span class="tv" style="color:var(' + (net >= PT ? "--ok" : net <= -PT ? "--bad" : "--muted") + ')">' + sgn(net) + "</span></div>"; }).join("") +
+      '</div><p class="small muted" style="margin:6px 4px 0">Points gained minus points given up, in starting lineups, across every trade this season. ' + (N - active.length > 0 ? (N - active.length) + " team" + (N - active.length > 1 ? "s haven’t" : " hasn’t") + " traded." : "") + "</p>";
+    const lopsided = R.trades.filter(tr => !meT || !tr.sides.some(s => s.id === meT.id)).sort((a, b) => b.margin - a.margin);
+    if (lopsided.length) h += "<h3>" + (mine.length ? "The rest of the league’s trades" : "Every trade this season") + '</h3><p class="small muted" style="margin:-4px 4px 8px">Biggest point gap first.</p>' + lopsided.slice(0, 12).map(tr => tradeCard(tr, null)).join("") +
+      (lopsided.length > 12 ? '<p class="small muted" style="margin:0 4px">' + (lopsided.length - 12) + " smaller trades not shown.</p>" : "");
+    h += '<p class="small muted" style="margin:10px 4px 0">Bench points don’t count, and a player only counts for weeks he was on that team after the trade. Rookies drafted with traded picks count for the team that got the pick. Today’s values are Snap Count values for your league’s format.</p>';
+    body.innerHTML = h;
+    body.querySelectorAll(".tdrli[data-i]").forEach(b => { const go = () => openPlayer(reg[+b.dataset.i]); b.addEventListener("click", go); b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); });
+  } catch(e){ body.innerHTML = '<div class="err">' + esc(e.message) + "</div>"; }
+}
+
 /* ===================== Points by position: where your points come from ===================== */
 // Fleaflicker only. Every starter's points from the weekly box scores, grouped by the player's real position
 // (a WR in the flex counts as WR). Per-game totals show where a team's points come from; points per start
@@ -9409,6 +9549,7 @@ async function edgeLeague(L, el){
   try { h += await sosHtml(L, me, sched, base); } catch(e){}
   h += '<button type="button" class="btn ghost" id="edPoSched" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Playoff matchups: who to buy for your playoffs</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPts" style="width:100%;margin-top:8px"><i class=ic-bars aria-hidden=true></i> Points by position: where your points come from</button>';
+  if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edTrs" style="width:100%;margin-top:8px"><i class=ic-swap aria-hidden=true></i> Trade results: who’s winning each trade in points</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPerf" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Perfect lineups: games your bench cost you</button>';
   // intel
   el.innerHTML = h + '<p class="spin">Reading the league’s trade history…</p>';
@@ -9450,6 +9591,7 @@ async function edgeLeague(L, el){
   const eps = el.querySelector("#edPoSched"); if (eps) eps.addEventListener("click", () => openPoSched(L));
   const ept = el.querySelector("#edPts"); if (ept) ept.addEventListener("click", () => openPosPoints(L));
   const epf = el.querySelector("#edPerf"); if (epf) epf.addEventListener("click", () => openPerfect(L));
+  const etr = el.querySelector("#edTrs"); if (etr) etr.addEventListener("click", () => openTradeResults(L));
 }
 
 /* ===================== Kickers and defenses: which to start each week, who to grab for the playoffs ===================== */
