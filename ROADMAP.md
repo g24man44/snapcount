@@ -7,6 +7,7 @@ An automatic build session picks the top unchecked item, ships it, and checks it
 - App: `src/index.html` (single page), Worker: `src/worker.src.js`, alerts/cron: `src/alerts.js`, integrations/AI: `src/more.js`.
 - Build with `node build.js && node --check worker.js`. Also syntax-check the inline `<script>` in `src/index.html`.
 - Push to `main` on github.com/g24man44/snapcount; Cloudflare Workers Builds deploys it. Confirm the check run passes.
+- The build log is only on the Cloudflare dashboard. To check the bundle from the build session: `npm i wrangler@4` in the scratchpad, then `wrangler deploy --dry-run --outdir <dir>` in the repo (needs no login). A failed build leaves the previous version live. On Dec 4, 2026 the Wins above replacement build failed on Cloudflare while the dry run bundled cleanly (1855 KiB, 603 KiB gzip).
 - Owner's real league: Fleaflicker league 183120, team 1245245 ("Bumblebee tuna"), 16 teams, dynasty superflex, 18 keepers.
 - Before pushing, look at a 390px screenshot of the home screen: the header must span the full width above the content. Never reuse a CSS class name that already exists (check with grep first); `.wrap` is the page container.
 - When the server's value math changes, bump the cache key in src/worker.src.js ("valuesNN/") AND the "&v=NN" on the /api/values request in src/index.html, or phones keep showing old values for up to 3 hours.
