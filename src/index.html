@@ -2342,13 +2342,14 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="rcBtn"><i class=ic-scale aria-hidden=true></i>Your report card</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="ptsBtn"><i class=ic-bars aria-hidden=true></i>Points by position</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="plsBtn"><i class=ic-scale aria-hidden=true></i>Perfect lineups: standings if no one blundered</button>');
+    if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="warBtn"><i class=ic-trophy aria-hidden=true></i>Wins above replacement: who wins your games</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="trsBtn"><i class=ic-swap aria-hidden=true></i>Trade results: who’s winning in points</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="wvBtn"><i class=ic-swap aria-hidden=true></i>Waiver report: best pickups</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="pkBtn"><i class=ic-flame aria-hidden=true></i>Pick’em and roast</button>'); tiles.push('<button type="button" class="btn ghost" id="showBtn"><i class=ic-speaker aria-hidden=true></i>The league show</button>'); if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="commBtn"><i class=ic-trophy aria-hidden=true></i>Dues, rules and awards</button>');
     if (["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="pbBtn"><i class=ic-list aria-hidden=true></i>Pick bank: who owns every pick</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2432,6 +2433,7 @@ function renderLeague(v, L){
   const gtb = v.querySelector("#gtdBtn"); if (gtb) gtb.addEventListener("click", () => openGameTime(L));
   const wvb = v.querySelector("#wvBtn"); if (wvb) wvb.addEventListener("click", () => openWaiverReport(L));
   const trb = v.querySelector("#trsBtn"); if (trb) trb.addEventListener("click", () => openTradeResults(L));
+  const wab = v.querySelector("#warBtn"); if (wab) wab.addEventListener("click", () => openWar(L));
   const pkb = v.querySelector("#pkBtn"); if (pkb) pkb.addEventListener("click", () => openPickem(L));
   const shb = v.querySelector("#showBtn"); if (shb) shb.addEventListener("click", () => openShow(L));
   const cmb = v.querySelector("#commBtn"); if (cmb) cmb.addEventListener("click", () => openComm(L));
@@ -8483,6 +8485,97 @@ async function openPerfect(L){
     body.querySelectorAll("[data-pfgo]").forEach(b => b.addEventListener("click", () => b.dataset.pfgo === "rc" ? openReport(L) : openGameTime(L)));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t replay the season: ' + esc(e.message) + "</div>"; }
 }
+/* ===================== Wins above replacement: which players actually win games ===================== */
+// Fleaflicker only. Every finished regular-season week from the box scores. Replacement level at each position is
+// the season average of the players ranked just past the starters (S = starts a week at that real position across
+// the league, then the next quarter of S, at least 2, among rostered players with 2+ scoring weeks). Each start is
+// re-scored with a replacement-level player instead: the team's all-play win share that week (wins against every
+// other team's score) with him minus without him is that start's wins above replacement. A start "won the game"
+// when the team won its real matchup and would have lost with the replacement; "cost the game" the other way round.
+function warData(L, B, poStart){
+  const d = L.detail, weeks = B.weeks.filter(W => (!poStart || W.w < poStart) && W.sides.some(s => s.act));
+  const avg = {}, startCt = {}, repl = {};
+  weeks.forEach(W => W.sides.forEach(s => { if (!s.act) return;
+    s.start.forEach(p => { startCt[p.pos] = (startCt[p.pos] || 0) + 1; });
+    s.start.concat(s.bench).forEach(p => { if (!p.pts || !p.pos) return; const m = avg[p.pos] = avg[p.pos] || {}, a = m[p.id] = m[p.id] || [0, 0]; a[0] += p.pts; a[1]++; });
+  }));
+  Object.keys(startCt).forEach(pos => {
+    const list = Object.values(avg[pos] || {}).filter(a => a[1] >= 2).map(a => a[0] / a[1]).sort((a, b) => b - a);
+    const S = Math.max(1, Math.round(startCt[pos] / Math.max(1, weeks.length))), k = Math.max(2, Math.round(S * 0.25)), sl = list.slice(S, S + k);
+    repl[pos] = sl.length ? sl.reduce((x, y) => x + y, 0) / sl.length : list.length ? list[list.length - 1] * 0.75 : 0;
+  });
+  const T = {}, P = {};
+  d.teams.forEach(t => { T[t.id] = {t, war: 0, pts: 0, n: 0, players: {}}; });
+  weeks.forEach(W => {
+    const played = W.sides.filter(s => s.act && T[s.tid]), n = played.length;
+    if (n < 2) return;
+    const ap = (x, self) => played.reduce((a, o) => o === self ? a : a + (x > o.act + 0.001 ? 1 : x > o.act - 0.001 ? 0.5 : 0), 0) / (n - 1);
+    played.forEach(s => {
+      const R = T[s.tid], o = played.find(x => x.tid === s.opp && x.opp === s.tid), base = ap(s.act, s);
+      R.n++;
+      s.start.forEach(p => {
+        const r = repl[p.pos] != null ? repl[p.pos] : 0, dp = p.pts - r, alt = s.act - dp, war = base - ap(alt, s);
+        const k = p.id, X = R.players[k] = R.players[k] || {p, tid: s.tid, war: 0, par: 0, pts: 0, starts: 0, won: [], lost: []};
+        X.war += war; X.par += dp; X.pts += p.pts; X.starts++; X.p = p; R.war += war; R.pts += p.pts;
+        if (o && s.act > o.act + 0.001 && dp > 0 && alt < o.act - 0.001) X.won.push({w: W.w, op: o.tid, dp});
+        if (o && s.act < o.act - 0.001 && dp < 0 && alt > o.act + 0.001) X.lost.push({w: W.w, op: o.tid, dp});
+        const Y = P[k] = P[k] || {p, war: 0, par: 0, starts: 0, won: 0, lost: 0, tids: {}, last: s.tid, lastW: 0};
+        Y.war += war; Y.par += dp; Y.starts++; Y.tids[s.tid] = (Y.tids[s.tid] || 0) + war; Y.p = p;
+        if (W.w >= Y.lastW) { Y.last = s.tid; Y.lastW = W.w; }
+      });
+    });
+  });
+  Object.values(T).forEach(R => Object.values(R.players).forEach(X => { const Y = P[X.p.id]; Y.won += X.won.length; Y.lost += X.lost.length; }));
+  const rows = Object.values(T).filter(R => R.n).sort((a, b) => b.war - a.war); rows.forEach((R, i) => { R.rk = i + 1; });
+  return {T, P, rows, repl, startCt, weeks: weeks.map(W => W.w)};
+}
+async function openWar(L){
+  const body = openSheetShell("Wins above replacement");
+  if (L.meta.platform !== "flea") { body.innerHTML = '<div class="card"><p style="margin:0">Wins above replacement needs week-by-week box scores, which are available for Fleaflicker leagues.</p></div>'; return; }
+  body.innerHTML = '<p class="spin">Replaying every start this season with a replacement player…</p>';
+  try {
+    const d = L.detail, meT = d.teams.find(t => t.mine);
+    const [B, po] = await Promise.all([seasonBoxes(L), (async () => { if (d.sched && d.sched.po && d.sched.po.start) return d.sched.po; try { return await api("/api/flea-playoffs?league_id=" + L.meta.id); } catch(e){ return {}; } })()]);
+    const poStart = (po && po.start) || d.playoffStart || null, D = warData(L, B, poStart);
+    if (!D.rows.length) { body.innerHTML = '<div class="card"><p style="margin:0">Check back after week 1: this replays every start with a replacement-level player.</p></div>'; return; }
+    const N = D.rows.length, me = meT && D.T[meT.id], f1 = n => (Math.round(n * 10) / 10).toFixed(1);
+    const sw = n => { const r = Math.round(n * 10) / 10; return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toFixed(1); };
+    const tn = id => { const t = d.teams.find(x => x.id === id); return t ? t.name : "another team"; };
+    const pl = p => Object.assign({}, p, {fl: true, lg: String(L.meta.id)});
+    const chip = w => '<span class="chip ' + (w >= 0.05 ? "ok" : w <= -0.05 ? "bad" : "") + '" style="padding:4px 8px">' + sw(w) + "</span>";
+    const wks = a => (a.length > 1 ? "weeks " : "week ") + a.map(x => x.w).join(", ");
+    const wkTxt = D.weeks.length > 1 ? "weeks " + D.weeks[0] + "–" + D.weeks[D.weeks.length - 1] : "week " + D.weeks[0];
+    const allP = Object.values(D.P).sort((a, b) => b.war - a.war), lgRank = id => allP.findIndex(Y => Y.p.id === id) + 1;
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Every start in ' + esc(L.meta.name) + " (" + wkTxt + ") replayed with a replacement-level player at his position instead: how many more games his team won with him, counted against every team’s score that week.</p>";
+    if (me) {
+      const mine = Object.values(me.players).sort((a, b) => b.war - a.war), mvp = mine[0], drag = mine.slice().reverse().find(X => X.war <= -0.15 && X.starts >= 2);
+      const won = mine.filter(X => X.won.length), lost = mine.filter(X => X.lost.length);
+      const lines = [];
+      if (mvp) lines.push({t: mvp.p.name + " has added " + f1(mvp.war) + " win" + (Math.abs(mvp.war - 1) < 0.05 ? "" : "s") + " over a replacement " + mvp.p.pos + " (" + sw(mvp.par) + " points in " + mvp.starts + " start" + (mvp.starts === 1 ? "" : "s") + "), " + ORDN(lgRank(mvp.p.id)) + " in the league.", c: "good"});
+      lines.push({t: "Your starters add up to " + sw(me.war) + " wins above replacement, " + ORDN(me.rk) + " of " + N + ".", c: me.rk <= N / 3 ? "good" : me.rk > N * 2 / 3 ? "bad" : ""});
+      const byWk = (list, key) => { const m = {}; list.forEach(X => X[key].forEach(g => { (m[g.w] = m[g.w] || []).push(X.p.name); })); return Object.keys(m).map(Number).sort((a, b) => a - b).map(w => "week " + w + " (" + m[w].join(", ") + ")"); };
+      const wonW = byWk(won, "won"), lostW = byWk(lost, "lost");
+      if (wonW.length) lines.push({t: wonW.length + " of your wins came down to one start: " + wonW.slice(0, 4).join(", ") + ". With a replacement-level player in that spot, you lose.", c: "good"});
+      if (lostW.length) lines.push({t: lostW.length + " of your losses came down to one start: " + lostW.slice(0, 4).join(", ") + ". A replacement-level score there would have won it.", c: "bad"});
+      if (drag && drag !== mvp) lines.push({t: drag.p.name + " has cost you " + f1(-drag.war) + " wins against a replacement " + drag.p.pos + " in " + drag.starts + " starts.", c: "warn"});
+      h += '<div class="card grade heroCard ' + (me.rk <= N / 3 ? "good" : me.rk > N * 2 / 3 ? "bad" : "mid") + '"><div class="gtop"><div class="gnum"><b>' + me.rk + '</b><small>of ' + N + '</small></div><div><b class="glabel">' + (mvp ? "Your MVP: " + esc(mvp.p.name) + " " + sw(mvp.war) : "Your lineup") + '</b><span class="muted small">Your starters: ' + sw(me.war) + " wins above replacement</span></div></div>" +
+        '<ul class="reasons">' + lines.map((r, i) => '<li class="' + r.c + '">' + (i ? esc(r.t) : "<b>" + esc(r.t) + "</b>") + "</li>").join("") + "</ul></div>";
+      if (mine.length) h += "<h3>Your players</h3><p class=\"small muted\" style=\"margin:-4px 4px 8px\">Wins added in the weeks he started for you, and points over a replacement " + "player a start.</p>" +
+        '<ul class="plist">' + mine.map(X => miniRow(pl(X.p), chip(X.war), posTag(X.p) + X.starts + " start" + (X.starts === 1 ? "" : "s") + " · " + sw(X.par / X.starts) + " a start" + (X.won.length ? " · won " + wks(X.won) : "") + (X.lost.length ? " · lost " + wks(X.lost) : ""))).join("") + "</ul>";
+    }
+    h += "<h3>League MVP race</h3>" + '<ul class="plist">' + allP.slice(0, 10).map((Y, i) => miniRow(pl(Y.p), chip(Y.war), (i + 1) + ". " + posTag(Y.p) + esc(tn(Y.last)) + " · " + Y.starts + " starts" + (Y.won ? " · won " + Y.won + " game" + (Y.won === 1 ? "" : "s") : ""))).join("") + "</ul>";
+    h += "<h3>Every team’s MVP</h3>" + '<div class="card" style="padding:6px 0;overflow-x:auto"><table class="otable lsheat"><thead><tr><th scope="col">#</th><th scope="col" style="text-align:left">Team</th><th scope="col" title="Wins above replacement from every start">Wins added</th><th scope="col">Record</th></tr></thead><tbody>' +
+      D.rows.map(R => { const ps = Object.values(R.players).sort((a, b) => b.war - a.war), m = ps[0], w = ps[ps.length - 1];
+        return '<tr class="' + (R === me ? "me" : "") + '"><td><b>' + R.rk + '</b></td><th scope="row" style="text-align:left"><b>' + esc(R.t.name) + "</b><small>" + (m ? esc(m.p.name) + " " + sw(m.war) + (w && w !== m && w.war < -0.05 ? " · drag: " + esc(w.p.name) + " " + sw(w.war) : "") : "") + '</small></th><td><span class="lsr ' + (R.war >= 0.5 ? "ok" : R.war <= -0.5 ? "bad" : "mid") + '">' + sw(R.war) + "</span></td><td>" + (R.t.w != null ? R.t.w + "-" + (R.t.l || 0) + (R.t.t ? "-" + R.t.t : "") : "–") + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    const order = ["QB", "RB", "WR", "TE", "K", "D/ST"], pos = Object.keys(D.repl).sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99));
+    h += '<p class="small muted" style="margin:8px 4px 0">Replacement level in your league, points a week: ' + pos.map(p => esc(p) + " " + f1(D.repl[p])).join(" · ") + ". That’s the average of the rostered players just past the starters at each position, about what the best bench or waiver option scores. Wins are shares of a win: 1.0 is one extra game won. A player earns credit only for weeks he started, for the team that started him.</p>";
+    h += '<div class="actions" style="margin-top:12px;display:grid;gap:8px"><button type="button" class="btn ghost" data-wrgo="pf" style="width:100%"><i class=ic-scale aria-hidden=true></i> Perfect lineups: games your bench cost you</button>' +
+      '<button type="button" class="btn ghost" data-wrgo="pt" style="width:100%"><i class=ic-bars aria-hidden=true></i> Points by position: where your points come from</button></div>';
+    body.innerHTML = h;
+    wireRows(body);
+    body.querySelectorAll("[data-wrgo]").forEach(b => b.addEventListener("click", () => b.dataset.wrgo === "pf" ? openPerfect(L) : openPosPoints(L)));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t replay the season: ' + esc(e.message) + "</div>"; }
+}
 /* ===================== 5. Injury outlook ===================== */
 const INJ_RULES = [
   [/achilles/i, "Achilles injury", [240, 365], 0.75], [/\bacl\b|cruciate/i, "ACL tear", [270, 365], 0.85], [/high[- ]ankle/i, "High ankle sprain", [21, 42], 0.85],
@@ -9550,6 +9643,7 @@ async function edgeLeague(L, el){
   h += '<button type="button" class="btn ghost" id="edPoSched" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Playoff matchups: who to buy for your playoffs</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPts" style="width:100%;margin-top:8px"><i class=ic-bars aria-hidden=true></i> Points by position: where your points come from</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edTrs" style="width:100%;margin-top:8px"><i class=ic-swap aria-hidden=true></i> Trade results: who’s winning each trade in points</button>';
+  if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edWar" style="width:100%;margin-top:8px"><i class=ic-trophy aria-hidden=true></i> Wins above replacement: who wins your games</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPerf" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Perfect lineups: games your bench cost you</button>';
   // intel
   el.innerHTML = h + '<p class="spin">Reading the league’s trade history…</p>';
@@ -9591,6 +9685,7 @@ async function edgeLeague(L, el){
   const eps = el.querySelector("#edPoSched"); if (eps) eps.addEventListener("click", () => openPoSched(L));
   const ept = el.querySelector("#edPts"); if (ept) ept.addEventListener("click", () => openPosPoints(L));
   const epf = el.querySelector("#edPerf"); if (epf) epf.addEventListener("click", () => openPerfect(L));
+  const ewa = el.querySelector("#edWar"); if (ewa) ewa.addEventListener("click", () => openWar(L));
   const etr = el.querySelector("#edTrs"); if (etr) etr.addEventListener("click", () => openTradeResults(L));
 }
 
