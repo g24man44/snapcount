@@ -211,9 +211,11 @@ export const UPSET_SPORTS = ["nfl", "cfb"].concat(Object.keys(UPSET_OTHER));
 // cap underdogs at +250 (+400 soccer), skip a dog the market has been moving against, skip a football dog missing its QB.
 // v3: aim for winnable games. Short underdogs only (+100 to +200, soccer to +300), at least a 45% win chance
 // after the blend (33% soccer), ranked by win chance first, and the next three qualifiers shown as "also worth a look".
-const UPSET_V = 3, UPSET_EDGE = 3.5, UPSET_MIN = 45, UPSET_MIN_SOCCER = 33;
-// drift: how far the price has moved since it opened, in win-chance points (positive = moved against the dog).
-const upsetScore = (model, edge, drift) => model * model * edge * (drift < -3 ? 1.15 : 1);
+// v4: the analytics decide. Win chances come straight from the models (no blending with the market); line moves are
+// shown as information only. Pick: analytics 45%+ (33% soccer) and 5+ points above the price; list: 2+ points above.
+const UPSET_V = 4, UPSET_EDGE = 5, UPSET_EDGE_MORE = 2, UPSET_MIN = 45, UPSET_MIN_SOCCER = 33;
+// drift (shown, not used to pick): how far the price has moved since it opened, in win-chance points.
+const upsetScore = (model, edge) => model + edge / 100; // most likely winner by the analytics; edge breaks ties
 // "Also worth a look": short dogs the analytics rate at least slightly above their price (edge 1+), most likely winners first.
 const moreOf = (q, best) => q.filter(x => x !== best).sort((a, b) => b.model - a.model).slice(0, 4).map(x => ({ team: x.team, opp: x.opp, home: x.home, odds: x.odds, model: x.model, implied: x.implied, date: x.date, gameId: x.gameId, the: x.the }));
 const impP = n => n < 0 ? -n / (-n + 100) : 100 / (n + 100);
@@ -255,10 +257,9 @@ async function upsetOther(url, env, sport) {
     let best = null; const quals = [];
     const consider = (c, model, extra) => {
       const odds = c.g.ml[c.sd], implied = 100 / (odds + 100) * 100, edge = model - implied, open = c.g.mlo && c.g.mlo[c.sd], drift = open != null ? (impP(open) - impP(odds)) * 100 : 0;
-      if (drift > 3.5) return; // the market has been moving against this underdog
-      if (model < (soccer ? UPSET_MIN_SOCCER : UPSET_MIN) || edge < 1) return;
+      if (model < (soccer ? UPSET_MIN_SOCCER : UPSET_MIN) || edge < UPSET_EDGE_MORE) return;
       if (open != null && drift < -3) extra.reasons = (extra.reasons || []).concat(["The line has moved their way: opened " + (open > 0 ? "+" : "") + open + ", now +" + odds + "."]);
-      const score = upsetScore(model, edge, drift);
+      const score = upsetScore(model, edge);
       const me = c.g[c.sd], op = c.g[c.sd === "home" ? "away" : "home"];
       const q = Object.assign({ score, gameId: c.g.id, side: c.sd, team: me.name, teamFull: me.full, abbr: me.abbr, opp: op.name, oppAbbr: op.abbr, home: c.sd === "home", odds, implied: Math.round(implied * 10) / 10, model: Math.round(model * 10) / 10,
         spread: soccer || c.g.spread == null ? null : (c.sd === "home" ? c.g.spread : -c.g.spread), date: c.g.date, the: !!cfg.the, soccer, draw: soccer ? c.g.ml.draw : null }, extra);
@@ -276,7 +277,7 @@ async function upsetOther(url, env, sport) {
         if (oi.length && oi.length > mi.length) reasons.push(c.g[c.sd === "home" ? "away" : "home"].name + " are without " + oi.slice(0, 3).join(", ") + (oi.length > 3 ? " and " + (oi.length - 3) + " more" : "") + ".");
         const l5 = {}; (d.lastFiveGames || []).forEach(g => { const ev = (g.events || []).filter(x => x.gameResult); l5[String((g.team || {}).id)] = ev.filter(x => x.gameResult === "W").length + "-" + ev.filter(x => x.gameResult !== "W").length; });
         if (l5[meId] && l5[opId] && +l5[meId].split("-")[0] > +l5[opId].split("-")[0]) reasons.push("Last five: " + c.g[c.sd].name + " " + l5[meId] + ", " + c.g[c.sd === "home" ? "away" : "home"].name + " " + l5[opId] + ".");
-        consider(c, 0.5 * model + 0.5 * noVig(c.g.ml, c.sd), { reasons, src: "ESPN’s matchup predictor, blended with the market" });
+        consider(c, model, { reasons, src: "ESPN’s matchup predictor" });
       }
     } else {
       const S = await standingsMap(sp[0]);
@@ -299,9 +300,6 @@ async function upsetOther(url, env, sport) {
           reasons.push(meN + " score " + (me.pf / me.gp).toFixed(1) + " and concede " + (me.pa / me.gp).toFixed(1) + " a game; " + opN + " " + (op.pf / op.gp).toFixed(1) + " and " + (op.pa / op.gp).toFixed(1) + ".");
           reasons.push("The model has the draw at " + Math.round(P.draw * 100) + "%. A draw loses this bet.");
         }
-        // Half model, half market (with the bookmaker's cut removed): season numbers alone overrate small samples.
-        const imp = n => n < 0 ? -n / (-n + 100) : 100 / (n + 100), mk = imp(c.g.ml[c.sd]) / (imp(c.g.ml.home) + imp(c.g.ml.away) + (soccer ? imp(c.g.ml.draw) : 0)) * 100;
-        model = 0.5 * model + 0.5 * mk;
         consider(c, model, { reasons, src: cfg.m === "pyth" ? "Snap Count’s season-scoring model" : "Snap Count’s goals model" });
       }
     }
@@ -346,11 +344,10 @@ export async function upsetRoute(url, env) {
       if (!info.model || !info.ml || info.ml[c.sd] == null) continue;
       if (info.ml.home == null || info.ml.away == null) continue;
       if (((info.injuries || {})[c.sd] || []).some(i => i.pos === "QB")) continue; // the model can lag a starting QB being out
-      const odds = info.ml[c.sd], implied = 100 / (odds + 100) * 100, raw = info.model[c.sd], model = 0.5 * raw + 0.5 * noVig(info.ml, c.sd), edge = model - implied;
+      const odds = info.ml[c.sd], implied = 100 / (odds + 100) * 100, model = info.model[c.sd], edge = model - implied;
       const open = c.g.mlo && c.g.mlo[c.sd], drift = open != null ? (impP(open) - impP(odds)) * 100 : 0;
-      if (drift > 3.5) continue; // the market has been moving against this underdog
-      if (model < UPSET_MIN || edge < 1) continue;
-      const score = upsetScore(model, edge, drift);
+      if (model < UPSET_MIN || edge < UPSET_EDGE_MORE) continue;
+      const score = upsetScore(model, edge);
       {
         const me = info[c.sd], op = info[c.sd === "home" ? "away" : "home"];
         const q = { score, the: sport === "nfl", gameId: String(c.g.id), side: c.sd, team: me.short || me.name, teamFull: me.name, abbr: me.abbr, opp: op.short || op.name, oppAbbr: op.abbr, home: c.sd === "home", odds, implied: Math.round(implied * 10) / 10, model: Math.round(model * 10) / 10,
