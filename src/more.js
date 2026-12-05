@@ -196,8 +196,122 @@ export async function betInfoRoute(url, env) {
 /* ---------- Greg's upset pick of the week: the underdog the analytics give the best real shot ---------- */
 // An underdog (moneyline +110 to +450) that ESPN's predictor gives at least a 40% chance, and at least 5 points more
 // than the price implies. Re-checked every 6 hours until its game starts, then locked; results are kept for a season record.
+/* ---------- Greg's upset pick for the other sports ---------- */
+// Basketball (NBA, WNBA, college): ESPN's matchup predictor. Hockey and baseball: a Pythagorean rating from each team's
+// goals or runs for and against (pulled toward average early in the season) plus home ice/field. Soccer: a Poisson
+// model of goals from each side's scoring and conceding, so a draw counts as a loss for the pick. Daily for US sports,
+// by matchday for soccer. Same rule as football: an underdog the model gives a real shot, well above the price.
+const UPSET_OTHER = {
+  nba: { m: "pred", the: 1 }, wnba: { m: "pred", the: 1 }, ncaam: { m: "pred" }, ncaaw: { m: "pred" },
+  nhl: { m: "pyth", k: 2.0, K: 12, hfa: 0.10, the: 1, unit: "Goal" }, mlb: { m: "pyth", k: 1.83, K: 25, hfa: 0.15, the: 1, unit: "Run" },
+  epl: { m: "pois" }, mls: { m: "pois" }, ucl: { m: "pois" }, laliga: { m: "pois" }
+};
+export const UPSET_SPORTS = ["nfl", "cfb"].concat(Object.keys(UPSET_OTHER));
+const etDay = (t = Date.now()) => new Date(t).toLocaleString("en-CA", { timeZone: "America/New_York" }).slice(0, 10).replace(/-/g, "");
+function parseEvents(j) {
+  return (j.events || []).map(e => {
+    const c = (e.competitions || [])[0] || {}, st = ((c.status || e.status || {}).type) || {}, o = (c.odds || [])[0] || {};
+    const side = k => { const x = (c.competitors || []).find(t => t.homeAway === k) || {}, t = x.team || {}; return { id: String(t.id || ""), abbr: t.abbreviation || "", name: t.shortDisplayName || t.displayName || "", full: t.displayName || "", score: x.score, rec: ((x.records || [])[0] || {}).summary || "" }; };
+    const ml = k => { const m = o.moneyline && o.moneyline[k]; const v = (m && ((m.close || {}).odds || (m.open || {}).odds)) || (k === "draw" ? (o.drawOdds || {}).moneyLine : (o[k + "TeamOdds"] || {}).moneyLine); const n = Number(String(v == null ? "" : v).replace(/^\+/, "")); return Number.isFinite(n) && Math.abs(n) >= 100 ? n : null; };
+    return { id: String(e.id), date: e.date, state: st.state || "pre", detail: st.shortDetail || st.detail || "", neutral: !!c.neutralSite, home: side("home"), away: side("away"), ml: { home: ml("home"), away: ml("away"), draw: ml("draw") }, spread: Number.isFinite(Number(o.spread)) && o.spread !== "" && o.spread != null ? Number(o.spread) : null };
+  });
+}
+async function standingsMap(path) {
+  const j = await fetch("https://site.api.espn.com/apis/v2/sports/" + path + "/standings", { headers: UA }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const m = {}; const walk = n => { if (!n) return; ((n.standings || {}).entries || []).forEach(x => { const s = {}; (x.stats || []).forEach(t => { if (t.name) s[t.name] = t.value; }); m[String((x.team || {}).id)] = { gp: s.gamesPlayed || 0, pf: s.pointsFor || 0, pa: s.pointsAgainst || 0 }; }); (n.children || []).forEach(walk); };
+  walk(j); return m;
+}
+const logit = p => Math.log(p / (1 - p)), sigm = x => 1 / (1 + Math.exp(-x));
+function poisProbs(lh, la) { const f = (l, k) => { let p = Math.exp(-l); for (let i = 1; i <= k; i++) p *= l / i; return p; }; let h = 0, d = 0, a = 0; for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) { const p = f(lh, i) * f(la, j); if (i > j) h += p; else if (i === j) d += p; else a += p; } return { home: h, draw: d, away: a }; }
+
+async function upsetOther(url, env, sport) {
+  const cfg = UPSET_OTHER[sport], sp = SPORTS[sport], soccer = cfg.m === "pois";
+  const day = etDay();
+  const q = soccer ? "" : "?dates=" + day + "&limit=300" + (sport === "ncaam" || sport === "ncaaw" ? "&groups=50" : "");
+  const j = await fetch("https://site.api.espn.com/apis/site/v2/sports/" + sp[0] + "/scoreboard" + q, { headers: UA }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  const evs = parseEvents(j), season = ((j.season || ((j.leagues || [])[0] || {}).season) || {}).year || new Date().getFullYear();
+  const period = soccer ? (evs.map(e => e.date).sort()[0] || "").slice(0, 10).replace(/-/g, "") || day : day;
+  const key = "upset:" + sport + ":" + period, histKey = "upset:hist:" + sport + ":" + season, kv = env && env.SNAP;
+  let pick = kv ? await kv.get(key, "json") : null;
+  const gameOf = id => evs.find(g => g.id === String(id));
+  const pg = pick && gameOf(pick.gameId);
+  const locked = pick && (pick.locked || (pg && pg.state !== "pre"));
+  if (!locked && (!pick || Date.now() - pick.at > 3 * 3600e3)) {
+    const lo = 110, hi = soccer ? 600 : 450;
+    let cands = evs.filter(g => g.state === "pre" && g.ml.home != null && g.ml.away != null && (!soccer || g.ml.draw != null))
+      .flatMap(g => ["home", "away"].filter(sd => g.ml[sd] >= lo && g.ml[sd] <= hi && g.ml[sd] > g.ml[sd === "home" ? "away" : "home"]).map(sd => ({ g, sd })));
+    let best = null;
+    const consider = (c, model, extra) => {
+      const odds = c.g.ml[c.sd], implied = 100 / (odds + 100) * 100, edge = model - implied;
+      if (model < (soccer ? 30 : 40) || edge < 5) return;
+      const score = edge * model; if (best && score <= best.score) return;
+      const me = c.g[c.sd], op = c.g[c.sd === "home" ? "away" : "home"];
+      best = Object.assign({ score, gameId: c.g.id, side: c.sd, team: me.name, teamFull: me.full, abbr: me.abbr, opp: op.name, oppAbbr: op.abbr, home: c.sd === "home", odds, implied: Math.round(implied * 10) / 10, model: Math.round(model * 10) / 10,
+        spread: soccer || c.g.spread == null ? null : (c.sd === "home" ? c.g.spread : -c.g.spread), date: c.g.date, the: !!cfg.the, soccer, draw: soccer ? c.g.ml.draw : null }, extra);
+    };
+    if (cfg.m === "pred") {
+      cands = cands.sort((a, b) => a.g.ml[a.sd] - b.g.ml[b.sd]).slice(0, 14);
+      for (const c of cands) {
+        const d = await fetch("https://site.api.espn.com/apis/site/v2/sports/" + sp[0] + "/summary?event=" + c.g.id, { headers: UA }).then(r => r.ok ? r.json() : null).catch(() => null);
+        const pr = (d && d.predictor) || {}, ph = Number((pr.homeTeam || {}).gameProjection), pa = Number((pr.awayTeam || {}).gameProjection);
+        if (!Number.isFinite(ph) || !Number.isFinite(pa) || ph + pa <= 0) continue;
+        const model = (c.sd === "home" ? ph : pa) / (ph + pa) * 100, meId = c.g[c.sd].id, opId = c.g[c.sd === "home" ? "away" : "home"].id, reasons = [];
+        const inj = tid => ((((d.injuries || []).find(x => String((x.team || {}).id) === tid)) || {}).injuries || []).filter(i => /^out$/i.test(i.status || "")).map(i => (i.athlete || {}).displayName).filter(Boolean);
+        const oi = inj(opId), mi = inj(meId);
+        if (oi.length && oi.length > mi.length) reasons.push(c.g[c.sd === "home" ? "away" : "home"].name + " are without " + oi.slice(0, 3).join(", ") + (oi.length > 3 ? " and " + (oi.length - 3) + " more" : "") + ".");
+        const l5 = {}; (d.lastFiveGames || []).forEach(g => { const ev = (g.events || []).filter(x => x.gameResult); l5[String((g.team || {}).id)] = ev.filter(x => x.gameResult === "W").length + "-" + ev.filter(x => x.gameResult !== "W").length; });
+        if (l5[meId] && l5[opId] && +l5[meId].split("-")[0] > +l5[opId].split("-")[0]) reasons.push("Last five: " + c.g[c.sd].name + " " + l5[meId] + ", " + c.g[c.sd === "home" ? "away" : "home"].name + " " + l5[opId] + ".");
+        consider(c, model, { reasons, src: "ESPN’s matchup predictor" });
+      }
+    } else {
+      const S = await standingsMap(sp[0]);
+      const all = Object.values(S).filter(x => x.gp > 0), G = all.reduce((t, x) => t + x.pf, 0) / Math.max(1, all.reduce((t, x) => t + x.gp, 0));
+      for (const c of cands) {
+        const H = S[c.g.home.id], A = S[c.g.away.id]; if (!H || !A || !H.gp || !A.gp || !G) continue;
+        const me = c.sd === "home" ? H : A, op = c.sd === "home" ? A : H, meN = c.g[c.sd].name, opN = c.g[c.sd === "home" ? "away" : "home"].name;
+        let model, reasons = [];
+        if (cfg.m === "pyth") {
+          const r = t => { const p = Math.pow(t.pf, cfg.k) / (Math.pow(t.pf, cfg.k) + Math.pow(t.pa, cfg.k) || 1); return (p * t.gp + 0.5 * cfg.K) / (t.gp + cfg.K); };
+          const a = r(H), b = r(A), ph0 = (a - a * b) / (a + b - 2 * a * b), ph = sigm(logit(Math.min(.97, Math.max(.03, ph0))) + (c.g.neutral ? 0 : cfg.hfa));
+          model = (c.sd === "home" ? ph : 1 - ph) * 100;
+          const df = t => Math.round(t.pf - t.pa), sg = x => (x > 0 ? "+" : "") + x;
+          if (df(me) > df(op)) reasons.push(cfg.unit + " differential this season: " + meN + " " + sg(df(me)) + ", " + opN + " " + sg(df(op)) + ".");
+          else reasons.push(meN + " " + (me.pf / me.gp).toFixed(1) + " " + cfg.unit.toLowerCase() + "s scored and " + (me.pa / me.gp).toFixed(1) + " allowed a game; " + opN + " " + (op.pf / op.gp).toFixed(1) + " and " + (op.pa / op.gp).toFixed(1) + ".");
+        } else {
+          const K = 8, att = t => (t.pf + G * K) / (t.gp + K) / G, def = t => (t.pa + G * K) / (t.gp + K) / G, hf = c.g.neutral ? 1 : 1.1;
+          const P = poisProbs(G * hf * att(H) * def(A), G / hf * att(A) * def(H));
+          model = P[c.sd] * 100;
+          reasons.push(meN + " score " + (me.pf / me.gp).toFixed(1) + " and concede " + (me.pa / me.gp).toFixed(1) + " a game; " + opN + " " + (op.pf / op.gp).toFixed(1) + " and " + (op.pa / op.gp).toFixed(1) + ".");
+          reasons.push("The model has the draw at " + Math.round(P.draw * 100) + "%. A draw loses this bet.");
+        }
+        // Half model, half market (with the bookmaker's cut removed): season numbers alone overrate small samples.
+        const imp = n => n < 0 ? -n / (-n + 100) : 100 / (n + 100), mk = imp(c.g.ml[c.sd]) / (imp(c.g.ml.home) + imp(c.g.ml.away) + (soccer ? imp(c.g.ml.draw) : 0)) * 100;
+        model = 0.5 * model + 0.5 * mk;
+        consider(c, model, { reasons, src: cfg.m === "pyth" ? "Snap Count’s season-scoring model" : "Snap Count’s goals model" });
+      }
+    }
+    if (best) { delete best.score; pick = Object.assign(best, { at: Date.now(), period, season }); if (kv) await kv.put(key, JSON.stringify(pick), { expirationTtl: 60 * 86400 }); }
+    else if (!pick) pick = { none: true, at: Date.now(), period, season };
+  }
+  let hist = kv ? (await kv.get(histKey, "json")) || [] : [];
+  if (pick && !pick.none) {
+    let g = gameOf(pick.gameId);
+    if (!g) { const d = await fetch("https://site.api.espn.com/apis/site/v2/sports/" + sp[0] + "/summary?event=" + pick.gameId, { headers: UA }).then(r => r.ok ? r.json() : null).catch(() => null); const cp = d && ((d.header || {}).competitions || [])[0]; if (cp) { const s = k => ({ score: ((cp.competitors || []).find(x => x.homeAway === k) || {}).score }); g = { state: (((cp.status || {}).type) || {}).state, detail: (((cp.status || {}).type) || {}).shortDetail || "", home: s("home"), away: s("away") }; } }
+    if (g) { const me = pick.side === "home" ? g.home : g.away, op = pick.side === "home" ? g.away : g.home; pick.status = { state: g.state, detail: g.detail, me: me && me.score, op: op && op.score }; if (g.state !== "pre" && !pick.locked && kv) { pick.locked = true; await kv.put(key, JSON.stringify(pick), { expirationTtl: 60 * 86400 }); } }
+    if (pick.status && pick.status.state === "post" && !hist.find(x => x.key === key)) {
+      const won = Number(pick.status.me) > Number(pick.status.op);
+      hist = hist.concat([{ key, team: pick.team, opp: pick.opp, odds: pick.odds, won, score: pick.status.me + "-" + pick.status.op }]);
+      if (kv) await kv.put(histKey, JSON.stringify(hist), { expirationTtl: 400 * 86400 });
+    }
+  }
+  const w = hist.filter(x => x.won).length, profit = hist.reduce((t, x) => t + (x.won ? 10 * x.odds / 100 : -10), 0);
+  return jsonT({ sport, period: soccer ? "matchday" : "day", games: evs.length, pick, record: { w, l: hist.length - w, profit: Math.round(profit * 100) / 100, recent: hist.slice(-5) } }, 200, 600);
+}
+
 export async function upsetRoute(url, env) {
-  const sport = url.searchParams.get("sport") === "cfb" ? "cfb" : "nfl", lg = sport === "cfb" ? "college-football" : "nfl";
+  const req = url.searchParams.get("sport") || "nfl";
+  if (UPSET_OTHER[req]) return upsetOther(url, env, req);
+  const sport = req === "cfb" ? "cfb" : "nfl", lg = sport === "cfb" ? "college-football" : "nfl";
   const sb = await fetch("https://site.api.espn.com/apis/site/v2/sports/football/" + lg + "/scoreboard" + (sport === "cfb" ? "?groups=80&limit=300" : ""), { headers: UA }).then(r => r.json());
   const season = (sb.season || {}).year || "", week = (sb.week || {}).number || "", key = "upset:" + sport + ":" + season + ":" + week, histKey = "upset:hist:" + sport + ":" + season;
   const kv = env && env.SNAP;
@@ -238,7 +352,7 @@ export async function upsetRoute(url, env) {
     }
   }
   const w = hist.filter(x => x.won).length, profit = hist.reduce((t, x) => t + (x.won ? 10 * x.odds / 100 : -10), 0);
-  return jsonT({ sport, week, pick, record: { w, l: hist.length - w, profit: Math.round(profit * 100) / 100, recent: hist.slice(-5) } }, 200, 600);
+  return jsonT({ sport, period: "week", week, pick, record: { w, l: hist.length - w, profit: Math.round(profit * 100) / 100, recent: hist.slice(-5) } }, 200, 600);
 }
 
 export async function scoresRoute(url) {
