@@ -1094,6 +1094,30 @@ h3.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .gbgnone{font-size:13px;color:var(--muted);padding:4px 0}
 .gbgroot{margin:10px 0 0;font-size:13px}
 .gbglink{display:block;width:100%;margin:8px 0 0;background:none;border:0;color:var(--accent);font:700 13.5px/1.2 var(--body);text-align:center;cursor:pointer;padding:6px}
+.pmxbar{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 -2px 8px;padding:9px 12px;border-radius:12px;background:var(--surface2);font-size:14px;font-variant-numeric:tabular-nums}
+.pmxbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pmxbar span{flex:none;font-weight:800}.pmxbar em{font-style:normal}.pmxbar small{font-weight:600;color:var(--muted)}
+.pmxact{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.pmxlist{display:flex;flex-direction:column;gap:8px}
+.pmxg{border:1px solid var(--line);border-radius:14px;padding:8px;background:var(--surface)}
+.pmxg.mine{border-color:var(--accent)}
+.pmxtag{display:block;margin:0 4px 6px;font-size:11.5px;font-weight:700;color:var(--muted)}.pmxtag.hot{color:var(--accent)}
+.pmxrow{display:flex;flex-direction:column;gap:4px}
+.pmxt{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:48px;padding:8px;border-radius:10px;border:1.5px solid transparent;background:var(--surface2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.pmxt>span{display:flex;flex-direction:column;flex:1;min-width:0}
+.pmxt b{font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmxt small{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pmxt .tl{flex:none}
+.pmxt.on{border-color:var(--ok);background:var(--ok-soft)}
+.pmxt.off{opacity:.5}
+.pmxt:disabled{cursor:default}
+.pmxp{flex:none;font-style:normal;font-weight:800;font-size:13.5px;font-variant-numeric:tabular-nums}
+.pmxck{flex:none;width:14px;font-style:normal;font-size:14px;font-weight:800;color:var(--ok);text-align:center}
+.otable tr.pmxcut td{border-top:2px dashed var(--accent)}
+.pmxbr{display:grid;grid-template-columns:1fr;gap:8px;padding:10px}
+.pmxpair{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:10px;background:var(--surface2);min-width:0}
+.pmxs{display:flex;gap:6px;align-items:baseline;font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmxs em{flex:none;width:16px;font-style:normal;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.pmxs.me{color:var(--accent)}.pmxs.bye{color:var(--muted);font-style:italic}
 </style>
 </head>
 <body>
@@ -2323,6 +2347,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="lsBtn"><i class=ic-compass aria-hidden=true></i>Landscape and trade partners</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="picBtn"><i class=ic-bracket aria-hidden=true></i>Playoff picture</button>');
     if (d.teams.some(t => t.mine) && ["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="ppBtn"><i class=ic-target aria-hidden=true></i>Playoff path</button>');
+    if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="pmxBtn"><i class=ic-bracket aria-hidden=true></i>Playoff machine: pick every winner</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="doBtn"><i class=ic-list aria-hidden=true></i>Projected draft order</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="scoutBtn"><i class=ic-target aria-hidden=true></i>Scouting reports</button>');
     if (d.teams.some(t => t.mine) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="winBtn"><i class=ic-trophy aria-hidden=true></i>Title window</button>');
@@ -2351,7 +2376,7 @@ function renderLeague(v, L){
     if (["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="pbBtn"><i class=ic-list aria-hidden=true></i>Pick bank: who owns every pick</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2407,6 +2432,7 @@ function renderLeague(v, L){
   const swb = v.querySelector("#swapBtn"); if (swb) swb.addEventListener("click", () => openSwap(L));
   const lsb = v.querySelector("#lsBtn"); if (lsb) lsb.addEventListener("click", () => openLandscape(L));
   const ppb = v.querySelector("#ppBtn"); if (ppb) ppb.addEventListener("click", () => openPlayoffPath(L));
+  const pmxb = v.querySelector("#pmxBtn"); if (pmxb) pmxb.addEventListener("click", () => openMachine(L));
   const scb = v.querySelector("#scoutBtn"); if (scb) scb.addEventListener("click", () => openScouting(L));
   const wnb = v.querySelector("#winBtn"); if (wnb) wnb.addEventListener("click", () => openWindow(L));
   const vmb = v.querySelector("#vmBtn"); if (vmb) vmb.addEventListener("click", () => openValueMovers(L));
@@ -9638,7 +9664,7 @@ async function edgeLeague(L, el){
     "<li>Remaining schedule: " + left + " games, " + (sosRank <= 5 ? "one of the hardest" : sosRank >= d.teams.length - 4 ? "one of the easiest" : "about average") + " in the league (opponents average " + fmt(sos) + ").</li>" +
     "<li>Projected draft slot for your own pick: about #" + Math.round(mine.slot) + ".</li></ul></div>";
   let pp = null; try { pp = playoffPath(d, sched, me, 3000); } catch(e){}
-  if (pp && pp.mine.length) { const ln = pathLines(pp, me); h += '<div class="card" style="margin-top:10px"><b>Playoff path</b><ul class="reasons" style="margin-top:8px">' + ln.slice(0, 2).map(r => '<li class="' + r.tone + '">' + esc(r.text) + "</li>").join("") + '</ul><button type="button" class="btn ghost" id="edPath" style="width:100%;margin-top:12px"><i class=ic-target aria-hidden=true></i> What you need &amp; who to root for</button></div>'; }
+  if (pp && pp.mine.length) { const ln = pathLines(pp, me); h += '<div class="card" style="margin-top:10px"><b>Playoff path</b><ul class="reasons" style="margin-top:8px">' + ln.slice(0, 2).map(r => '<li class="' + r.tone + '">' + esc(r.text) + "</li>").join("") + '</ul><button type="button" class="btn ghost" id="edPath" style="width:100%;margin-top:12px"><i class=ic-target aria-hidden=true></i> What you need &amp; who to root for</button><button type="button" class="btn ghost" id="edMach" style="width:100%;margin-top:8px"><i class=ic-bracket aria-hidden=true></i> Playoff machine: pick every winner</button></div>'; }
   h += '<h3>Playoff odds · ' + sched.po.teams + " of " + d.teams.length + ' make it</h3><div class="card" style="padding:6px 0"><table class="otable"><tbody>' + ord.map(x => '<tr class="' + (x.t === me ? "me" : "") + '"><td>' + teamLogo(x.t) + '</td><td><b>' + esc(x.t.name) + "</b><small>" + x.t.w + "-" + x.t.l + " · " + x.wins.toFixed(1) + ' proj wins</small></td><td class="obar"><span style="width:' + Math.round(x.odds * 100) + '%"></span></td><td class="onum">' + pct(x.odds) + "</td></tr>").join("") + "</tbody></table></div>" +
     '<p class="small muted" style="margin:8px 4px 0">3,000 simulated seasons using each team’s scoring average and this week’s projections, your remaining schedule, and ' + (Object.keys(d.teams.reduce((o, t) => (t.div != null && (o[t.div] = 1), o), {})).length > 1 ? "division winners getting in" : "best records getting in") + ".</p>";
   try { h += await sosHtml(L, me, sched, base); } catch(e){}
@@ -9684,6 +9710,7 @@ async function edgeLeague(L, el){
   el.querySelectorAll(".sosn[data-i]").forEach(b => b.addEventListener("click", () => openPlayer(reg[+b.dataset.i])));
   const lsb = el.querySelector("#edLs"); if (lsb) lsb.addEventListener("click", () => openLandscape(L));
   const pth = el.querySelector("#edPath"); if (pth) pth.addEventListener("click", () => openPlayoffPath(L));
+  const emc = el.querySelector("#edMach"); if (emc) emc.addEventListener("click", () => openMachine(L));
   const eps = el.querySelector("#edPoSched"); if (eps) eps.addEventListener("click", () => openPoSched(L));
   const ept = el.querySelector("#edPts"); if (ept) ept.addEventListener("click", () => openPosPoints(L));
   const epf = el.querySelector("#edPerf"); if (epf) epf.addEventListener("click", () => openPerfect(L));
@@ -10808,8 +10835,140 @@ async function openPlayoffPath(L){
   if (pp.left) h += '<h3>The record you need</h3><div class="card" style="padding:6px 0"><table class="otable"><tbody>' + pp.byK.slice().reverse().map(x => '<tr><td class="muted" style="text-align:center;font-weight:800;white-space:nowrap;width:52px">' + x.k + "-" + (pp.left - x.k) + "</td><td><b>Finish " + ((me.w || 0) + x.k) + "-" + ((me.l || 0) + pp.left - x.k) + (me.t ? "-" + me.t : "") + "</b><small>" + (x.p >= 0.005 ? Math.round(x.p * 100) + "% chance" : "unlikely") + "</small></td>" +
     '<td class="obar">' + (x.odds == null ? "" : '<span style="width:' + Math.round(x.odds * 100) + '%"></span>') + '</td><td class="onum">' + (x.odds == null ? '<span class="muted">–</span>' : pct(x.odds)) + "</td></tr>").join("") + "</tbody></table></div>";
   h += '<p class="small muted" style="margin:10px 4px 0">' + pp.n.toLocaleString() + " simulated finishes using each team’s scoring average and this week’s projections. A game’s swing is how much your playoff odds change between winning and losing it; the root-for list replays the same seasons with just that game flipped. Ties broken by points scored" + (d.teams.some(t => t.div != null) ? ", division winners in" : "") + ".</p>";
+  if (pp.left) h += '<button type="button" class="btn ghost" id="ppMach" style="width:100%;margin-top:12px"><i class=ic-bracket aria-hidden=true></i> Playoff machine: pick every winner yourself</button>';
   p.innerHTML = h;
   p.querySelector("#closeSheet").addEventListener("click", closeSheet);
+  const ppm = p.querySelector("#ppMach"); if (ppm) ppm.addEventListener("click", () => openMachine(L));
+}
+/* ---------- Playoff machine: pick the winner of every game left, watch standings, odds and seeds move ---------- */
+function machineGames(d, sched){
+  const out = [];
+  sched.weeks.forEach(wk => wk.games.forEach(g => {
+    const a = d.teams.find(t => t.id === g[0]), b = d.teams.find(t => t.id === g[1]); if (!a || !b) return;
+    const done = g[4] != null && !g[6] && !g[7];
+    out.push({w: wk.w, key: wk.w + ":" + g[0] + ":" + g[1], g, a, b, done, live: g[4] != null && !done, final: done ? (g[4] >= g[5] ? a.id : b.id) : null});
+  }));
+  return out;
+}
+// Same scoring model as simulate(): picked games are forced to the picked winner (scores swapped if the draw went the
+// other way, so points for stays realistic for the tiebreak); finished games count as played.
+function machineSim(d, sched, games, picks, meId, n){
+  n = n || 2000;
+  const T = d.teams, N = T.length, idx = {}; T.forEach((t, i) => idx[t.id] = i);
+  const gp = t => Math.max(1, (t.w || 0) + (t.l || 0) + (t.t || 0));
+  const pnow = {}; (sched.weeks[0] ? sched.weeks[0].games : []).forEach(g => { if (g[2]) pnow[g[0]] = g[2]; if (g[3]) pnow[g[1]] = g[3]; });
+  const mean = T.map(t => { const a = (t.pf || 0) / gp(t), p = pnow[t.id]; return p ? 0.5 * a + 0.5 * p : a; });
+  const P = Math.min(sched.po.teams, N), divs = {}; T.forEach((t, i) => { if (t.div != null) (divs[t.div] = divs[t.div] || []).push(i); });
+  const useDivs = Object.keys(divs).length > 1 && Object.keys(divs).length <= P;
+  const G = games.map(x => ({a: idx[x.a.id], b: idx[x.b.id], g: x.g, f: x.done ? null : picks[x.key] != null ? idx[picks[x.key]] : null}));
+  const me = idx[meId];
+  const make = new Array(N).fill(0), wins = new Array(N).fill(0), pos = new Array(N).fill(0), seedD = T.map(() => new Array(P).fill(0));
+  const gs = G.map(() => ({aw: 0, nA: 0, mA: 0, nB: 0, mB: 0}));
+  const rn = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const won = new Array(G.length);
+  for (let s = 0; s < n; s++) {
+    const W = T.map(t => (t.w || 0) + (t.t || 0) / 2), PF = T.map(t => t.pf || 0);
+    G.forEach((x, gi) => {
+      const g = x.g, live = g[4] != null;
+      let sa = live ? g[4] + g[6] * mean[x.a] + 24 * Math.sqrt(g[6]) * rn() : mean[x.a] + 24 * rn();
+      let sb = live ? g[5] + g[7] * mean[x.b] + 24 * Math.sqrt(g[7]) * rn() : mean[x.b] + 24 * rn();
+      if (x.f != null && (sa > sb ? x.a : x.b) !== x.f) { const k = sa; sa = sb; sb = k; if (sa === sb) { if (x.f === x.a) sa += 0.01; else sb += 0.01; } }
+      PF[x.a] += sa; PF[x.b] += sb; const w = sa > sb ? x.a : x.b; W[w]++; won[gi] = w;
+    });
+    const order = T.map((_, i) => i).sort((x, y) => (W[y] - W[x]) || (PF[y] - PF[x]));
+    let seeds = order.slice(0, P);
+    if (useDivs) { const wn = Object.values(divs).map(m => m.slice().sort((x, y) => order.indexOf(x) - order.indexOf(y))[0]).sort((x, y) => order.indexOf(x) - order.indexOf(y)); seeds = wn.concat(order.filter(i => !wn.includes(i)).slice(0, P - wn.length)); }
+    const full = seeds.concat(order.filter(i => !seeds.includes(i)));
+    full.forEach((i, k) => pos[i] += k);
+    seeds.forEach((i, k) => { make[i]++; seedD[i][k]++; });
+    T.forEach((_, i) => wins[i] += W[i]);
+    const meIn = me != null && seeds.includes(me);
+    G.forEach((x, gi) => { const o = gs[gi]; if (won[gi] === x.a) { o.aw++; o.nA++; if (meIn) o.mA++; } else { o.nB++; if (meIn) o.mB++; } });
+  }
+  const teams = T.map((t, i) => ({t, i, odds: make[i] / n, wins: wins[i] / n, pos: pos[i] / n, seedD: seedD[i].map(c => c / n)}));
+  const gout = games.map((x, gi) => { const o = gs[gi]; return Object.assign({}, x, {pa: o.aw / n, forMe: o.nA >= 40 && o.nB >= 40 ? o.mA / o.nA - o.mB / o.nB : 0}); });
+  return {teams, games: gout, P, me: me != null ? teams[me] : null, n, divs: useDivs};
+}
+function machinePicksLoad(lid){ try { return (JSON.parse(localStorage.getItem(KEY + ".machine") || "{}") || {})[lid] || {}; } catch(e){ return {}; } }
+function machinePicksSave(lid, picks){ try { const s = JSON.parse(localStorage.getItem(KEY + ".machine") || "{}") || {}; if (Object.keys(picks).length) s[lid] = picks; else delete s[lid]; localStorage.setItem(KEY + ".machine", JSON.stringify(s)); } catch(e){} }
+async function openMachine(L){
+  const body = openSheetShell("Playoff machine"), p = $("#sheetPanel"), sh = $("#sheet"), d = L.detail, me = d.teams.find(t => t.mine);
+  body.innerHTML = '<p class="spin">Loading every game left…</p>';
+  let sched;
+  try { sched = await getSchedule(L); } catch(e){ body.innerHTML = '<div class="err">Couldn’t load the schedule: ' + esc(e.message) + "</div>"; return; }
+  if (sh.hidden) return;
+  const games = machineGames(d, sched);
+  if (!games.length || games.every(x => x.done)) { body.innerHTML = '<div class="card"><p style="margin:0">' + (sched.cw >= sched.po.start || games.length ? "The regular season is over, so there’s nothing left to pick. Check the playoff bracket in " + esc(siteName(L)) + "." : "Couldn’t find the games left in this league’s schedule.") + "</p></div>"; return; }
+  const lid = L.meta.platform + ":" + L.meta.id, keys = new Set(games.map(x => x.key));
+  let picks = machinePicksLoad(lid); Object.keys(picks).forEach(k => { if (!keys.has(k) || games.find(x => x.key === k).done) delete picks[k]; });
+  const base = machineSim(d, sched, games, {}, me && me.id, 3000);
+  const baseOf = {}; base.games.forEach(x => baseOf[x.key] = x.pa);
+  const open = games.filter(x => !x.done);
+  const pct = x => x >= 0.995 && x < 1 ? ">99%" : x > 0 && x < 0.005 ? "<1%" : Math.round(x * 100) + "%";
+  const rec = t => (t.w || 0) + "-" + (t.l || 0) + (t.t ? "-" + t.t : "");
+  const recOf = (t, R) => {
+    // Record after the games left: exact when all of a team's games are picked or final, otherwise expected wins.
+    const mine = games.filter(x => x.a === t || x.b === t), sure = mine.every(x => x.done || picks[x.key] != null);
+    if (!sure) return R.wins.toFixed(1) + " proj wins";
+    const w = mine.filter(x => (x.done ? x.final : picks[x.key]) === t.id).length;
+    return ((t.w || 0) + w) + "-" + ((t.l || 0) + mine.length - w) + (t.t ? "-" + t.t : "");
+  };
+  const render = () => {
+    const npk = open.filter(x => picks[x.key] != null).length, all = npk === open.length, S = npk ? machineSim(d, sched, games, picks, me && me.id, 3000) : base, P = S.P;
+    const ord = S.teams.slice().sort((a, b) => a.pos - b.pos);
+    const likelySeed = R => { let k = -1, best = 0; R.seedD.forEach((v, i) => { if (v > best) { best = v; k = i; } }); return best >= 1 - R.odds - 1e-9 && k >= 0 ? k + 1 : null; };
+    let h = "";
+    if (S.me) {
+      const R = S.me, b0 = base.me, diff = R.odds - b0.odds, sd = likelySeed(R);
+      h += '<div class="pmxbar"><b>' + esc(me.name) + '</b><span>' + (R.odds >= 0.9995 ? '<em class="okt">In</em>' : R.odds <= 0.0005 ? '<em class="badt">Out</em>' : pct(R.odds)) + (sd ? " · seed " + sd : "") + (npk && Math.abs(diff) >= 0.005 ? ' · <small>' + (diff >= 0 ? "+" : "−") + Math.round(Math.abs(diff) * 100) + " vs now</small>" : "") + "</span></div>";
+      const tone = R.odds >= 0.65 ? "good" : R.odds >= 0.25 ? "mid" : "bad", lines = [];
+      if (!npk) lines.push({tone: "", text: "Tap the winner of any game below. Games you leave alone are played out thousands of times from each team’s scoring, so you can pick just the ones you care about."});
+      if (R.odds >= 0.9995) lines.push({tone: "good", text: npk ? "You’re in with these results, in every simulated finish." : "You’re in no matter what happens."});
+      else if (R.odds <= 0.0005) lines.push({tone: "bad", text: npk ? "You’re out with these results. Try flipping a few." : "None of the simulated finishes gets you in."});
+      else if (all) lines.push({tone: "", text: "Every game is picked and it still comes down to points scored: you’re in " + pct(R.odds) + " of the time, depending on the final scores."});
+      if (npk && Math.abs(diff) >= 0.005) lines.push({tone: diff > 0.005 ? "good" : diff < -0.005 ? "bad" : "", text: "Before your picks: " + pct(b0.odds) + ". With them: " + pct(R.odds) + "."});
+      const key = S.games.filter(x => !x.done && picks[x.key] == null && Math.abs(x.forMe) >= 0.02).sort((a, b) => Math.abs(b.forMe) - Math.abs(a.forMe)).slice(0, 2);
+      key.forEach(x => { const good = x.forMe > 0 ? x.a : x.b, bad = x.forMe > 0 ? x.b : x.a; lines.push({tone: "", text: (good === me ? "You beating " + bad.name : bad === me ? "You beating " + good.name : good.name + " beating " + bad.name) + " is worth " + Math.round(Math.abs(x.forMe) * 100) + "% to you" + (all ? "" : " right now") + "."}); });
+      h += '<div class="card grade heroCard ' + tone + '"><div class="gtop"><div class="gnum"><b>' + esc(R.odds >= 0.9995 ? "In" : R.odds <= 0.0005 ? "Out" : pct(R.odds).replace("%", "")) + "</b>" + (R.odds < 0.9995 && R.odds > 0.0005 ? "<small>%</small>" : "") + '</div><div><b class="glabel">Your playoff odds' + (npk ? " with your picks" : "") + '</b><span class="muted small">' + esc(recOf(me, R)) + " · top " + P + " of " + d.teams.length + " make it" + (sd ? " · most likely seed " + sd : "") + "</span></div></div>" +
+        '<ul class="reasons">' + lines.map(r => '<li class="' + r.tone + '">' + esc(r.text) + "</li>").join("") + "</ul></div>";
+    }
+    h += '<div class="pmxact"><button type="button" class="chip" data-pmx="fav">Favorites win</button>' + (me && open.some(x => x.a === me || x.b === me) ? '<button type="button" class="chip" data-pmx="me">I win out</button>' : "") + (me && open.some(x => x.a === me || x.b === me) ? '<button type="button" class="chip" data-pmx="lose">I lose out</button>' : "") + (npk ? '<button type="button" class="chip" data-pmx="clear">Clear picks</button>' : "") + "</div>";
+    const weeks = [...new Set(games.map(x => x.w))];
+    weeks.forEach(w => {
+      const list = S.games.filter(x => x.w === w).sort((a, b) => ((b.a === me || b.b === me) - (a.a === me || a.b === me)) || Math.abs(b.forMe) - Math.abs(a.forMe));
+      h += "<h3>Week " + w + (list.every(x => x.done) ? " · final" : "") + '</h3><div class="pmxlist">';
+      h += list.map(x => {
+        const pk = x.done ? x.final : picks[x.key], mine = x.a === me || x.b === me, pa = baseOf[x.key];
+        const side = (t, pr, sc) => '<button type="button" class="pmxt' + (pk === t.id ? " on" : pk != null ? " off" : "") + '"' + (x.done ? " disabled" : "") + ' data-mk="' + esc(x.key) + '" data-mt="' + esc(t.id) + '" aria-pressed="' + (pk === t.id) + '">' + teamLogo(t) + '<span><b>' + esc(t.name) + "</b><small>" + rec(t) + (x.live ? " · live · " + Math.round(pr * 100) + "% to win" : "") + "</small></span>" + '<em class="pmxp">' + (x.done || x.live ? fmt(sc) : Math.round(pr * 100) + "%") + "</em>" + '<i class="pmxck" aria-hidden="true">' + (pk === t.id ? "✓" : "") + "</i></button>";
+        const tag = x.done ? "Final" : Math.abs(x.forMe) >= 0.02 && !mine ? "Root for " + (x.forMe > 0 ? x.a : x.b).name + ": " + Math.round(Math.abs(x.forMe) * 100) + "% to you" : mine ? (Math.abs(x.forMe) >= 0.02 ? "Your game: " + Math.round(Math.abs(x.forMe) * 100) + "% swing" : "Your game") : "";
+        return '<div class="pmxg' + (mine ? " mine" : "") + '">' + (tag ? '<small class="pmxtag' + (x.done ? "" : mine || Math.abs(x.forMe) >= 0.02 ? " hot" : "") + '">' + esc(tag) + "</small>" : "") + '<div class="pmxrow">' + side(x.a, pa, x.g[4]) + side(x.b, 1 - pa, x.g[5]) + "</div></div>";
+      }).join("") + "</div>";
+    });
+    h += "<h3>Standings " + (all ? "with your picks" : npk ? "with your picks, rest played out" : "if the rest is played out") + '</h3><div class="card" style="padding:6px 0"><table class="otable"><tbody>' + ord.map((R, k) => {
+      const t = R.t, sd = likelySeed(R), lock = R.odds >= 0.9995 ? '<span class="okt">In</span>' : R.odds <= 0.0005 ? '<span class="muted">Out</span>' : pct(R.odds);
+      return '<tr class="' + (t === me ? "me" : "") + (k === P ? " pmxcut" : "") + '"><td>' + teamLogo(t) + "</td><td><b>" + (k + 1) + ". " + esc(t.name) + "</b><small>" + esc(recOf(t, R)) + " · " + Math.round(t.pf || 0).toLocaleString() + " pts" + (sd ? " · seed " + sd : R.odds > 0.0005 && R.odds < 0.5 ? " · bubble" : "") + '</small></td><td class="obar"><span style="width:' + Math.round(R.odds * 100) + '%"></span></td><td class="onum">' + lock + "</td></tr>";
+    }).join("") + "</tbody></table></div>";
+    // First round from the most likely seeding: top seeds take the byes, then 1 plays the lowest seed left, and so on.
+    const seeds = ord.slice(0, P), bo = bracketOrder(P), pairs = [];
+    for (let k = 0; k < bo.length; k += 2) pairs.push([bo[k], bo[k + 1]]);
+    const st = k => k < P ? '<span class="pmxs' + (seeds[k].t === me ? " me" : "") + '"><em>' + (k + 1) + "</em>" + esc(seeds[k].t.name) + "</span>" : '<span class="pmxs bye"><em></em>Bye</span>';
+    h += "<h3>" + (all ? "First round if it ends this way" : "Most likely first round") + '</h3><div class="card pmxbr">' + pairs.map(([x, y]) => '<div class="pmxpair">' + st(Math.min(x, y)) + st(Math.max(x, y)) + "</div>").join("") + "</div>";
+    h += '<p class="small muted" style="margin:10px 4px 0">' + S.n.toLocaleString() + " simulated finishes for every change, using each team’s scoring average blended with this week’s projections. Picked games always go your way; their scores are still simulated, so ties on record are broken by points for" + (S.divs ? " and division winners get in" : "") + ". Percentages next to each team are its chance to win that game; live and finished games show the score. Your picks stay on this phone.</p>";
+    const top = p.scrollTop;
+    body.innerHTML = h; p.scrollTop = top;
+  };
+  body.addEventListener("click", e => {
+    const t = e.target.closest("[data-mk]"), a = e.target.closest("[data-pmx]");
+    if (t && !t.disabled) { const k = t.dataset.mk, id = t.dataset.mt; if (picks[k] === id) delete picks[k]; else picks[k] = id; }
+    else if (a) {
+      const act = a.dataset.pmx;
+      if (act === "clear") picks = {};
+      else if (act === "fav") open.forEach(x => picks[x.key] = baseOf[x.key] >= 0.5 ? x.a.id : x.b.id);
+      else open.forEach(x => { if (x.a === me || x.b === me) picks[x.key] = act === "me" ? me.id : (x.a === me ? x.b.id : x.a.id); });
+    } else return;
+    machinePicksSave(lid, picks); render();
+  });
+  render();
 }
 async function sosHtml(L, me, sched, base){
   const st = await getState(), season = st.league_season || st.season, cw = sched.cw || st.display_week || st.week;
