@@ -1888,7 +1888,10 @@ async function loadUpset(sport){
     const p = r.pick, rec = r.record || {}, per = r.period === "day" ? "of the day" : r.period === "matchday" ? "of the matchday" : "of the week", when0 = r.period === "day" ? "today" : r.period === "matchday" ? "this matchday" : "this week";
     if ((!p || p.none) && r.games === 0 && !(rec.w + rec.l)) { box.innerHTML = ""; return; }
     const recLine = rec.w + rec.l ? '<p class="small muted" style="margin:8px 0 0">Season: ' + rec.w + "-" + rec.l + " · " + (rec.profit >= 0 ? "+$" : "−$") + Math.abs(rec.profit).toFixed(2) + " betting $10 on each" + (rec.recent.length ? " · " + rec.recent.map(x => (x.won ? "✅ " : "❌ ") + esc(x.team)).join(", ") : "") + "</p>" : "";
-    if (!p || p.none) { box.innerHTML = '<div class="card upset"><b class="uh">🎯 Greg’s upset pick ' + per + '</b><p style="margin:6px 0 0">' + (r.games === 0 ? "No games " + when0 + "." : "No pick yet. No underdog " + when0 + " has a real enough shot by the analytics (" + (r.period === "matchday" ? "30" : "40") + "%+ and well above what the price says).") + '</p>' + recLine + "</div>"; return; }
+    const more = (p && p.more) || [];
+    const moreHtml = more.length ? '<p class="small" style="margin:10px 0 4px"><b>' + (p && !p.none ? "Also worth a look" : "Closest calls") + '</b> <span class="muted">· underdogs with a near coin-flip shot, priced a little long</span></p><div class="umore">' +
+      more.map(m => '<div class="scrow"><span>' + esc(m.team) + (m.home ? " vs " : " at ") + esc(m.opp) + ' <b>' + amFmt(m.odds) + '</b></span><span class="small">' + Math.round(m.model) + '% to win</span></div>').join("") + "</div>" : "";
+    if (!p || p.none) { box.innerHTML = '<div class="card upset"><b class="uh">🎯 Greg’s upset pick ' + per + '</b><p style="margin:6px 0 0">' + (r.games === 0 ? "No games " + when0 + "." : "No pick " + when0 + ". No short underdog has a near coin-flip shot (" + (r.period === "matchday" ? "33" : "45") + "%+) that the price is clearly missing. Sitting out beats forcing a loser.") + '</p>' + moreHtml + recLine + "</div>"; return; }
     const pay = 10 * p.odds / 100, st = p.status || {}, when = st.state === "pre" ? new Date(p.date).toLocaleString([], r.period === "day" ? {hour: "numeric", minute: "2-digit"} : {weekday: "short", hour: "numeric", minute: "2-digit"}) : st.state === "in" ? "Live: " + esc(p.abbr || p.team) + " " + st.me + ", " + esc(p.oppAbbr || p.opp) + " " + st.op + " · " + esc(st.detail) : (Number(st.me) > Number(st.op) ? "✅ Won " : "❌ Lost ") + st.me + "-" + st.op;
     const reasons = ["The analytics give " + (sport === "nfl" || p.the ? "the " : "") + p.team + " a " + Math.round(p.model) + "% chance to win. The sportsbook’s price only gives them " + Math.round(p.implied) + "%."].concat(p.reasons || []);
     const qb = (p.injuriesOpp || []).filter(i => i.pos === "QB");
@@ -1902,8 +1905,8 @@ async function loadUpset(sport){
       '<div class="upick">' + esc(p.team) + (p.home ? " vs " : " at ") + esc(p.opp) + "</div>" +
       '<p class="umeta">' + when + "</p>" +
       '<p style="margin:8px 0 0">Moneyline <b>' + amFmt(p.odds) + "</b>: bet $10, get back <b>$" + (10 + pay).toFixed(2) + "</b> if they win." + (p.spread != null ? " Or take them " + (p.spread > 0 ? "+" : "") + p.spread + " on the spread." : "") + "</p>" +
-      '<ul class="why">' + reasons.slice(0, 4).map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" +
-      '<p class="small muted" style="margin:6px 0 0">An upset pick: they’re the underdog, so they’ll lose plenty of these. The analytics just give them a much better shot than the price does. Not a guarantee.</p>' + recLine + "</div>";
+      '<ul class="why">' + reasons.slice(0, 4).map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" + moreHtml +
+      '<p class="small muted" style="margin:6px 0 0">Short underdogs only, close to a coin flip. They’ll still lose some, but each win pays more than you bet. Not a guarantee.</p>' + recLine + "</div>";
   } catch(e){ box.innerHTML = ""; }
 }
 /* ---------- try the game-day features any time (on this phone only) ---------- */

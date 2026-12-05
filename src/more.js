@@ -209,7 +209,13 @@ const UPSET_OTHER = {
 export const UPSET_SPORTS = ["nfl", "cfb"].concat(Object.keys(UPSET_OTHER));
 // v2 rules (Dec 2026), after a 1-3 start: blend every model 50/50 with the market price (bookmaker cut removed),
 // cap underdogs at +250 (+400 soccer), skip a dog the market has been moving against, skip a football dog missing its QB.
-const UPSET_V = 2, UPSET_EDGE = 3.5;
+// v3: aim for winnable games. Short underdogs only (+100 to +200, soccer to +300), at least a 45% win chance
+// after the blend (33% soccer), ranked by win chance first, and the next three qualifiers shown as "also worth a look".
+const UPSET_V = 3, UPSET_EDGE = 3.5, UPSET_MIN = 45, UPSET_MIN_SOCCER = 33;
+// drift: how far the price has moved since it opened, in win-chance points (positive = moved against the dog).
+const upsetScore = (model, edge, drift) => model * model * edge * (drift < -3 ? 1.15 : 1);
+// "Also worth a look": short dogs the analytics rate at least slightly above their price (edge 1+), most likely winners first.
+const moreOf = (q, best) => q.filter(x => x !== best).sort((a, b) => b.model - a.model).slice(0, 4).map(x => ({ team: x.team, opp: x.opp, home: x.home, odds: x.odds, model: x.model, implied: x.implied, date: x.date, gameId: x.gameId, the: x.the }));
 const impP = n => n < 0 ? -n / (-n + 100) : 100 / (n + 100);
 const noVig = (ml, sd, draw) => impP(ml[sd]) / (impP(ml.home) + impP(ml.away) + (draw && ml.draw != null ? impP(ml.draw) : 0)) * 100;
 const etDay = (t = Date.now()) => new Date(t).toLocaleString("en-CA", { timeZone: "America/New_York" }).slice(0, 10).replace(/-/g, "");
@@ -243,19 +249,20 @@ async function upsetOther(url, env, sport) {
   const pg = pick && gameOf(pick.gameId);
   const locked = pick && (pick.locked || (pg && pg.state !== "pre"));
   if (!locked && (!pick || pick.v !== UPSET_V || Date.now() - pick.at > 3 * 3600e3)) {
-    const lo = 110, hi = soccer ? 400 : 250;
+    const lo = 100, hi = soccer ? 300 : 200;
     let cands = evs.filter(g => g.state === "pre" && g.ml.home != null && g.ml.away != null && (!soccer || g.ml.draw != null))
       .flatMap(g => ["home", "away"].filter(sd => g.ml[sd] >= lo && g.ml[sd] <= hi && g.ml[sd] > g.ml[sd === "home" ? "away" : "home"]).map(sd => ({ g, sd })));
-    let best = null;
+    let best = null; const quals = [];
     const consider = (c, model, extra) => {
-      const odds = c.g.ml[c.sd], implied = 100 / (odds + 100) * 100, edge = model - implied, open = c.g.mlo && c.g.mlo[c.sd], drift = open != null ? odds - open : 0;
-      if (drift > 20) return; // the market has been moving against this underdog
-      if (model < (soccer ? 30 : 40) || edge < UPSET_EDGE) return;
-      if (open != null && drift < -10) extra.reasons = (extra.reasons || []).concat(["The line has moved their way: opened " + (open > 0 ? "+" : "") + open + ", now +" + odds + "."]);
-      const score = edge * model * (drift < -10 ? 1.15 : 1); if (best && score <= best.score) return;
+      const odds = c.g.ml[c.sd], implied = 100 / (odds + 100) * 100, edge = model - implied, open = c.g.mlo && c.g.mlo[c.sd], drift = open != null ? (impP(open) - impP(odds)) * 100 : 0;
+      if (drift > 3.5) return; // the market has been moving against this underdog
+      if (model < (soccer ? UPSET_MIN_SOCCER : UPSET_MIN) || edge < 1) return;
+      if (open != null && drift < -3) extra.reasons = (extra.reasons || []).concat(["The line has moved their way: opened " + (open > 0 ? "+" : "") + open + ", now +" + odds + "."]);
+      const score = upsetScore(model, edge, drift);
       const me = c.g[c.sd], op = c.g[c.sd === "home" ? "away" : "home"];
-      best = Object.assign({ score, gameId: c.g.id, side: c.sd, team: me.name, teamFull: me.full, abbr: me.abbr, opp: op.name, oppAbbr: op.abbr, home: c.sd === "home", odds, implied: Math.round(implied * 10) / 10, model: Math.round(model * 10) / 10,
+      const q = Object.assign({ score, gameId: c.g.id, side: c.sd, team: me.name, teamFull: me.full, abbr: me.abbr, opp: op.name, oppAbbr: op.abbr, home: c.sd === "home", odds, implied: Math.round(implied * 10) / 10, model: Math.round(model * 10) / 10,
         spread: soccer || c.g.spread == null ? null : (c.sd === "home" ? c.g.spread : -c.g.spread), date: c.g.date, the: !!cfg.the, soccer, draw: soccer ? c.g.ml.draw : null }, extra);
+      quals.push(q); if (edge >= UPSET_EDGE && (!best || score > best.score)) best = q;
     };
     if (cfg.m === "pred") {
       cands = cands.sort((a, b) => a.g.ml[a.sd] - b.g.ml[b.sd]).slice(0, 14);
@@ -298,8 +305,8 @@ async function upsetOther(url, env, sport) {
         consider(c, model, { reasons, src: cfg.m === "pyth" ? "Snap Count’s season-scoring model" : "Snap Count’s goals model" });
       }
     }
-    if (best) { delete best.score; pick = Object.assign(best, { at: Date.now(), period, season, v: UPSET_V }); }
-    else pick = { none: true, at: Date.now(), period, season, v: UPSET_V };
+    if (best) { const more = moreOf(quals, best); delete best.score; pick = Object.assign(best, { at: Date.now(), period, season, v: UPSET_V, more }); }
+    else pick = { none: true, at: Date.now(), period, season, v: UPSET_V, more: moreOf(quals, null) };
     if (kv) await kv.put(key, JSON.stringify(pick), { expirationTtl: 60 * 86400 });
   }
   let hist = kv ? (await kv.get(histKey, "json")) || [] : [];
@@ -331,28 +338,29 @@ export async function upsetRoute(url, env) {
   const locked = pick && (pick.locked || (pg && pg.state !== "pre"));
   if (!locked && (!pick || pick.v !== UPSET_V || Date.now() - pick.at > 6 * 3600e3)) {
     const cands = (games.games || []).filter(g => g.state === "pre" && g.ml && g.ml.home != null && g.ml.away != null)
-      .flatMap(g => ["home", "away"].filter(sd => g.ml[sd] >= 110 && g.ml[sd] <= 250).map(sd => ({ g, sd })))
+      .flatMap(g => ["home", "away"].filter(sd => g.ml[sd] >= 100 && g.ml[sd] <= 200).map(sd => ({ g, sd })))
       .sort((a, b) => a.g.ml[a.sd] - b.g.ml[b.sd]).slice(0, sport === "cfb" ? 18 : 16);
-    let best = null;
+    let best = null; const quals = [];
     for (const c of cands) {
       let info; try { info = await (await betInfoRoute(new URL("https://x/api/betinfo?sport=" + sport + "&id=" + c.g.id), env)).json(); } catch (e) { continue; }
       if (!info.model || !info.ml || info.ml[c.sd] == null) continue;
       if (info.ml.home == null || info.ml.away == null) continue;
       if (((info.injuries || {})[c.sd] || []).some(i => i.pos === "QB")) continue; // the model can lag a starting QB being out
       const odds = info.ml[c.sd], implied = 100 / (odds + 100) * 100, raw = info.model[c.sd], model = 0.5 * raw + 0.5 * noVig(info.ml, c.sd), edge = model - implied;
-      const open = c.g.mlo && c.g.mlo[c.sd], drift = open != null ? odds - open : 0;
-      if (drift > 20) continue; // the market has been moving against this underdog
-      if (model < 40 || edge < UPSET_EDGE) continue;
-      const score = edge * model * (drift < -10 ? 1.15 : 1);
-      if (!best || score > best.score) {
+      const open = c.g.mlo && c.g.mlo[c.sd], drift = open != null ? (impP(open) - impP(odds)) * 100 : 0;
+      if (drift > 3.5) continue; // the market has been moving against this underdog
+      if (model < UPSET_MIN || edge < 1) continue;
+      const score = upsetScore(model, edge, drift);
+      {
         const me = info[c.sd], op = info[c.sd === "home" ? "away" : "home"];
-        best = { score, gameId: String(c.g.id), side: c.sd, team: me.short || me.name, teamFull: me.name, abbr: me.abbr, opp: op.short || op.name, oppAbbr: op.abbr, home: c.sd === "home", odds, implied: Math.round(implied * 10) / 10, model: Math.round(model * 10) / 10,
+        const q = { score, the: sport === "nfl", gameId: String(c.g.id), side: c.sd, team: me.short || me.name, teamFull: me.name, abbr: me.abbr, opp: op.short || op.name, oppAbbr: op.abbr, home: c.sd === "home", odds, implied: Math.round(implied * 10) / 10, model: Math.round(model * 10) / 10,
           spread: info.spread ? info.spread[c.sd] : null, stats: info.stats, l5: info.l5 ? { me: info.l5[c.sd], op: info.l5[c.sd === "home" ? "away" : "home"] } : null, injuriesOpp: (info.injuries || {})[c.sd === "home" ? "away" : "home"] || [], injuriesMe: (info.injuries || {})[c.sd] || [], date: c.g.date,
-          reasons: open != null && drift < -10 ? ["The line has moved their way: opened " + (open > 0 ? "+" : "") + open + ", now +" + odds + "."] : [] };
+          reasons: open != null && drift < -3 ? ["The line has moved their way: opened " + (open > 0 ? "+" : "") + open + ", now +" + odds + "."] : [] };
+        quals.push(q); if (edge >= UPSET_EDGE && (!best || score > best.score)) best = q;
       }
     }
-    if (best) { delete best.score; pick = Object.assign(best, { at: Date.now(), week, season, v: UPSET_V }); }
-    else pick = { none: true, at: Date.now(), week, season, v: UPSET_V };
+    if (best) { const more = moreOf(quals, best); delete best.score; pick = Object.assign(best, { at: Date.now(), week, season, v: UPSET_V, more }); }
+    else pick = { none: true, at: Date.now(), week, season, v: UPSET_V, more: moreOf(quals, null) };
     if (kv) await kv.put(key, JSON.stringify(pick), { expirationTtl: 60 * 86400 });
   }
   // How it's going, and the season record once games are final.
