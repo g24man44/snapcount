@@ -1113,6 +1113,20 @@ h3.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .pmxp{flex:none;font-style:normal;font-weight:800;font-size:13.5px;font-variant-numeric:tabular-nums}
 .pmxck{flex:none;width:14px;font-style:normal;font-size:14px;font-weight:800;color:var(--ok);text-align:center}
 .otable tr.pmxcut td{border-top:2px dashed var(--accent)}
+.stxchart{position:relative;margin:4px 0 0}
+.stxchart svg{display:block;width:100%;height:150px;overflow:visible}
+.stxchart .stxb{cursor:pointer}
+.stxchart .stxw{fill:var(--ok)} .stxchart .stxl{fill:var(--bad)} .stxchart .stxb.on rect{stroke:var(--ink);stroke-width:2}
+.stxchart .stxmed{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3;fill:none}
+.stxchart .stxax{fill:var(--muted);font-size:10px;font-family:var(--body)}
+.stxtip{min-height:20px;margin:6px 2px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.stxleg{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:12px;color:var(--muted)}
+.stxleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.stxleg i.d{width:14px;height:0;border-top:2px dashed var(--muted);border-radius:0;vertical-align:3px}
+.stxspark{display:block;width:64px;height:22px}
+.stxspark polyline{fill:none;stroke:var(--muted);stroke-width:1.5}
+.otable tr.me .stxspark polyline{stroke:var(--accent)}
+.stxodds td.onum{white-space:nowrap}
 .pmxbr{display:grid;grid-template-columns:1fr;gap:8px;padding:10px}
 .pmxpair{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:10px;background:var(--surface2);min-width:0}
 .pmxs{display:flex;gap:6px;align-items:baseline;font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2350,6 +2364,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="lsBtn"><i class=ic-compass aria-hidden=true></i>Landscape and trade partners</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="picBtn"><i class=ic-bracket aria-hidden=true></i>Playoff picture</button>');
     if (d.teams.some(t => t.mine) && ["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="ppBtn"><i class=ic-target aria-hidden=true></i>Playoff path</button>');
+    if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="frmBtn"><i class=ic-bars aria-hidden=true></i>Form and consistency: who’s peaking</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="pmxBtn"><i class=ic-bracket aria-hidden=true></i>Playoff machine: pick every winner</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="doBtn"><i class=ic-list aria-hidden=true></i>Projected draft order</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="scoutBtn"><i class=ic-target aria-hidden=true></i>Scouting reports</button>');
@@ -2379,7 +2394,7 @@ function renderLeague(v, L){
     if (["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="pbBtn"><i class=ic-list aria-hidden=true></i>Pick bank: who owns every pick</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2436,6 +2451,7 @@ function renderLeague(v, L){
   const lsb = v.querySelector("#lsBtn"); if (lsb) lsb.addEventListener("click", () => openLandscape(L));
   const ppb = v.querySelector("#ppBtn"); if (ppb) ppb.addEventListener("click", () => openPlayoffPath(L));
   const pmxb = v.querySelector("#pmxBtn"); if (pmxb) pmxb.addEventListener("click", () => openMachine(L));
+  const frmb = v.querySelector("#frmBtn"); if (frmb) frmb.addEventListener("click", () => openForm(L));
   const scb = v.querySelector("#scoutBtn"); if (scb) scb.addEventListener("click", () => openScouting(L));
   const wnb = v.querySelector("#winBtn"); if (wnb) wnb.addEventListener("click", () => openWindow(L));
   const vmb = v.querySelector("#vmBtn"); if (vmb) vmb.addEventListener("click", () => openValueMovers(L));
@@ -9674,6 +9690,7 @@ async function edgeLeague(L, el){
   h += '<button type="button" class="btn ghost" id="edPoSched" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Playoff matchups: who to buy for your playoffs</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPts" style="width:100%;margin-top:8px"><i class=ic-bars aria-hidden=true></i> Points by position: where your points come from</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edTrs" style="width:100%;margin-top:8px"><i class=ic-swap aria-hidden=true></i> Trade results: who’s winning each trade in points</button>';
+  if (["flea", "sleeper"].includes(L.meta.platform)) h += '<button type="button" class="btn ghost" id="edForm" style="width:100%;margin-top:8px"><i class=ic-bars aria-hidden=true></i> Form and consistency: who’s peaking</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edWar" style="width:100%;margin-top:8px"><i class=ic-trophy aria-hidden=true></i> Wins above replacement: who wins your games</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPerf" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Perfect lineups: games your bench cost you</button>';
   // intel
@@ -9718,7 +9735,125 @@ async function edgeLeague(L, el){
   const ept = el.querySelector("#edPts"); if (ept) ept.addEventListener("click", () => openPosPoints(L));
   const epf = el.querySelector("#edPerf"); if (epf) epf.addEventListener("click", () => openPerfect(L));
   const ewa = el.querySelector("#edWar"); if (ewa) ewa.addEventListener("click", () => openWar(L));
+  const efm = el.querySelector("#edForm"); if (efm) efm.addEventListener("click", () => openForm(L));
   const etr = el.querySelector("#edTrs"); if (etr) etr.addEventListener("click", () => openTradeResults(L));
+}
+
+/* ===================== Form and consistency: who's peaking, who's steady, and your odds in a one-week game ===================== */
+// Regular-season weekly scores (Fleaflicker history only lists final games; Sleeper's current week can be half played,
+// so weeks past the number of games teams have finished are left out). A team's rating for one game blends its season
+// average with its last 4 weeks; its spread blends its own week-to-week swing with the league's, so 5 weeks of luck
+// don't make anyone look like a lock. One-game chance = normal chance the difference of two scores is above zero.
+function stxData(games, d){
+  const gp = d.teams.map(t => (t.w || 0) + (t.l || 0) + (t.t || 0)).sort((a, b) => a - b), done = gp.length ? gp[Math.floor(gp.length / 2)] : 0;
+  const reg = games.filter(g => !g.po && !g.cons && g.as != null && g.hs != null && (!done || g.wk <= done));
+  const T = {}, byWk = {};
+  reg.forEach(g => [[g.a, g.as, g.hs, g.h], [g.h, g.hs, g.as, g.a]].forEach(([t, pf, pa, o]) => {
+    const id = String(t.id), x = T[id] = T[id] || {id, name: t.name, logo: t.logo, wk: []};
+    x.wk.push({w: g.wk, pf: Number(pf) || 0, pa: Number(pa) || 0, opp: String(o.id), res: pf > pa ? "W" : pf < pa ? "L" : "T"});
+    (byWk[g.wk] = byWk[g.wk] || []).push(Number(pf) || 0);
+  }));
+  const weeks = Object.keys(byWk).map(Number).sort((a, b) => a - b);
+  const med = {}; weeks.forEach(w => { const s = byWk[w].slice().sort((a, b) => a - b), n = s.length; med[w] = n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; });
+  const rows = Object.values(T).filter(x => x.wk.length >= 2);
+  if (!rows.length) return {rows: [], weeks, med};
+  const all = rows.flatMap(x => x.wk.map(y => y.pf)), lm = all.reduce((s, v) => s + v, 0) / all.length;
+  const sdOf = (a, m) => Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / Math.max(1, a.length - 1));
+  // League swing: each score against its own team's average, so it measures week-to-week noise, not who's good.
+  const resid = rows.flatMap(x => { const m = x.wk.reduce((s, y) => s + y.pf, 0) / x.wk.length; return x.wk.map(y => y.pf - m); }), lsd = sdOf(resid, 0) || 15;
+  rows.forEach(x => {
+    x.wk.sort((a, b) => a.w - b.w);
+    const pf = x.wk.map(y => y.pf), n = pf.length;
+    x.n = n; x.avg = pf.reduce((s, v) => s + v, 0) / n; x.sd = sdOf(pf, x.avg);
+    x.last3 = pf.slice(-3).reduce((s, v, _, a) => s + v / a.length, 0); x.last4 = pf.slice(-4).reduce((s, v, _, a) => s + v / a.length, 0);
+    x.hi = x.wk.reduce((a, y) => y.pf > a.pf ? y : a, x.wk[0]); x.lo = x.wk.reduce((a, y) => y.pf < a.pf ? y : a, x.wk[0]);
+    x.aboveMed = x.wk.filter(y => y.pf > med[y.w]).length;
+    x.w = x.wk.filter(y => y.res === "W").length; x.l = x.wk.filter(y => y.res === "L").length; x.t = n - x.w - x.l;
+    x.form = x.last3 - x.avg; x.cv = x.avg > 0 ? x.sd / x.avg : 9;
+    x.mu = n >= 6 ? 0.5 * x.avg + 0.5 * x.last4 : 0.7 * x.avg + 0.3 * x.last4;
+    const k = Math.min(1, (n - 1) / 12); x.sig = Math.sqrt(k * x.sd * x.sd + (1 - k) * lsd * lsd);
+  });
+  const rankBy = (key, desc) => { const s = rows.slice().sort((a, b) => desc ? b[key] - a[key] : a[key] - b[key]); s.forEach((x, i) => x[key + "Rk"] = i + 1); };
+  rankBy("mu", true); rankBy("form", true); rankBy("cv", false); rankBy("avg", true);
+  rows.forEach(x => x.sdRk = x.cvRk);
+  return {rows: rows.sort((a, b) => a.muRk - b.muRk), weeks, med, lm, lsd};
+}
+function stxOdds(a, b){ return normCdf((a.mu - b.mu) / Math.sqrt(a.sig * a.sig + b.sig * b.sig)); }
+function stxChart(x, med){
+  const W = 320, H = 150, top = 8, bot = 18, n = x.wk.length, gap = 3, bw = Math.max(4, (W - gap * (n - 1)) / n);
+  const hi = Math.max(...x.wk.map(y => y.pf), ...x.wk.map(y => med[y.w] || 0)) * 1.06 || 1, Y = v => top + (H - top - bot) * (1 - v / hi);
+  const X = i => i * (bw + gap);
+  const bars = x.wk.map((y, i) => '<g class="stxb" data-i="' + i + '" tabindex="0" role="button" aria-label="Week ' + y.w + ": " + fmt(y.pf) + ", " + (y.res === "W" ? "win" : y.res === "L" ? "loss" : "tie") + ", league median " + fmt(med[y.w]) + '"><rect x="' + X(i).toFixed(1) + '" y="' + top + '" width="' + bw.toFixed(1) + '" height="' + (H - top - bot) + '" fill="transparent" stroke="none"/><rect class="' + (y.res === "W" ? "stxw" : "stxl") + '" x="' + X(i).toFixed(1) + '" y="' + Y(y.pf).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, H - bot - Y(y.pf)).toFixed(1) + '" rx="' + Math.min(4, bw / 3).toFixed(1) + '"/></g>').join("");
+  const mpath = x.wk.map((y, i) => (i ? "L" : "M") + (X(i) + bw / 2).toFixed(1) + "," + Y(med[y.w] || 0).toFixed(1)).join("");
+  const step = n > 12 ? 2 : 1, labs = x.wk.map((y, i) => i % step && i !== n - 1 ? "" : '<text class="stxax" x="' + (X(i) + bw / 2).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle">' + y.w + "</text>").join("");
+  return '<div class="stxchart"><svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="Your score each week, wins and losses, with the league median">' + bars + '<path class="stxmed" d="' + mpath + '"/>' + labs + "</svg>" +
+    '<div class="stxtip" aria-live="polite"><span class="muted">Tap a week for the score.</span></div>' +
+    '<div class="stxleg"><span><i style="background:var(--ok)"></i>Win</span><span><i style="background:var(--bad)"></i>Loss</span><span><i class="d"></i>League median that week</span><span>Week number below</span></div></div>';
+}
+function stxSpark(x){
+  const a = x.wk.map(y => y.pf), lo = Math.min(...a), hi = Math.max(...a), W = 64, H = 22;
+  return '<svg class="stxspark" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true"><polyline points="' + a.map((v, i) => (i / Math.max(1, a.length - 1) * W).toFixed(1) + "," + (2 + (H - 4) * (1 - (v - lo) / Math.max(1, hi - lo))).toFixed(1)).join(" ") + '"/></svg>';
+}
+async function openForm(L){
+  const body = openSheetShell("Form and consistency"), sh = $("#sheet"), d = L.detail, meT = d.teams.find(t => t.mine);
+  body.innerHTML = '<p class="spin">Reading every score this season…</p>';
+  let games = [], P = d.playoffTeams || null;
+  try {
+    if (L.meta.platform === "flea") {
+      const now = new Date(), yr = now.getMonth() < 2 ? now.getFullYear() - 1 : now.getFullYear();
+      const [r, po] = await Promise.all([api("/api/flea-history?league_id=" + L.meta.id + "&season=" + yr), P ? null : api("/api/flea-playoffs?league_id=" + L.meta.id).catch(() => null)]);
+      games = r.games || []; if (!P && po && po.teams) P = po.teams;
+    } else { const all = await histSeasons(L); games = (all[0] || {}).games || []; }
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t load this season’s scores: ' + esc(e.message) + "</div>"; return; }
+  if (sh.hidden) return;
+  const D = stxData(games, d);
+  if (D.rows.length < 2) { body.innerHTML = '<div class="card"><p style="margin:0">Check back after week 2: this needs a couple of finished weeks of scores.</p></div>'; return; }
+  const N = D.rows.length; P = Math.min(P || (N >= 12 ? 6 : 4), N);
+  const tn = x => { const t = d.teams.find(y => String(y.id) === x.id); return t ? t.name : x.name; };
+  D.rows.forEach(x => x.name = tn(x));
+  const me = meT && D.rows.find(x => x.id === String(meT.id));
+  const f1 = v => (Math.round(v * 10) / 10).toFixed(1), sg = v => (v >= 0.05 ? "+" : v <= -0.05 ? "−" : "") + f1(Math.abs(v));
+  const pct = v => v >= 0.995 ? ">99%" : v < 0.005 ? "<1%" : Math.round(v * 100) + "%";
+  // Current playoff field: the top P by record, points for breaking ties (what the standings show today).
+  const byRec = d.teams.slice().sort((a, b) => ((b.w || 0) + (b.t || 0) / 2) - ((a.w || 0) + (a.t || 0) / 2) || (b.pf || 0) - (a.pf || 0));
+  const inField = new Set(byRec.slice(0, P).map(t => String(t.id)));
+  // Hot or cold: last 3 weeks a third of a usual week's swing above or below the season average (at least 6 points).
+  const fT = Math.max(6, D.lsd / 3), hotX = x => x.form >= fT, coldX = x => x.form <= -fT;
+  const formWord = x => hotX(x) ? "Heating up" : coldX(x) ? "Cooling off" : "Steady form";
+  const swingWord = x => x.sdRk <= Math.ceil(N / 4) ? "Steady" : x.sdRk > N - Math.ceil(N / 4) ? "Boom or bust" : "Normal swings";
+  const wkTxt = D.weeks.length > 1 ? "weeks " + D.weeks[0] + "–" + D.weeks[D.weeks.length - 1] : "week " + D.weeks[0];
+  let h = '<p class="muted" style="margin:-6px 2px 12px">Every regular-season score in ' + esc(L.meta.name) + " (" + wkTxt + "): who’s scoring more lately, who’s steady and who swings, and what that means in a one-week playoff game.</p>";
+  if (me) {
+    const others = D.rows.filter(x => x !== me), field = others.filter(x => inField.has(x.id)), vs = (field.length ? field : others).map(x => ({x, p: stxOdds(me, x)}));
+    const avgP = vs.reduce((s, y) => s + y.p, 0) / vs.length, hardest = vs.slice().sort((a, b) => a.p - b.p)[0], easiest = vs.slice().sort((a, b) => b.p - a.p)[0];
+    const lines = [];
+    lines.push({t: formWord(me) + ": " + f1(me.last3) + " a week over your last 3, " + (Math.abs(me.form) < 0.05 ? "right at" : sg(me.form) + " vs") + " your season average of " + f1(me.avg) + " (" + ORDN(me.formRk) + " best recent form of " + N + ").", c: hotX(me) ? "good" : coldX(me) ? "bad" : ""});
+    lines.push({t: swingWord(me) + ": your score usually lands within " + f1(me.sd) + " points of your average, " + ORDN(me.sdRk) + " steadiest of " + N + " for how much you score." + (me.sdRk <= Math.ceil(N / 4) && avgP >= 0.5 ? " Good news as a favorite: fewer off weeks to get upset in." : me.sdRk > N - Math.ceil(N / 4) && avgP < 0.5 ? " Good news as an underdog: a big week can beat anyone." : ""), c: ""});
+    lines.push({t: "You beat the league median " + me.aboveMed + " of " + me.n + " weeks (" + me.w + "-" + me.l + (me.t ? "-" + me.t : "") + " in real games). Best week: " + f1(me.hi.pf) + " in week " + me.hi.w + ". Worst: " + f1(me.lo.pf) + " in week " + me.lo.w + ".", c: me.aboveMed / me.n >= 0.6 ? "good" : me.aboveMed / me.n < 0.4 ? "bad" : ""});
+    if (hardest && easiest && hardest !== easiest) lines.push({t: "Toughest one-game matchup" + (field.length ? " in the playoff field" : "") + ": " + hardest.x.name + " (" + pct(hardest.p) + " for you). Best one: " + easiest.x.name + " (" + pct(easiest.p) + ").", c: ""});
+    const tone = avgP >= 0.55 ? "good" : avgP < 0.45 ? "bad" : "mid";
+    h += '<div class="card grade heroCard ' + tone + '"><div class="gtop"><div class="gnum"><b>' + Math.round(avgP * 100) + '</b><small>%</small></div><div><b class="glabel">Your chance in a one-week game</b><span class="muted small">Average against ' + (field.length ? "the other " + field.length + " teams in a playoff spot today" : "every other team") + " · " + ORDN(me.muRk) + " of " + N + " by recent scoring</span></div></div>" +
+      '<ul class="reasons">' + lines.map(r => '<li class="' + r.c + '">' + esc(r.t) + "</li>").join("") + "</ul></div>";
+    h += "<h3>Your season, week by week</h3>" + '<div class="card">' + stxChart(me, D.med) + '<details style="margin-top:8px"><summary class="small muted">Show the numbers</summary><table class="otable" style="margin-top:6px"><tbody>' + me.wk.map(y => { const o = D.rows.find(r => r.id === y.opp); return "<tr><td><b>Wk " + y.w + "</b></td><td><b>" + f1(y.pf) + " – " + f1(y.pa) + "</b><small>" + (y.res === "W" ? "Win" : y.res === "L" ? "Loss" : "Tie") + " vs " + esc(o ? o.name : "opponent") + '</small></td><td class="onum"><small>median ' + f1(D.med[y.w]) + "</small></td></tr>"; }).join("") + "</tbody></table></details></div>";
+    h += "<h3>One game against each team</h3>" + '<p class="small muted" style="margin:-4px 4px 8px">Your chance to win a single game against each team if you both score like you have, recent weeks counting more. ★ = in a playoff spot today.</p>' +
+      '<div class="card" style="padding:6px 0"><table class="otable stxodds"><tbody>' + others.map(x => ({x, p: stxOdds(me, x)})).sort((a, b) => a.p - b.p).map(({x, p}) => '<tr><td>' + teamLogo(x) + "</td><td><b>" + (inField.has(x.id) ? "★ " : "") + esc(x.name) + "</b><small>" + f1(x.mu) + " rating · " + swingWord(x).toLowerCase() + '</small></td><td class="obar"><span style="width:' + Math.round(p * 100) + '%;background:' + (p >= 0.55 ? "var(--ok)" : p < 0.45 ? "var(--bad)" : "var(--warn)") + '"></span></td><td class="onum">' + pct(p) + "</td></tr>").join("") + "</tbody></table></div>";
+  }
+  const hot = D.rows.slice().sort((a, b) => b.form - a.form)[0], cold = D.rows.slice().sort((a, b) => a.form - b.form)[0], steady = D.rows.slice().sort((a, b) => a.cv - b.cv)[0], wild = D.rows.slice().sort((a, b) => b.cv - a.cv)[0];
+  h += "<h3>Around the league</h3>" + '<div class="card"><ul class="reasons" style="margin:0">' +
+    '<li class="good"><b>Hottest:</b> ' + esc(hot.name) + " is averaging " + f1(hot.last3) + " over the last 3 weeks, " + sg(hot.form) + " vs " + f1(hot.avg) + " for the season.</li>" +
+    '<li class="bad"><b>Coldest:</b> ' + esc(cold.name) + ": " + f1(cold.last3) + " over the last 3, " + sg(cold.form) + " vs " + f1(cold.avg) + ".</li>" +
+    "<li><b>Steadiest:</b> " + esc(steady.name) + ", usually within " + f1(steady.sd) + " points of " + f1(steady.avg) + ".</li>" +
+    "<li><b>Most boom or bust:</b> " + esc(wild.name) + ", anywhere from " + f1(wild.lo.pf) + " to " + f1(wild.hi.pf) + ".</li></ul></div>";
+  h += "<h3>Form table</h3>" + '<p class="small muted" style="margin:-4px 4px 8px">Ranked by rating: season average and the last 4 weeks, half and half. Arrow = last 3 weeks vs season average. Swing = how far a usual week lands from the average; steady and boom-or-bust compare it with how much a team scores.</p>' +
+    '<div class="card" style="padding:6px 0;overflow-x:auto"><table class="otable"><tbody>' + D.rows.map(x => '<tr class="' + (x === me ? "me" : "") + '"><td><b>' + x.muRk + "</b></td><td><b>" + (inField.has(x.id) ? "★ " : "") + esc(x.name) + "</b><small>" + f1(x.avg) + " avg · last 3 " + f1(x.last3) + ' <span style="color:' + (hotX(x) ? "var(--ok)" : coldX(x) ? "var(--bad)" : "var(--muted)") + '">' + (hotX(x) ? "▲" : coldX(x) ? "▼" : "•") + " " + sg(x.form) + "</span> · swing " + f1(x.sd) + " · beat median " + x.aboveMed + "/" + x.n + "</small></td><td>" + stxSpark(x) + "</td></tr>").join("") + "</tbody></table></div>";
+  h += '<p class="small muted" style="margin:10px 4px 0">Regular-season games only. One-game chances treat each score as a bell curve around the team’s rating, with its spread blended toward the league’s usual week-to-week swing (' + f1(D.lsd) + " points) so a few lucky weeks don’t make anyone a lock. Lineups, injuries and byes this week aren’t in it; see Game by game or Floor or ceiling for that.</p>";
+  body.innerHTML = h;
+  const chart = body.querySelector(".stxchart");
+  if (chart && me) {
+    const tip = chart.querySelector(".stxtip"), bars = [...chart.querySelectorAll(".stxb")];
+    const show = i => { const y = me.wk[i], o = D.rows.find(r => r.id === y.opp); bars.forEach((b, k) => b.classList.toggle("on", k === i)); tip.innerHTML = "<b>Week " + y.w + ": " + f1(y.pf) + "</b> " + (y.res === "W" ? "beat" : y.res === "L" ? "lost to" : "tied") + " " + esc(o ? o.name : "opponent") + " (" + f1(y.pa) + ") · median " + f1(D.med[y.w]); };
+    bars.forEach((b, i) => { b.addEventListener("click", () => show(i)); b.addEventListener("mouseenter", () => show(i)); b.addEventListener("focus", () => show(i)); b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(i); } }); });
+  }
 }
 
 /* ===================== Kickers and defenses: which to start each week, who to grab for the playoffs ===================== */
