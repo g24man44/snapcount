@@ -389,6 +389,9 @@ form.add{display:flex;flex-direction:column;gap:10px}
 .lsbtns{display:flex;gap:8px;margin-top:10px}.lsbtns .btn{flex:1;min-width:0}
 .lstop{display:flex;justify-content:space-between;align-items:center}.lsthead{display:flex;align-items:center;gap:12px;margin:10px 0 4px}.lsthead .chip{margin-right:4px}.lsx{display:block}
 .lsranks{display:grid;gap:6px;text-align:center}.lsranks small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:3px}
+.hbtbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--surface2)}.hbtbar i{display:block;height:100%;min-width:2px}.hbtbar i+i{box-shadow:-1px 0 0 var(--surface)}
+.hbtkey{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 4px 0;font-size:12.5px;color:var(--muted)}.hbtkey span{display:inline-flex;align-items:center;gap:6px}.hbtkey i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.hbtgh{margin:14px 4px 6px}
 .lsr{display:inline-block;min-width:28px;padding:3px 0;border-radius:8px;font-weight:800}
 .lsr.ok{background:var(--ok-soft);color:var(--ok)}.lsr.bad{background:var(--bad-soft);color:var(--bad)}.lsr.mid{background:var(--surface2);color:var(--ink)}
 .otable.rank td:first-child{width:56px}
@@ -2389,12 +2392,13 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="plsBtn"><i class=ic-scale aria-hidden=true></i>Perfect lineups: standings if no one blundered</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="warBtn"><i class=ic-trophy aria-hidden=true></i>Wins above replacement: who wins your games</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="trsBtn"><i class=ic-swap aria-hidden=true></i>Trade results: who’s winning in points</button>');
+    if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="hbtBtn"><i class=ic-compass aria-hidden=true></i>How teams were built: draft, trades or waivers</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="wvBtn"><i class=ic-swap aria-hidden=true></i>Waiver report: best pickups</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="pkBtn"><i class=ic-flame aria-hidden=true></i>Pick’em and roast</button>'); tiles.push('<button type="button" class="btn ghost" id="showBtn"><i class=ic-speaker aria-hidden=true></i>The league show</button>'); if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="commBtn"><i class=ic-trophy aria-hidden=true></i>Dues, rules and awards</button>');
     if (["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="pbBtn"><i class=ic-list aria-hidden=true></i>Pick bank: who owns every pick</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2480,6 +2484,7 @@ function renderLeague(v, L){
   const gtb = v.querySelector("#gtdBtn"); if (gtb) gtb.addEventListener("click", () => openGameTime(L));
   const wvb = v.querySelector("#wvBtn"); if (wvb) wvb.addEventListener("click", () => openWaiverReport(L));
   const trb = v.querySelector("#trsBtn"); if (trb) trb.addEventListener("click", () => openTradeResults(L));
+  const hbb = v.querySelector("#hbtBtn"); if (hbb) hbb.addEventListener("click", () => openHowBuilt(L));
   const wab = v.querySelector("#warBtn"); if (wab) wab.addEventListener("click", () => openWar(L));
   const pkb = v.querySelector("#pkBtn"); if (pkb) pkb.addEventListener("click", () => openPickem(L));
   const shb = v.querySelector("#showBtn"); if (shb) shb.addEventListener("click", () => openShow(L));
@@ -8359,6 +8364,173 @@ async function openTradeResults(L){
   } catch(e){ body.innerHTML = '<div class="err">' + esc(e.message) + "</div>"; }
 }
 
+/* ===================== How teams were built: the draft, trades or the waiver wire ===================== */
+// Fleaflicker only. The league's whole transaction log (draft picks with their slot, trades, waiver claims and
+// free-agent adds, back to the league's first season) tells how each team got each player: the latest way that
+// team acquired him. Joined with this season's box scores (starter points) and today's trade values, it shows
+// whether each team was built through the draft, trades or the waiver wire.
+const HBT_SRC = [["draft", "Draft", "var(--accent)"], ["trade", "Trades", "var(--wr)"], ["wire", "Waiver wire", "var(--warn)"], ["orig", "Other", "var(--muted)"]];
+// Reads the log newest first, 8 pages at a time, until every (team, player) pair in `need` has an acquisition
+// older than the time it asks for (need[key] = earliest week end he started for that team; Infinity = on the roster now).
+async function hbtLog(L, need, onProgress){
+  const c = L.hbtLog;
+  if (c && Date.now() - c.at < 30 * 60e3 && Object.keys(need).every(k => c.need[k] === need[k])) return c;
+  const ev = {}, trades = {}, PAGE = 30, BATCH = 8, MAXP = 320;
+  let off = 0, done = false, oldest = Infinity, pages = 0;
+  const open = new Set(Object.keys(need));
+  while (!done && pages < MAXP) {
+    const offs = Array.from({length: BATCH}, (_, k) => off + k * PAGE);
+    const got = await Promise.all(offs.map(o => api(fq("FetchLeagueTransactions", Object.assign({league_id: L.meta.id}, o ? {result_offset: o} : {}))).catch(() => null)));
+    for (const r of got) {
+      pages++;
+      if (!r) continue;
+      const items = r.items || [];
+      items.forEach(it => {
+        const t = Number(it.timeEpochMilli), x = it.transaction || {}, pp = x.player && x.player.proPlayer;
+        if (!(t > 0)) return; oldest = Math.min(oldest, t);
+        if (x.type === "TRANSACTION_TRADE" && x.tradeId && x.team) (trades[x.tradeId] = trades[x.tradeId] || new Set()).add(String(x.team.id));
+        if (!pp || !x.team || x.type === "TRANSACTION_DROP" || x.type === "TRANSACTION_IMPORT") return;
+        const kind = x.type === "TRANSACTION_DRAFT" ? "draft" : x.type === "TRANSACTION_TRADE" ? "trade" : x.type === "TRANSACTION_CLAIM" ? "claim" : x.type ? null : "add";
+        if (!kind) return;
+        const key = String(x.team.id) + "|" + String(pp.id);
+        (ev[key] = ev[key] || []).push({t, kind, slot: x.draftedAtSlot || null, tradeId: x.tradeId || null});
+        if (open.has(key) && t < need[key]) open.delete(key);
+      });
+      if (!items.length || r.resultOffsetNext == null) done = true;
+    }
+    off += BATCH * PAGE;
+    if (!open.size) break;
+    if (onProgress) onProgress(oldest);
+  }
+  Object.values(ev).forEach(a => a.sort((x, y) => x.t - y.t));
+  return (L.hbtLog = {at: Date.now(), need, ev, trades, oldest, complete: done});
+}
+// The latest way team `tid` got player `pid` before time `before`.
+function hbtAcq(G, tid, pid, before){
+  let a = null; (G.ev[tid + "|" + pid] || []).forEach(e => { if (e.t < before) a = e; });
+  return a;
+}
+const hbtSrc = a => !a ? "orig" : a.kind === "draft" ? "draft" : a.kind === "trade" ? "trade" : "wire";
+async function howBuilt(L, onProgress){
+  const d = L.detail, B = await seasonBoxes(L);
+  const weeks = B.weeks.filter(W => W.start).map((W, k, a) => Object.assign({}, W, {end: (a[k + 1] && a[k + 1].start) || W.start + 7 * 864e5}));
+  const need = {};
+  d.teams.forEach(t => (t.roster || []).forEach(p => { need[t.id + "|" + p.id] = Infinity; }));
+  weeks.forEach(W => W.sides.forEach(s => s.start.forEach(pl => { if (!pl.id) return; const k = s.tid + "|" + pl.id; need[k] = Math.min(need[k] == null ? Infinity : need[k], W.end); })));
+  const [G, VV] = await Promise.all([hbtLog(L, need, onProgress), leagueVals(L).catch(() => null)]);
+  const T = {};
+  const blank = () => ({draft: 0, trade: 0, wire: 0, orig: 0});
+  d.teams.forEach(t => { T[t.id] = {t, pts: blank(), val: blank(), n: blank(), tot: 0, vtot: 0, wk: 0, roster: [], pl: {}}; });
+  // Starter points this season, credited to how the team got each player as of that week.
+  weeks.forEach(W => W.sides.forEach(s => {
+    const o = T[s.tid]; if (!o) return; o.wk++;
+    s.start.forEach(pl => {
+      const a = pl.id ? hbtAcq(G, s.tid, pl.id, W.end) : null, src = hbtSrc(a);
+      o.pts[src] += pl.pts; o.tot += pl.pts;
+      const k = String(pl.id || pl.name), x = o.pl[k] = o.pl[k] || {p: pl, a, src, pts: 0, starts: 0};
+      x.pts += pl.pts; x.starts++; x.a = a; x.src = src;
+    });
+  }));
+  // Today's rosters and values.
+  d.teams.forEach(t => {
+    const o = T[t.id];
+    (t.roster || []).forEach(p => {
+      const a = hbtAcq(G, t.id, p.id, Infinity), src = hbtSrc(a), v = VV ? VV.val(p) : 0, s = o.pl[String(p.id)];
+      o.val[src] += v; o.vtot += v; o.n[src]++;
+      o.roster.push({p, a, src, v, pts: s ? s.pts : 0, starts: s ? s.starts : 0});
+    });
+  });
+  const tradeFrom = (a, tid) => { const set = a && a.tradeId && G.trades[a.tradeId]; if (!set) return null; const o = [...set].filter(x => x !== String(tid)); return o.length === 1 ? o[0] : o.length > 1 ? "multi" : null; };
+  return {weeks, T, G, tradeFrom, upTo: weeks.length ? weeks[weeks.length - 1].w : 0, hasVals: !!VV};
+}
+function hbtBar(parts, tot){
+  return '<span class="hbtbar" role="img" aria-label="' + esc(HBT_SRC.filter(s => parts[s[0]] > 0).map(s => s[1] + " " + Math.round(parts[s[0]] / Math.max(1e-9, tot) * 100) + "%").join(", ")) + '">' +
+    HBT_SRC.map(s => parts[s[0]] > 0 ? '<i style="width:' + (parts[s[0]] / Math.max(1e-9, tot) * 100).toFixed(1) + "%;background:" + s[2] + '"></i>' : "").join("") + "</span>";
+}
+async function openHowBuilt(L){
+  const body = openSheetShell("How teams were built");
+  if (L.meta.platform !== "flea") { body.innerHTML = '<div class="card"><p style="margin:0">How teams were built needs the league’s full transaction history and week-by-week box scores, which are available for Fleaflicker leagues.</p></div>'; return; }
+  body.innerHTML = '<p class="spin" id="hbtSpin">Reading every draft pick, trade and pickup in your league’s history…</p>';
+  const prog = t => { const s = body.querySelector("#hbtSpin"); if (s && t < Infinity) s.textContent = "Reading every draft pick, trade and pickup… back to " + new Date(t).toLocaleDateString([], {month: "short", year: "numeric"}); };
+  try {
+    const d = L.detail, meT = d.teams.find(t => t.mine), R = await howBuilt(L, prog);
+    const f1 = n => (Math.round(n * 10) / 10).toFixed(1), pct = (a, b) => Math.round(a / Math.max(1e-9, b) * 100) + "%";
+    const N = d.teams.length, all = Object.values(R.T).filter(o => o.roster.length || o.wk);
+    const tn = id => { const t = d.teams.find(x => x.id === String(id)); return t ? t.name : "another team"; };
+    const mon = t => new Date(t).toLocaleDateString([], {month: "short", year: "numeric"});
+    const SN = {draft: "the draft", trade: "trades", wire: "the waiver wire", orig: "other ways"};
+    const since = R.G.oldest < Infinity ? new Date(R.G.oldest).getFullYear() : null;
+    const how = (a, tid) => {
+      if (!a) return R.G.complete ? "on the roster before the league’s records" : "with you since before " + (since || "the records");
+      if (a.kind === "draft") { const s = a.slot || {}; return new Date(a.t).getFullYear() + " draft" + (s.round ? ", round " + s.round + (s.overall ? " (#" + s.overall + ")" : "") : ""); }
+      if (a.kind === "trade") { const f = R.tradeFrom(a, tid); return "Trade" + (f === "multi" ? " (3-team)" : f ? " with " + tn(f) : "") + ", " + mon(a.t); }
+      return (a.kind === "claim" ? "Waiver claim, " : "Free agent, ") + mon(a.t);
+    };
+    const lead = o => { const base = o.tot > 0 ? o.pts : o.val, tot = o.tot > 0 ? o.tot : o.vtot; return ["draft", "trade", "wire"].map(k => ({k, s: base[k] / Math.max(1e-9, tot)})).sort((a, b) => b.s - a.s)[0]; };
+    const rankBy = k => all.slice().sort((a, b) => b.pts[k] - a.pts[k]);
+    const R_D = rankBy("draft"), R_T = rankBy("trade"), R_W = rankBy("wire");
+    const lgShare = k => all.reduce((s, o) => s + o.pts[k], 0) / Math.max(1e-9, all.reduce((s, o) => s + o.tot, 0));
+    const style = o => { if (!(o.tot > 0)) return ""; const ex = ["draft", "trade", "wire"].map(k => ({k, d: o.pts[k] / o.tot - lgShare(k)})).sort((a, b) => b.d - a.d)[0];
+      return ex.d >= 0.08 ? {draft: "Drafter", trade: "Trader", wire: "Waiver hawk"}[ex.k] : "Balanced"; };
+    const reg2 = [], prow = (x, right, sub) => { const i = reg2.push(x.p) - 1;
+      return '<li><button class="prow" data-hbi="' + i + '">' + avatar(x.p) + '<span class="pname"><b>' + esc(x.p.name) + injChip(x.p.inj) + "</b><small>" + sub + '</small></span><span class="pts">' + right + "</span></button></li>"; };
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Where every player in ' + esc(L.meta.name) + " came from: the draft, a trade or the waiver wire" + (since ? " (records back to " + since + ")" : "") + ", and how many of this season’s starting-lineup points" + (R.upTo ? " (weeks 1–" + R.upTo + ")" : "") + " each route has produced.</p>";
+    const me = meT && R.T[meT.id];
+    if (me) {
+      const L1 = lead(me), useP = me.tot > 0;
+      const lines = [];
+      if (useP) lines.push({t: "Of your " + f1(me.tot) + " starting-lineup points this season: " + HBT_SRC.filter(s => me.pts[s[0]] > 0.05 * me.tot || (s[0] !== "orig" && me.pts[s[0]] > 0)).map(s => s[1].toLowerCase() + " " + pct(me.pts[s[0]], me.tot)).join(", ") + ".", c: ""});
+      if (useP) { const rk = k => (k === "draft" ? R_D : k === "trade" ? R_T : R_W).indexOf(me) + 1;
+        lines.push({t: "League rank for points from each: draft " + ORDN(rk("draft")) + ", trades " + ORDN(rk("trade")) + ", waiver wire " + ORDN(rk("wire")) + " of " + all.length + ".", c: ""}); }
+      if (R.hasVals && me.vtot > 0) lines.push({t: "Your roster’s trade value today: " + HBT_SRC.filter(s => me.val[s[0]] > 0.05 * me.vtot).map(s => pct(me.val[s[0]], me.vtot) + " " + (s[0] === "draft" ? "drafted" : s[0] === "trade" ? "traded for" : s[0] === "wire" ? "picked up" : "other")).join(", ") + ".", c: ""});
+      const kept = me.roster.filter(x => x.a && !/^(D\/ST|DST|DEF|K)$/i.test(String(x.p.pos || ""))).sort((a, b) => a.a.t - b.a.t)[0];
+      if (kept && Date.now() - kept.a.t > 300 * 864e5) { const a = kept.a, yrs = Math.floor((Date.now() - a.t) / (365.25 * 864e5)), f = a.kind === "trade" ? R.tradeFrom(a, meT.id) : null;
+        const w = a.kind === "draft" ? "from the " + new Date(a.t).getFullYear() + " draft" + ((a.slot || {}).round ? " (round " + a.slot.round + ")" : "") : a.kind === "trade" ? "from a trade" + (f && f !== "multi" ? " with " + tn(f) : "") + " in " + mon(a.t) : (a.kind === "claim" ? "a waiver claim" : "a free-agent add") + " in " + mon(a.t);
+        lines.push({t: "Longest with you: " + kept.p.name + ", " + w + (yrs >= 1 ? ", " + (yrs === 1 ? "over a year" : yrs + "+ years") + " ago" : "") + ".", c: "good"}); }
+      const find = Object.values(me.pl).filter(x => x.src === "wire" && x.pts > 0).sort((a, b) => b.pts - a.pts)[0];
+      if (find) lines.push({t: "Best find: " + find.p.name + ", " + (find.a.kind === "claim" ? "a waiver claim" : "a free-agent add") + " in " + mon(find.a.t) + ", has scored " + f1(find.pts) + " points in your lineup this season.", c: "good"});
+      const sty = style(me);
+      h += '<div class="card grade heroCard mid"><div class="gtop"><div class="gnum"><b>' + Math.round(L1.s * 100) + '</b><small>%</small></div><div><b class="glabel">Built through ' + SN[L1.k] + '</b><span class="muted small">' + (sty && sty !== "Balanced" ? sty + " · " : "") + (useP ? "share of your lineup points" : "share of your roster value") + "</span></div></div>" +
+        (useP ? '<div style="margin:12px 0 2px">' + hbtBar(me.pts, me.tot) + "</div>" : "") +
+        '<ul class="reasons">' + lines.map((r, i) => '<li class="' + r.c + '">' + (i ? esc(r.t) : "<b>" + esc(r.t) + "</b>") + "</li>").join("") + "</ul></div>";
+      h += '<p class="hbtkey">' + HBT_SRC.map(s => '<span><i style="background:' + s[2] + '"></i>' + s[1] + "</span>").join("") + "</p>";
+      // Your roster by route
+      h += "<h3>Your roster, by how you got him</h3>";
+      HBT_SRC.forEach(s => {
+        const rows = me.roster.filter(x => x.src === s[0]).sort((a, b) => b.v - a.v || b.pts - a.pts);
+        if (!rows.length) return;
+        const sumP = rows.reduce((t, x) => t + x.pts, 0);
+        h += '<p class="small muted hbtgh"><b style="color:' + s[2] + '">' + s[1] + "</b> · " + rows.length + " player" + (rows.length === 1 ? "" : "s") + (sumP > 0 ? " · " + f1(sumP) + " lineup points this season" : "") + "</p>" +
+          '<ul class="plist">' + rows.slice(0, 8).map(x => prow(x, x.pts > 0 ? '<span class="avg">' + f1(x.pts) + "<small>" + x.starts + " start" + (x.starts === 1 ? "" : "s") + "</small></span>" : '<span class="avg muted">—</span>',
+            posTag(x.p) + esc(how(x.a, meT.id)) + (x.v >= 50 ? " · worth " + fmtV(x.v) : ""))).join("") + "</ul>" +
+          (rows.length > 8 ? '<p class="small muted" style="margin:4px 4px 0">+' + (rows.length - 8) + " more: " + esc(rows.slice(8).map(x => x.p.name).join(", ")) + "</p>" : "");
+      });
+      const gone = Object.values(me.pl).filter(x => x.pts > 0 && !me.roster.some(r => String(r.p.id) === String(x.p.id))).sort((a, b) => b.pts - a.pts);
+      if (gone.length) h += '<p class="small muted" style="margin:8px 4px 0">No longer on your roster but counted for the weeks they started for you: ' + esc(gone.slice(0, 6).map(x => x.p.name + " (" + f1(x.pts) + ")").join(", ")) + ".</p>";
+    }
+    // Every team
+    const order = all.slice().sort((a, b) => (b.wk ? b.tot / b.wk : 0) - (a.wk ? a.tot / a.wk : 0));
+    h += "<h3>How every team was built</h3>" + '<div class="card race">' + order.map((o, k) => { const sty = style(o), useP = o.tot > 0, parts = useP ? o.pts : o.val, tot = useP ? o.tot : o.vtot;
+      return '<div class="mrow' + (o.t.mine ? " me" : "") + '" style="grid-template-columns:28px minmax(0,1fr)"><span class="dslot">' + (k + 1) + '</span><span class="sn" style="min-width:0">' + esc(o.t.name) + (sty ? ' <span class="chip" style="padding:2px 8px;font-size:11.5px">' + sty + "</span>" : "") +
+        '<span style="display:block;margin:6px 0 4px">' + hbtBar(parts, tot) + "</span>" +
+        '<small style="white-space:normal">' + ["draft", "trade", "wire"].map(x => ({draft: "Draft", trade: "Trades", wire: "Wire"})[x] + " " + pct(parts[x], tot)).join(" · ") + (o.wk ? " · " + f1(o.tot / o.wk) + " a week" : "") + "</small></span></div>"; }).join("") + "</div>" +
+      '<p class="small muted" style="margin:6px 4px 0">Each bar is the team’s starting-lineup points this season split by how it got each player; teams sorted by points a week. “Drafter”, “Trader” and “Waiver hawk” mark a team that leans on one route at least 8 points of share more than the league does (league: draft ' + pct(lgShare("draft"), 1) + ", trades " + pct(lgShare("trade"), 1) + ", wire " + pct(lgShare("wire"), 1) + ").</p>";
+    // League leaders and best of each route
+    const best = src => all.flatMap(o => Object.values(o.pl).filter(x => x.src === src && x.pts > 0).map(x => Object.assign({o}, x))).sort((a, b) => b.pts - a.pts).slice(0, 3);
+    const leaders = [["draft", R_D, "Draft", "best picks"], ["trade", R_T, "Trades", "best trade pickups"], ["wire", R_W, "Waiver wire", "best finds"]];
+    h += "<h3>Best of each route</h3>" + leaders.map(([k, rk, lbl, what]) => { const top = rk[0]; if (!top || !(top.pts[k] > 0)) return "";
+      const b = best(k);
+      return '<p class="small muted hbtgh"><b style="color:' + HBT_SRC.find(s => s[0] === k)[2] + '">' + lbl + "</b> · most points: " + esc(top.t.name) + ", " + f1(top.pts[k]) + (top.wk ? " (" + f1(top.pts[k] / top.wk) + " a week)" : "") + ". League’s " + what + " this season:</p>" +
+        '<ul class="plist">' + b.map(x => prow(x, '<span class="avg">' + f1(x.pts) + "<small>" + x.starts + " start" + (x.starts === 1 ? "" : "s") + "</small></span>", posTag(x.p) + esc(x.o.t.name) + " · " + esc(how(x.a, x.o.t.id)))).join("") + "</ul>"; }).join("");
+    h += '<div class="actions" style="margin-top:12px;display:grid;gap:8px"><button type="button" class="btn ghost" data-hbgo="trs" style="width:100%"><i class=ic-swap aria-hidden=true></i> Trade results: who’s winning each trade in points</button>' +
+      '<button type="button" class="btn ghost" data-hbgo="wv" style="width:100%"><i class=ic-swap aria-hidden=true></i> Waiver report: best pickups</button></div>';
+    h += '<p class="small muted" style="margin:10px 4px 0">A player counts for the way his team last got him: if he was dropped and picked back up, he’s a pickup. Points are starting-lineup points only, credited to the team he started for that week. “Other” is a player whose arrival isn’t in the league’s records (some team defenses, or moves before ' + (since || "the records") + "). Values are today’s Snap Count values for your league.</p>";
+    body.innerHTML = h;
+    body.querySelectorAll("[data-hbi]").forEach(b => b.addEventListener("click", () => openPlayer(reg2[+b.dataset.hbi])));
+    body.querySelectorAll("[data-hbgo]").forEach(b => b.addEventListener("click", () => b.dataset.hbgo === "trs" ? openTradeResults(L) : openWaiverReport(L)));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t read the league’s history: ' + esc(e.message) + "</div>"; }
+}
+
 /* ===================== Points by position: where your points come from ===================== */
 // Fleaflicker only. Every starter's points from the weekly box scores, grouped by the player's real position
 // (a WR in the flex counts as WR). Per-game totals show where a team's points come from; points per start
@@ -9690,6 +9862,7 @@ async function edgeLeague(L, el){
   h += '<button type="button" class="btn ghost" id="edPoSched" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Playoff matchups: who to buy for your playoffs</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPts" style="width:100%;margin-top:8px"><i class=ic-bars aria-hidden=true></i> Points by position: where your points come from</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edTrs" style="width:100%;margin-top:8px"><i class=ic-swap aria-hidden=true></i> Trade results: who’s winning each trade in points</button>';
+  if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edHbt" style="width:100%;margin-top:8px"><i class=ic-compass aria-hidden=true></i> How teams were built: draft, trades or waivers</button>';
   if (["flea", "sleeper"].includes(L.meta.platform)) h += '<button type="button" class="btn ghost" id="edForm" style="width:100%;margin-top:8px"><i class=ic-bars aria-hidden=true></i> Form and consistency: who’s peaking</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edWar" style="width:100%;margin-top:8px"><i class=ic-trophy aria-hidden=true></i> Wins above replacement: who wins your games</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPerf" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Perfect lineups: games your bench cost you</button>';
@@ -9737,6 +9910,7 @@ async function edgeLeague(L, el){
   const ewa = el.querySelector("#edWar"); if (ewa) ewa.addEventListener("click", () => openWar(L));
   const efm = el.querySelector("#edForm"); if (efm) efm.addEventListener("click", () => openForm(L));
   const etr = el.querySelector("#edTrs"); if (etr) etr.addEventListener("click", () => openTradeResults(L));
+  const ehb = el.querySelector("#edHbt"); if (ehb) ehb.addEventListener("click", () => openHowBuilt(L));
 }
 
 /* ===================== Form and consistency: who's peaking, who's steady, and your odds in a one-week game ===================== */
@@ -11171,6 +11345,7 @@ async function edgeDynasty(L, el){
     '<p class="small muted" style="margin:8px 4px 0">Change in FantasyCalc dynasty value over 30 days. Older players spiking in value are your best sell-high chances.</p>' +
     '<button type="button" class="btn ghost" data-vmopen="1" style="width:100%;margin-top:10px"><i class=ic-bars aria-hidden=true></i> Value movers: every team’s month, buy-low targets</button>' +
     '<button type="button" class="btn ghost" data-rwopen="1" style="width:100%;margin-top:10px"><i class=ic-star aria-hidden=true></i> Rookie watch: this year’s class in your league</button>' +
+    (L.meta.platform === "flea" ? '<button type="button" class="btn ghost" data-hbopen="1" style="width:100%;margin-top:10px"><i class=ic-compass aria-hidden=true></i> How teams were built: draft, trades or waivers</button>' : "") +
     (["flea", "sleeper"].includes(L.meta.platform) ? '<button type="button" class="btn ghost" data-pbopen="1" style="width:100%;margin-top:10px"><i class=ic-list aria-hidden=true></i> Pick bank: who owns every future pick</button>' : "");
   // draft prep
   const sim = ed.sim && ed.sim.L === L.meta.id ? ed.sim.base : null;
@@ -11184,6 +11359,7 @@ async function edgeDynasty(L, el){
   const dcb = el.querySelector("#dcBtn"); if (dcb) dcb.addEventListener("click", () => openDraftCenter(L));
   el.querySelectorAll("[data-vmopen]").forEach(b => b.addEventListener("click", () => openValueMovers(L)));
   el.querySelectorAll("[data-rwopen]").forEach(b => b.addEventListener("click", () => openRookieWatch(L)));
+  el.querySelectorAll("[data-hbopen]").forEach(b => b.addEventListener("click", () => openHowBuilt(L)));
   el.querySelectorAll("[data-pbopen]").forEach(b => b.addEventListener("click", () => openPickBank(L)));
 }
 
