@@ -451,7 +451,7 @@ nav.tabbar button[aria-selected=true]{color:var(--accent)}
 .bugrow.lead{box-shadow:inset 3px 0 0 var(--accent)}
 .bugproj{font-size:12.5px;color:var(--muted);text-align:right;font-weight:650}
 .bugproj.h{font-size:11.5px}
-.bugwp{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:10px 14px 12px;border-top:1px solid var(--line)}
+.bugfin{padding:10px 14px 12px;border-top:1px solid var(--line);font-weight:800;font-size:14px;color:var(--muted)}.bugfin.w{color:var(--ok)}.bugfin.l{color:var(--bad)}.bugwp{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:10px 14px 12px;border-top:1px solid var(--line)}
 .bugwp b{font:800 15px/1 var(--body);font-stretch:112%;color:var(--accent)}
 .bugwp small{color:var(--muted);font-size:12px;font-weight:600}
 .bug.compact .bugpts{font-size:22px}.bug.compact .bugname{font-size:15.5px}
@@ -776,7 +776,7 @@ path.vho{stroke:var(--ok);stroke-dasharray:4 3}
 
 .tmodesel{display:flex;align-items:center;gap:10px;margin:10px 0 12px;font-weight:650}.tmodesel select{flex:1;font-weight:650}
 .why{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.why>summary{cursor:pointer;font-weight:650;font-size:14px;color:var(--accent);padding:6px 0}
-.moretools{margin-top:8px}.moretools>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line);border-radius:14px;font-weight:650;color:var(--ink)}.moretools>summary::-webkit-details-marker{display:none}.moretools>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px}.moretools[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.tgsub{margin:14px 4px 6px;font-size:13px;font-weight:700;color:var(--muted)}.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tgb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:74px;padding:10px 6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);color:var(--ink);font:650 12.5px/1.2 var(--body);text-align:center;cursor:pointer}.tgb [class^=ic-]{width:22px;height:22px;color:var(--accent)}.tgb:active{transform:scale(.97)}.tgb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.moretools{margin-top:8px}.moretools>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line);border-radius:14px;font-weight:650;color:var(--ink)}.moretools>summary::-webkit-details-marker{display:none}.moretools>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px}.moretools[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
 .tgh{margin:22px 4px 8px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:0}
 .ic-star{--m:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%203.2l2.7%205.5%206%20.9-4.35%204.25%201.03%206L12%2017l-5.38%202.85%201.03-6L3.3%209.6l6-.9z%22/%3E%3C/svg%3E")}.ic-starf{--m:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22black%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%203.2l2.7%205.5%206%20.9-4.35%204.25%201.03%206L12%2017l-5.38%202.85%201.03-6L3.3%209.6l6-.9z%22/%3E%3C/svg%3E")}
 .wlbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
@@ -1981,6 +1981,11 @@ function nowCard(){
     icon = "ic-flame"; title = "Games are on";
     sub = playing ? playing + " of your starters " + (playing === 1 ? "is" : "are") + " playing right now." : "None of your starters are playing in this window.";
     btns = [["sweat", "Sweat board", 1], ["scores", "Live scores"]];
+  } else if (gamesAt && weekDone() && (day === 1 || day === 2)) {
+    icon = "ic-check"; title = "Week " + (nflWeek || "") + " is final";
+    const res = mine.map(({L, me}) => { const g = (L.detail.games || []).find(x => x.a.id === me.id || x.b.id === me.id); if (!g) return null; const a = g.a.id === me.id ? g.a : g.b, b = g.a.id === me.id ? g.b : g.a, o = L.detail.teams.find(t => t.id === b.id); const m = (a.pts || 0) - (b.pts || 0); return (m > 0 ? "Beat " : m < 0 ? "Lost to " : "Tied ") + (o ? o.name : "your opponent") + ", " + fmt(a.pts) + "–" + fmt(b.pts); }).filter(Boolean);
+    sub = (res.length ? res.slice(0, 2).join(". ") + ". " : "") + "Waivers are next.";
+    btns = [["waivers", "Waiver advice", 1], ["scores", "Final scores"]];
   } else if (flags.length && day !== 2 && day !== 3) {
     icon = "ic-medic"; title = "Lineup check";
     const names = flags.slice(0, 3).map(f => f.p.name + " is " + f.why);
@@ -1992,7 +1997,7 @@ function nowCard(){
     btns = [["waivers", "Waiver advice", 1], ["fa:" + mine[0].i, "Free agents"]];
   } else {
     // Nothing to do: one quiet line instead of a big card with buttons.
-    return '<button type="button" class="card nowslim" data-now="best"><i class=ic-check aria-hidden=true></i><span><b>Lineups look set</b><span class="muted"> · ' + (day === 0 || day === 1 || day === 4 ? "Kickoff is today" : "Nobody out or on bye") + '</span></span><span class="go">›</span></button>';
+    return '<button type="button" class="card nowslim" data-now="best"><i class=ic-check aria-hidden=true></i><span><b>Lineups look set</b><span class="muted"> · ' + ((day === 0 || day === 1 || day === 4) && nflList.some(g => g.state === "pre") ? "Kickoff is today" : "Nobody out or on bye") + '</span></span><span class="go">›</span></button>';
   }
   return '<div class="card nowcard"><div class="nowtop"><span class="nowic" aria-hidden="true"><i class=' + icon + '></i></span><div><b>' + esc(title) + '</b><p class="small muted">' + esc(sub) + '</p></div></div><div class="nowbtns">' + btns.map(b => '<button type="button" class="btn' + (b[2] ? "" : " ghost") + '" data-now="' + b[0] + '">' + esc(b[1]) + "</button>").join("") + "</div></div>";
 }
@@ -2040,8 +2045,10 @@ function renderLeagues(v){
   if (!leaguesLoaded) { v.innerHTML = h + '<p class="spin">Loading your leagues…</p>'; return; }
   if (!leagues.length) { v.innerHTML = h + (leaguesErr.length ? "" : '<p class="muted">No leagues found for this season.</p>'); const rb = v.querySelector("#lRetry"); if (rb) rb.addEventListener("click", loadAll); return; }
   const TL = {sweatBtn: ["ic-flame", "Sweat board"], briefBtn: ["ic-speaker", "Morning briefing"], injBtn: ["ic-medic", "Injury center"], planBtn: ["ic-calendar", "Byes and injuries, next 4 weeks"], brkBtn: ["ic-pulse", "Breakouts"], expBtn: ["ic-list", "All my leagues"], wlBtn: ["ic-star", "Watchlist"], wxBtn: ["ic-wind", "Game weather"], tdBtn: ["ic-ball", "Your teams (score celebrations)"], betBtn: ["ic-trophy", "Side bets"], offBtn: ["ic-swap", "Trade offers"], profBtn: ["ic-trophy", "Profiles & Hall of Fame"], iqBtn: ["ic-spark", "Manager IQ"], offsBtn: ["ic-spark", "Offseason HQ"], strBtn: ["ic-list", "Streamers: best D/ST, K and QB pickups"], tvBtn: ["ic-speaker", "What to watch: games ranked for you"], botBtn: ["ic-spark", "Beat the Bot: weekly picks"], ruBtn: ["ic-list", "Rules & votes"], rcBtn: ["ic-list", "Receipts: bold takes, checked"], tbBtn: ["ic-trophy", "Toilet Bowl & punishment"], apBtn: ["ic-spark", "Lineup Autopilot"]};
-  const tb = id => '<button type="button" class="btn ghost" id="' + id + '"' + (id === "tdBtn" ? ' data-tdopen="1"' : "") + '><i class=' + TL[id][0] + ' aria-hidden=true></i>' + TL[id][1] + "</button>";
-  const tools = leagues.some(L => L.detail && L.detail.teams.some(t => t.mine)) ? '<h3 class="tgh">Tools</h3><div class="tlist">' + ["sweatBtn", "apBtn", "rcBtn", "botBtn", "ruBtn", "tbBtn", "tvBtn", "strBtn", "iqBtn", "profBtn", "offBtn", "betBtn", "offsBtn", "briefBtn", "injBtn"].map(tb).join("") + '</div><details class="moretools"' + (cur.homeMore ? " open" : "") + '><summary>More tools <span class="small muted">6</span></summary><div class="tlist" style="margin-top:8px">' + ["wlBtn", "planBtn", "brkBtn", "expBtn", "wxBtn", "tdBtn"].map(tb).join("") + "</div></details>" : "";
+  const SHORT = {sweatBtn: "Sweat board", tvBtn: "What to watch", apBtn: "Autopilot", strBtn: "Streamers", wxBtn: "Weather", briefBtn: "Briefing", injBtn: "Injuries", planBtn: "Next 4 weeks", brkBtn: "Breakouts", wlBtn: "Watchlist", iqBtn: "Manager IQ", expBtn: "All leagues", rcBtn: "Receipts", ruBtn: "Rules & votes", botBtn: "Beat the Bot", tbBtn: "Toilet Bowl", betBtn: "Side bets", offBtn: "Trade offers", profBtn: "Hall of Fame", offsBtn: "Offseason", tdBtn: "Celebrations"};
+  const tb = id => '<button type="button" class="tgb" id="' + id + '" title="' + esc(TL[id][1]) + '"' + (id === "tdBtn" ? ' data-tdopen="1"' : "") + '><i class=' + TL[id][0] + ' aria-hidden=true></i><span>' + SHORT[id] + "</span></button>";
+  const TG = [["Game day", ["sweatBtn", "tvBtn", "apBtn", "strBtn", "wxBtn", "briefBtn"]], ["Your team", ["injBtn", "planBtn", "brkBtn", "wlBtn", "iqBtn", "expBtn"]], ["League life", ["rcBtn", "ruBtn", "botBtn", "tbBtn", "betBtn", "offBtn", "profBtn", "offsBtn", "tdBtn"]]];
+  const tools = leagues.some(L => L.detail && L.detail.teams.some(t => t.mine)) ? '<h3 class="tgh">Tools</h3>' + TG.map(([g, ids]) => '<p class="tgsub">' + g + '</p><div class="tgrid">' + ids.map(tb).join("") + "</div>").join("") : "";
   h = scoreStrip() + h + nowCard() + wlHomeCard();
   h += '<div class="stack">';
   leagues.forEach((L, i) => {
@@ -2114,6 +2121,8 @@ function renderLeagues(v){
 const TEAM_ALIAS = {WSH:"WAS", JAC:"JAX", LA:"LAR", OAK:"LV", SD:"LAC"};
 const tnorm = t => { t = String(t || "").toUpperCase(); return TEAM_ALIAS[t] || t; };
 let nflGames = {}, gamesAt = 0, nflList = [], nflWeek = null;
+// Every NFL game this week is over (Monday night after the last game, before Fleaflicker rolls the week).
+function weekDone(){ return !!(gamesAt && nflList.length && nflList.every(g => g.state === "post")); }
 async function loadScoreboard(){
   try {
     const r = await api("/api/scoreboard");
@@ -2194,12 +2203,16 @@ function matchupHero(d, me, g, compact){
   const showPts = !pre, A = showPts ? mine.pts : mine.proj, B = showPts ? opp.pts : opp.proj;
   const aLead = (A || 0) >= (B || 0);
   const row = (t, pts, proj, lead) => '<div class="bugrow' + (lead ? " lead" : "") + '">' + teamLogo(t) + '<span class="bugname">' + esc(t.name) + '</span><span class="bugrec">' + rec(t) + '</span><span class="bugpts">' + fmt(pts) + "</span>" + (showPts && proj != null ? '<span class="bugproj">' + fmt(proj) + "</span>" : '<span class="bugproj"></span>') + "</div>";
-  const status = pre ? "Projected · Week " + (d.week || "") : (mine.proj != null ? "Week " + (d.week || "") + " · projected finish " + fmt(mine.proj) + " to " + fmt(opp.proj) : "Week " + (d.week || ""));
+  const fin = showPts && weekDone() && (!nflWeek || !d.week || Number(nflWeek) === Number(d.week));
+  if (fin) wp = null;
+  const status = fin ? "Final · Week " + (d.week || "") : pre ? "Projected · Week " + (d.week || "") : (mine.proj != null ? "Week " + (d.week || "") + " · projected finish " + fmt(mine.proj) + " to " + fmt(opp.proj) : "Week " + (d.week || ""));
+  const margin = (mine.pts || 0) - (opp.pts || 0);
   return '<div class="bug' + (compact ? " compact" : "") + (showPts && mine.proj != null ? "" : " noproj") + '">' +
     '<div class="bughead"><span>' + esc(status) + '</span>' + (showPts && mine.proj != null ? '<span class="bugproj h">Proj</span>' : "") + "</div>" +
     row(me, A, mine.proj, aLead) + row(ot, B, opp.proj, !aLead) +
     (wp != null ? '<div class="bugwp"><div class="wpbar"><span style="width:' + Math.round(wp * 100) + '%"></span></div><b>' + Math.round(wp * 100) + "%</b><small>win chance</small></div>" : "") +
     (wp != null && !compact && !pre ? wpChart(wpLog(leagues.find(x => x.detail === d), d.week, wp, g.live)) : "") +
+    (fin ? '<div class="bugfin ' + (margin > 0 ? "w" : margin < 0 ? "l" : "") + '">' + (margin > 0 ? "Won by " + fmt(margin) : margin < 0 ? "Lost by " + fmt(-margin) : "Tied") + "</div>" : "") +
   "</div>";
 }
 
@@ -6864,6 +6877,7 @@ async function edgeWeek(L, el){
   const gain = opt.total - cur - opt.list.filter(x => x.p && x.p.slot === "start").length * 0.001;
   const flags = starters.filter(p => OUTISH_C.test(String(p.inj || "")) || gameState(p.team) === "bye" || (hasProjPos(p) && !isLocked(p) && pj0(p) <= 0.5));
   let h = "";
+  if (weekDone()) h += '<div class="card"><b>Week ' + esc(String(nflWeek || L.detail.week || "")) + ' is final</b><div style="margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.4">Next week’s lineup advice shows up when ' + esc(siteName(L)) + ' rolls over to the new week, usually overnight. Waiver advice is ready now.</div><button type="button" class="btn" style="margin-top:10px" onclick="var b=document.querySelector(\'[data-esub=waivers]\'); if (b) b.click()">Waiver advice</button></div>';
   h += '<div class="card heroCard"><div class="gtop"><div class="gnum" style="background:' + (gain > 0.5 ? "var(--warn-soft);color:var(--warn)" : "var(--ok-soft);color:var(--ok)") + '"><b>' + (gain > 0.5 ? "+" + gain.toFixed(1) : "✓") + "</b></div><div><b class='glabel'>" + (gain > 0.5 ? "Your lineup is leaving points on the bench" : flags.length ? "Best you can do, but there’s a hole" : "Your lineup is set") + '</b><span class="muted small">Current ' + fmt(cur) + " projected · best possible " + fmt(opt.total) + (starters.length ? "" : " · open your league once so the app knows your lineup") + "</span></div></div>";
   if (ins.length || outs.length) h += '<div class="swaps"><div><small>Start</small>' + ins.map(x => "<b>" + esc(x.p.name) + " <span class='muted'>" + fmt(x.v) + "</span></b>").join("") + "</div><div><small>Bench</small>" + outs.map(p => "<b>" + esc(p.name) + " <span class='muted'>" + fmt(pj(p)) + "</span></b>").join("") + "</div></div>" +
     '<div class="actions"><button type="button" class="btn" data-luopen="1">' + "Make these changes" + "</button>" + extBtn(lineupUrl(L, me), "Open " + siteName(L), true) + "</div>";
