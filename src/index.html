@@ -2409,9 +2409,10 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="wvBtn"><i class=ic-swap aria-hidden=true></i>Waiver report: best pickups</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="pkBtn"><i class=ic-flame aria-hidden=true></i>Pick’em and roast</button>'); tiles.push('<button type="button" class="btn ghost" id="showBtn"><i class=ic-speaker aria-hidden=true></i>The league show</button>'); if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="commBtn"><i class=ic-trophy aria-hidden=true></i>Dues, rules and awards</button>');
     if (["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="pbBtn"><i class=ic-list aria-hidden=true></i>Pick bank: who owns every pick</button>');
+    if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2477,6 +2478,7 @@ function renderLeague(v, L){
   const pcb = v.querySelector("#picBtn"); if (pcb) pcb.addEventListener("click", () => L.po ? openBracket(L) : openPlayoffPicture(L));
   const dob = v.querySelector("#doBtn"); if (dob) dob.addEventListener("click", () => openDraftOrder(L));
   const pbb = v.querySelector("#pbBtn"); if (pbb) pbb.addEventListener("click", () => openPickBank(L));
+  const kcb = v.querySelector("#kcBtn"); if (kcb) kcb.addEventListener("click", () => openKeeperCrunch(L));
   const mrb = v.querySelector("#mrBtn"); if (mrb) mrb.addEventListener("click", () => openMatchupRecaps(L));
   const mkb = v.querySelector("#mktBtn"); if (mkb) mkb.addEventListener("click", () => openMarket(L));
   const ctb = v.querySelector("#cutBtn"); if (ctb) ctb.addEventListener("click", () => openCuts(L));
@@ -7452,12 +7454,81 @@ async function openPickBank(L){
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t load the pick bank: ' + esc(e.message) + "</div>"; }
 }
 
+/* ===================== Keeper crunch: who every team will have to let go ===================== */
+function kcApplies(L){ const d = L.detail; return !!(d && d.teams.some(t => t.mine) && (d.maxKeepers || /dynasty|keeper/i.test(L.meta.name))); }
+async function openKeeperCrunch(L){
+  const body = openSheetShell("Keeper crunch");
+  body.innerHTML = '<p class="spin">Ranking every roster by keeper value…</p>';
+  try {
+    const d = L.detail, me = d.teams.find(t => t.mine);
+    const [VV, kp] = await Promise.all([leagueVals(L), me ? keepersFor(L, me) : Promise.resolve({max: null})]);
+    const N = kp.max || d.maxKeepers || 0, NT = d.teams.length;
+    const sizes = d.teams.map(t => (t.roster || []).filter(p => !["K", "D/ST", "DEF"].includes(p.pos)).length).sort((a, b) => a - b), med = sizes[Math.floor(sizes.length / 2)] || 0;
+    if (!N) { body.innerHTML = '<div class="card"><p style="margin:0">' + esc(siteName(L)) + " isn’t showing a keeper limit for this league, so every player can stay. Keeper crunch is for leagues that keep only part of each roster.</p></div>"; return; }
+    if (N >= med) { body.innerHTML = '<div class="card"><p style="margin:0">Your league keeps ' + N + " players and most teams roster about " + med + ", so nobody has to let anyone good go. No crunch this year.</p></div>"; return; }
+    const MIN = 300, T = d.teams.map(t => {
+      const list = keeperScores(L, t.roster || [], VV.V, VV.key, VV.prem);
+      list.forEach((x, i) => x.rk = i + 1);
+      const keep = list.slice(0, N), out = list.slice(N).filter(x => x.dyn >= MIN && x.score > 0);
+      return {t, list, keep, out, lost: out.reduce((s, x) => s + x.dyn, 0), line: keep.length ? keep[keep.length - 1].score : 0, kept: keep.reduce((s, x) => s + x.score, 0)};
+    });
+    T.sort((a, b) => b.lost - a.lost);
+    const mine = T.find(x => x.t === me), others = T.filter(x => x.t !== me);
+    const rec = t => t.w + "-" + t.l + (t.t ? "-" + t.t : "");
+    // Player rows with their own Trade/Sell button (a button can't sit inside the row's button).
+    const kreg = [], kcRow = (p, right, sub) => { const i = kreg.push(p) - 1;
+      return '<li><div class="prow"><button type="button" data-kci="' + i + '" style="background:none;border:0;padding:0;cursor:pointer">' + avatar(p) + '</button><button type="button" class="pname" data-kci="' + i + '" style="background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer"><b>' + esc(p.name) + injChip(p.inj) + "</b><small>" + sub + '</small></button><span class="stright">' + right + "</span></div></li>"; };
+    const pool = others.flatMap(o => o.out.map(x => Object.assign({o}, x))).sort((a, b) => b.dyn - a.dyn);
+    let h = '<p class="muted" data-kept="1" style="margin:-6px 2px 12px">Every team keeps ' + N + ". Who each roster would have to let go if keepers were set today.</p>";
+    if (mine) {
+      const big = mine.out.slice().sort((a, b) => b.dyn - a.dyn), worst = big[0];
+      const rkL = 1 + T.filter(x => x.lost > mine.lost).length, rkK = 1 + T.filter(x => x.kept > mine.kept).length;
+      const tone = !big.length || mine.lost < 1500 ? "good" : rkL <= Math.ceil(NT / 3) ? "bad" : "mid";
+      const advice = !big.length ? "Nobody on your roster beyond your top " + N + " has real trade value, so you lose nothing. You have room to take on a 2-for-1 trade." :
+        big.length >= 2 ? "Don’t release them for nothing. Package two of them for one better player before keepers are due, so the value stays on your roster." :
+        "Shop him now. Any pick you get back beats losing him for free.";
+      h += '<div class="card grade ' + tone + '"><b class="glabel">' + (big.length ? "You’d let go " + big.length + " player" + (big.length > 1 ? "s" : "") + " worth " + fmtV(mine.lost) : "You have no keeper crunch") + "</b>" +
+        '<p class="small" style="margin:4px 0 0">' + (big.length ? "Your toughest cut is <b>" + esc(worst.p.name) + "</b> (" + fmtV(worst.dyn) + "). " : "") + "Your " + N + " keepers rank " + ORDN(rkK) + " of " + NT + (big.length ? "; " + (rkL === 1 ? "no team is squeezed harder" : "your squeeze is " + ORDN(rkL) + " biggest") : "") + ". " + advice + "</p></div>";
+      if (big.length) h += "<h3>Sell before you have to cut</h3><ul class=\"plist\">" + big.slice(0, 6).map(x => kcRow(x.p,
+        '<span class="avg">' + fmtV(x.dyn) + '<small>value</small></span><button type="button" class="linkbtn" data-kcsell="' + esc(x.p.id) + '">Sell</button>',
+        posTag(x.p) + "Your #" + x.rk + " · " + (x.rk === N + 1 ? "first one out" : (x.rk - N) + " past the line") + (x.age ? " · age " + x.age : ""))).join("") + "</ul>";
+      const edge = mine.keep.slice(-3).filter(x => x.score > 0);
+      if (edge.length) h += '<p class="small muted" data-kept="1" style="margin:8px 4px 0">Your last keepers in: ' + edge.map(x => esc(x.p.name) + " (#" + x.rk + ")").join(", ") + ". Trade for anyone better than them and someone else drops out.</p>";
+    }
+    if (pool.length) {
+      h += '<h3>Buy before they’re cut</h3><p class="small muted" data-kept="1" style="margin:-4px 2px 8px">Their teams lose them for nothing, so a late pick or a bench player may get them now.</p><ul class="plist">' +
+        pool.slice(0, 12).map(x => kcRow(x.p,
+          '<span class="avg">' + fmtV(x.dyn) + "<small>value</small></span>" + (me ? '<button type="button" class="linkbtn" data-kcbuy="' + esc(x.o.t.id) + "|" + esc(x.p.id) + '">Trade</button>' : ""),
+          posTag(x.p) + '<span style="white-space:normal">' + esc(x.o.t.name) + " (" + rec(x.o.t) + ") · their #" + x.rk + ", keeps " + N + (x.age ? " · age " + x.age : "") + "</span>")).join("") + "</ul>";
+      const byPos = {}; pool.slice(0, 30).forEach(x => { const k = x.p.pos || "?"; byPos[k] = (byPos[k] || 0) + 1; });
+      const posTxt = Object.entries(byPos).sort((a, b) => b[1] - a[1]).map(([k, n]) => n + " " + k).join(", ");
+      h += '<p class="small muted" data-kept="1" style="margin:8px 4px 0">If nobody trades for them, these players go back into the pool before next year’s draft. Of the top ' + Math.min(30, pool.length) + ": " + posTxt + ".</p>";
+    }
+    const mx = Math.max(1, ...T.map(x => x.lost)), sq = T.filter(x => x.lost > 0), free = T.filter(x => !(x.lost > 0));
+    if (sq.length) h += '<h3>Who’s squeezed</h3><p class="small muted" data-kept="1" style="margin:-4px 2px 8px">Value each team would lose. Teams at the top should sell cheap; teams at the bottom have room to buy.</p><div class="card" style="padding:0"><table class="otable" style="margin-top:0"><tbody>' +
+      sq.map((x, i) => {
+        const top = x.out.slice().sort((a, b) => b.dyn - a.dyn)[0];
+        return "<tr" + (x.t === me ? ' class="me"' : "") + '><td class="muted" style="font-weight:700">' + (i + 1) + "</td><td><b>" + esc(x.t.name) + "</b><small>" + (x.out.length ? x.out.length + " to let go" + (top ? " · best: " + esc(top.p.name) : "") : "no one worth keeping past " + N) + '</small></td><td class="obar"><span class="bar" style="display:block;height:6px;border-radius:3px;background:var(--accent);opacity:.75;width:' + Math.round(x.lost / mx * 100) + '%"></span></td><td class="onum">' + (x.lost ? fmtV(x.lost) : "–") + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+    if (free.length) h += '<p class="small muted" data-kept="1" style="margin:8px 4px 0"><b>Room to buy</b> (nobody worth keeping past ' + N + "): " + free.map(x => x.t === me ? "<b>you</b>" : esc(x.t.name)).join(", ") + ".</p>";
+    h += '<p class="small muted" style="margin:10px 4px 0">This is a projection: each team is assumed to keep its top ' + N + " by keeper score, not the keepers it has actually picked. Players worth under " + fmtV(MIN) + ", kickers and defenses aren’t counted. Values from FantasyCalc" + (VV.qbs === 2 ? " with the superflex QB premium" : "") + ".</p>";
+    body.innerHTML = h;
+    body.querySelectorAll("[data-kci]").forEach(b => b.addEventListener("click", () => openPlayer(kreg[+b.dataset.kci])));
+    const li = leagues.indexOf(L), toTrade = () => { closeSheet(); if (tr.league !== li) { tr.ppr = null; tr.dyn = null; tr.keep = null; tr.hide = null; tr.target = null; } tr.league = li; };
+    body.querySelectorAll("[data-kcbuy]").forEach(b => b.addEventListener("click", e => { e.stopPropagation();
+      const [tid, pid] = b.dataset.kcbuy.split("|"); toTrade(); tr.mode = "grade"; tr.other = tid; tr.give.clear(); tr.get = new Set([pid]); tr.side = "get"; tr.counterOf = null; setTab("trade"); window.scrollTo(0, 0); }));
+    body.querySelectorAll("[data-kcsell]").forEach(b => b.addEventListener("click", e => { e.stopPropagation();
+      toTrade(); tr.mode = "sell"; tr.sellId = b.dataset.kcsell; setTab("trade"); window.scrollTo(0, 0); }));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t load the keeper crunch: ' + esc(e.message) + "</div>"; }
+}
+
 /* ===================== Shared: values for one league ===================== */
 async function leagueVals(L){
   const d = L.detail, qbs = qbsOf(d), dyn = !!(d.maxKeepers || /dynasty|keeper/i.test(L.meta.name));
   await getPlayers(); ensureSidIndex();
   const pack = await loadValues(({ppr:"1", half:"0.5", std:"0"}[d.scoring] || "1"), d.teams.length, qbs, dyn, fmtAdj(d)), prem = qbPremium(d.teams.length, qbs);
-  const key = p => L.meta.platform === "sleeper" ? String(p.id) : pack.flea && L.meta.platform === "flea" ? "f" + p.id : sleeperKey(L, p);
+  // Fleaflicker IDs only cover part of the market, so fall back to the name match when a player has no Fleaflicker-keyed value.
+  const key = p => { if (L.meta.platform === "sleeper") return String(p.id); if (pack.flea && L.meta.platform === "flea") { const f = "f" + p.id; return pack.v[f] ? f : (sleeperKey(L, p) || f); } return sleeperKey(L, p); };
   const row = p => (p && (pack.v[key(p)] || (pack.idp && !["QB", "RB", "WR", "TE"].includes(p.pos) && pack.v["n:" + norm(p.name)]))) || null;
   const val = p => ((row(p) || [0])[0] || 0) * (p.pos === "QB" ? prem : 1);
   return {pack, V: pack.v, key, row, val, prem, qbs, dyn};
@@ -11427,7 +11498,7 @@ async function edgeKeepers(L, el){
   const qbs = qbsOf(d), ppr = ({ppr:"1", half:"0.5", std:"0"}[d.scoring] || "1");
   await Promise.all([getPlayers(), rosterFor(L, me)]); ensureSidIndex();
   const pack = await loadValues(ppr, d.teams.length, qbs, true, fmtAdj(d)), V = pack.v, prem = qbPremium(d.teams.length, qbs);
-  const vkey = p => L.meta.platform === "sleeper" ? String(p.id) : pack.flea && L.meta.platform === "flea" ? "f" + p.id : sleeperKey(L, p);
+  const vkey = p => { if (L.meta.platform === "sleeper") return String(p.id); if (pack.flea && L.meta.platform === "flea") { const f = "f" + p.id; return V[f] ? f : (sleeperKey(L, p) || f); } return sleeperKey(L, p); };
   const kp = await keepersFor(L, me);
   const N = kp.max || L.detail.maxKeepers || 0;
   const list = keeperScores(L, me.roster, V, vkey, prem);
@@ -11461,8 +11532,10 @@ async function edgeKeepers(L, el){
     return miniRow(x.p, '<span class="avg" style="color:' + (should ? "var(--ok)" : "var(--muted)") + '">' + fmtV(x.score) + "<small>" + (should ? "keep" : "let go") + "</small></span>", tag + posTag(x.p) + (x.age ? "Age " + x.age : "") + " · next yr " + fmtV(x.y1) + " · yr after " + fmtV(x.y2));
   }).join("") + "</ul>";
   h += '<p class="small muted" style="margin:8px 4px 0">Keeper score blends dynasty value (50%) with projected value next season (30%) and the season after (20%), adjusted for age at each position' + (qbs === 2 ? " and the superflex QB premium" : "") + ". Values from FantasyCalc. Kickers and defenses score 0 since they’re easy to replace.</p>";
+  h += '<button type="button" class="btn ghost" data-kcopen="1" style="width:100%;margin-top:12px"><i class=ic-lock aria-hidden=true></i> Keeper crunch: who every team must cut</button>';
   el.innerHTML = h;
   wireRows(el);
+  el.querySelectorAll("[data-kcopen]").forEach(b => b.addEventListener("click", () => openKeeperCrunch(L)));
 }
 
 async function renderEdge(v){
