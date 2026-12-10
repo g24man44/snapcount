@@ -582,10 +582,10 @@ nav.tabbar button{padding-left:0;padding-right:0}
 .mypicks{display:grid;gap:4px}
 .mprow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .mset{display:flex;flex-wrap:wrap;gap:8px 14px}
-.clock{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;background:var(--accent);color:var(--accent-ink)}
+.card.clock{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;background:var(--accent);color:var(--accent-ink)}
 .clock small{display:block;font-weight:650;opacity:.8}
 .clock b{font:900 24px/1.1 var(--display);font-stretch:76%}
-.clock .chip{background:color-mix(in srgb,var(--accent-ink) 14%,transparent);color:var(--accent-ink)}
+.card.clock .chip{background:color-mix(in srgb,var(--accent-ink) 14%,transparent);color:var(--accent-ink)}
 .sugg{margin-top:8px}
 .mrow{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0}
 .sugg .mrow{grid-template-columns:auto minmax(0,1fr) auto}
@@ -4467,7 +4467,7 @@ function renderMockTab(v){
   }));
   v.querySelector("#mkStart").addEventListener("click", () => startMock(v));
   if (mock.st) drawMock(v);
-  else if (mockCfg().dyn && mockCfg().kind === "rookie") v.querySelector("#mockBox").innerHTML = '<p class="small muted" style="margin:12px 4px 0">Draft next year’s college class against the rest of your league. The order comes from 1,500 simulated seasons and includes traded picks. Prospects are ordered mainly by NFL draft analysts’ big boards (Mel Kiper, Jordan Reid, Pro Football Network, Tankathon, Draft Countdown, Bleacher Report): where a player is projected to be drafted, adjusted for his position in this format, with a smaller weight on dynasty rookie boards (Dynasty Nerds, DraftSharks, The Big Board). Each one is valued like the rookie pick where he’s expected to go. Computer teams draft by rank and their roster needs, with some randomness.</p>';
+  else if (mockCfg().dyn && mockCfg().kind === "rookie") v.querySelector("#mockBox").innerHTML = '<p class="small muted" style="margin:12px 4px 0">Draft next year’s college class against the rest of your league. The order comes from 1,500 simulated seasons and includes traded picks. Prospects are ordered mainly by NFL draft analysts’ big boards (Mel Kiper, Jordan Reid, a 27-board consensus, Pro Football Network, Tankathon, Draft Countdown, Bleacher Report): where a player is projected to be drafted, adjusted for his position in this format, with a smaller weight on dynasty rookie boards (Dynasty Nerds, DraftSharks, The Big Board). Each one is valued like the rookie pick where he’s expected to go. Computer teams draft by rank and their roster needs, with some randomness.</p>';
   else v.querySelector("#mockBox").innerHTML = '<p class="small muted" style="margin:12px 4px 0">You draft against computer teams that pick by player value and fill their rosters sensibly, with some randomness so every mock plays out differently. Kickers and defenses are left out; take them last in your real draft.</p>';
 }
 // Biggest value moves: this week from the daily snapshots, or the last 30 days until a week of snapshots exists.
