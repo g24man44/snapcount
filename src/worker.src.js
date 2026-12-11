@@ -637,6 +637,23 @@ async function seasonStats(season) {
   return json(out, 200, 1800);
 }
 
+// One season's totals for the player card's Career section: { sleeperId: [ppr, half, std, games, finish ppr, finish half,
+//   finish std, passYd, passTd, int, rushAtt, rushYd, rushTd, rec, targets, recYd, recTd, fgm, fga] }. Finish = Sleeper's
+//   season-long position rank by total points. Only players with a position rank (offense and kickers), ~900 a season.
+async function careerSeason(season, ttl) {
+  const r = await fetch("https://api.sleeper.app/v1/stats/nfl/regular/" + season, { headers: UA });
+  if (!r.ok) return json({ error: "Season stats unavailable (" + r.status + ")" }, 502, 0);
+  const all = await r.json(), out = {};
+  const n = v => { v = Number(v) || 0; return v % 1 ? Math.round(v * 10) / 10 : v; };
+  for (const id in all) {
+    const s = all[id] || {};
+    if (!(s.gp > 0) || !s.pos_rank_ppr || !(s.pts_ppr > 0) || id.startsWith("TEAM_")) continue;
+    out[id] = [n(s.pts_ppr), n(s.pts_half_ppr ?? s.pts_ppr), n(s.pts_std ?? s.pts_ppr), n(s.gp), s.pos_rank_ppr || 0, s.pos_rank_half_ppr || s.pos_rank_ppr || 0, s.pos_rank_std || s.pos_rank_ppr || 0,
+      n(s.pass_yd), n(s.pass_td), n(s.pass_int), n(s.rush_att), n(s.rush_yd), n(s.rush_td), n(s.rec), n(s.rec_tgt), n(s.rec_yd), n(s.rec_td), n(s.fgm), n(s.fga)];
+  }
+  return json(out, 200, ttl);
+}
+
 // One week of box scores for every offensive player, kicker and defense: { season, week, players: { sleeperId: [
 //   ppr, half, std, played, snap%, targets, rec, recYd, recTd, rushAtt, rushYd, rushTd, cmp, att, passYd, passTd, int, rank ppr, rank half, rank std ] } }.
 async function weekStats(season, week) {
@@ -934,6 +951,14 @@ export default {
         const season = url.searchParams.get("season") || "";
         if (!/^\d{4}$/.test(season)) return json({ error: "Bad season" }, 400, 0);
         return cached(ctx, "sstats/" + season, 1800, () => seasonStats(season));
+      }
+      if (p === "/api/cstats") {
+        const season = url.searchParams.get("season") || "", now = new Date();
+        if (!/^\d{4}$/.test(season) || +season < 2012 || +season > now.getUTCFullYear()) return json({ error: "Bad season" }, 400, 0);
+        // Finished seasons never change: keep them a week. The season under way refreshes every 30 minutes.
+        const done = +season < now.getUTCFullYear() - 1 || (+season === now.getUTCFullYear() - 1 && now.getUTCMonth() >= 1);
+        const ttl = done ? 604800 : 1800;
+        return cached(ctx, "cstats1/" + season, ttl, () => careerSeason(season, ttl));
       }
       if (p === "/api/values/refresh") {
         const last = Number(await env.SNAP.get("vref").catch(() => 0)) || 0;

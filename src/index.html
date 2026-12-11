@@ -392,6 +392,11 @@ form.add{display:flex;flex-direction:column;gap:10px}
 .hbtbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--surface2)}.hbtbar i{display:block;height:100%;min-width:2px}.hbtbar i+i{box-shadow:-1px 0 0 var(--surface)}
 .hbtkey{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 4px 0;font-size:12.5px;color:var(--muted)}.hbtkey span{display:inline-flex;align-items:center;gap:6px}.hbtkey i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .hbtgh{margin:14px 4px 6px}
+.crtab td small{display:block;color:var(--muted);font-size:11px;font-weight:600}
+.crtab tr.crnow td{background:var(--surface2)}
+.crbar{display:block;width:56px;height:4px;border-radius:2px;background:var(--surface2);margin:0 0 4px}.crbar i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+.crtab tr.crnow .crbar{background:var(--line)}
+.chip.crgood{background:var(--ok-soft);color:var(--ok);border-color:transparent}
 .lsr{display:inline-block;min-width:28px;padding:3px 0;border-radius:8px;font-weight:800}
 .lsr.ok{background:var(--ok-soft);color:var(--ok)}.lsr.bad{background:var(--bad-soft);color:var(--bad)}.lsr.mid{background:var(--surface2);color:var(--ink)}
 .otable.rank td:first-child{width:56px}
@@ -2593,13 +2598,14 @@ async function openPlayer(pl){
   if (pl.frank) cells.push(["Rank", esc(pl.frank)]);
   if (pl.avg != null) cells.push(["Per game", fmt(pl.avg)]);
   if (cells.length) stats = '<div class="statrow">' + cells.map(c => '<div><small>' + c[0] + "</small><b>" + c[1] + "</b></div>").join("") + "</div>";
-  p.innerHTML = '<button class="back" id="closeSheet">Close</button><div class="shead">' + avatar(pl).replace('class="av"', 'class="av xl"') + '<div><h2>' + esc(pl.name) + injChip(pl.inj) + '</h2><p class="muted small" style="margin:0">' + posTag(pl) + gameLine(pl.team) + (pl.injPart ? " · " + esc(pl.injPart) : "") + '</p><div class="chips" style="margin-top:6px">' + envChips(pl.team) + "</div></div></div>" + stats + (pl.act || pl.fl ? '<div class="actions">' + (pl.act || "") + (pl.fl && !pl.act ? extBtn(fleaPlayerUrl(pl), "Open in Fleaflicker") : "") + "</div>" : "") + (pl.keeper ? '<p class="small muted" style="margin:8px 2px 0">Marked as a keeper on his Fleaflicker roster.</p>' : "") + fleaNoteCard(pl) + injSection(pl) + '<div class="wlbtns">' + (pl.name ? wlBtnHTML(pl) : "") + '<button type="button" class="btn ghost" id="pCmp"' + (pl.name ? "" : ' style="grid-column:1/-1"') + '><i class=ic-scale aria-hidden=true></i> Compare</button></div><h3>Game log</h3><div id="plog"><p class="spin">Loading game log…</p></div><h3>Latest news</h3><div id="pnews"><p class="spin">Loading news…</p></div>';
+  p.innerHTML = '<button class="back" id="closeSheet">Close</button><div class="shead">' + avatar(pl).replace('class="av"', 'class="av xl"') + '<div><h2>' + esc(pl.name) + injChip(pl.inj) + '</h2><p class="muted small" style="margin:0">' + posTag(pl) + gameLine(pl.team) + (pl.injPart ? " · " + esc(pl.injPart) : "") + '</p><div class="chips" style="margin-top:6px">' + envChips(pl.team) + "</div></div></div>" + stats + (pl.act || pl.fl ? '<div class="actions">' + (pl.act || "") + (pl.fl && !pl.act ? extBtn(fleaPlayerUrl(pl), "Open in Fleaflicker") : "") + "</div>" : "") + (pl.keeper ? '<p class="small muted" style="margin:8px 2px 0">Marked as a keeper on his Fleaflicker roster.</p>' : "") + fleaNoteCard(pl) + injSection(pl) + '<div class="wlbtns">' + (pl.name ? wlBtnHTML(pl) : "") + '<button type="button" class="btn ghost" id="pCmp"' + (pl.name ? "" : ' style="grid-column:1/-1"') + '><i class=ic-scale aria-hidden=true></i> Compare</button></div><h3>Game log</h3><div id="plog"><p class="spin">Loading game log…</p></div><div id="pcareer"><h3>Career</h3><p class="spin">Loading past seasons…</p></div><h3>Latest news</h3><div id="pnews"><p class="spin">Loading news…</p></div>';
   sh.hidden = false;
   p.querySelector("#closeSheet").addEventListener("click", closeSheet);
   const ffa = p.querySelector("[data-ffadd]"); if (ffa) ffa.addEventListener("click", () => openFleaAdd(leagues[+ffa.dataset.ffadd], pl));
   const wb = p.querySelector("#pWatch"); if (wb) wb.addEventListener("click", () => toggleWatch(pl, wb));
   const cb = p.querySelector("#pCmp"); if (cb) cb.addEventListener("click", async () => { cb.disabled = true; const ok = await addToCompare(pl).catch(() => false); if (ok) openCompare(); else { cb.textContent = "Couldn’t find him in the player list"; } });
   const lg = p.querySelector("#plog"); if (lg) drawGameLog(lg, pl).catch(() => { lg.innerHTML = '<p class="muted small">Couldn’t load the game log.</p>'; });
+  const crb = p.querySelector("#pcareer"); if (crb) drawCareer(crb, pl).catch(() => { crb.innerHTML = '<h3>Career</h3><p class="muted small">Couldn’t load past seasons.</p>'; });
   drawValueCard(p, pl).catch(() => {});
   loadClips().then(cs => { const mine = (cs || []).filter(c => clipHitsPlayer(c, pl)).slice(0, 4); if (!mine.length || p.querySelector(".plclips")) return; const box = document.createElement("div"); box.className = "plclips"; box.innerHTML = '<h3>Highlights</h3><div class="cliprow">' + mine.map(c => clipCard(Object.assign({who: [pl.name]}, c))).join("") + "</div>"; const sh0 = p.querySelector(".shead"); if (sh0) sh0.after(box); }).catch(() => {});
   try {
@@ -2816,9 +2822,91 @@ async function drawGameLog(el, pl){
       return "<tr><td>" + x.w + "</td><td>" + esc(x.opp || "") + '</td><td><b>' + r[col].toFixed(1) + '</b></td><td>' + (rk ? '<span class="lsr ' + (good ? "ok" : rk <= s.cut * 2 ? "mid" : "bad") + '">' + pos + rk + "</span>" : '<span class="muted">–</span>') + "</td><td>" + (r[4] != null ? r[4] + "%" : "–") + "</td>" + (hasLine ? '<td class="gll">' + esc(glLine(pos, r)) + "</td>" : "") + "</tr>";
     }).join("") + "</tbody></table></div>";
   el.innerHTML = h; wire();
-  function wire(){ el.querySelectorAll("[data-glc]").forEach(b => b.addEventListener("click", () => { glScore = Number(b.dataset.glc); try { localStorage.setItem(KEY + ".glscore", glScore); } catch(e){} drawGameLog(el, pl); })); }
+  function wire(){ el.querySelectorAll("[data-glc]").forEach(b => b.addEventListener("click", () => { glScore = Number(b.dataset.glc); try { localStorage.setItem(KEY + ".glscore", glScore); } catch(e){} drawGameLog(el, pl); const pc = document.getElementById("pcareer"); if (pc) drawCareer(pc, pl, pc.dataset.more === "1").catch(() => {}); })); }
 }
 try { const v = localStorage.getItem(KEY + ".glscore"); if (v != null && v !== "") glScore = Number(v); } catch(e){}
+
+/* ---------- career: every past season's fantasy finish on the player card ---------- */
+// /api/cstats rows: [ppr, half, std, games, finish ppr, finish half, finish std, passYd, passTd, int, rushAtt, rushYd, rushTd, rec, tgt, recYd, recTd, fgm, fga]
+const cstatsP = {};
+function careerSeasonStats(season){
+  if (!cstatsP[season]) cstatsP[season] = api("/api/cstats?season=" + season).catch(() => { delete cstatsP[season]; return null; });
+  return cstatsP[season];
+}
+const CR_POS = ["QB", "RB", "WR", "TE", "K"];
+function crLine(pos, r){
+  const k = n => Math.round(n).toLocaleString(), td = n => n ? ", " + n + " TD" : "";
+  if (pos === "QB") return k(r[7]) + " pass yd, " + r[8] + " TD" + (r[9] ? ", " + r[9] + " INT" : "") + (r[11] >= 100 || r[12] ? " · " + k(r[11]) + " rush yd" + td(r[12]) : "");
+  if (pos === "RB") return k(r[11]) + " rush yd" + td(r[12]) + (r[13] ? " · " + r[13] + " rec, " + k(r[15]) + " yd" + td(r[16]) : "");
+  if (pos === "WR" || pos === "TE") return r[13] + " rec" + (r[14] ? " (" + r[14] + " tgt)" : "") + ", " + k(r[15]) + " yd" + td(r[16]) + (r[11] >= 50 || r[12] ? " · " + k(r[11]) + " rush yd" + td(r[12]) : "");
+  if (pos === "K") return r[18] ? r[17] + " of " + r[18] + " field goals" : "";
+  return "";
+}
+// The tier a season finish lands in: QB1 (top 12), RB2 (13–24), WR3 (25–36).
+const crTier = (pos, rk) => rk && rk <= 36 && pos !== "K" ? pos + Math.ceil(rk / 12) : "";
+async function drawCareer(el, pl, more){
+  await getPlayers();
+  const sid = sidOf(pl), q = sid && players[sid], pos = q ? q[1] : "";
+  if (!sid || !CR_POS.includes(pos)) { el.remove(); return; }
+  const st = await getState(), cur = Number(st.league_season || st.season) || new Date().getFullYear();
+  const preseason = st.season_type === "pre" || st.season_type === "off" && !st.season_has_scores;
+  const exp = q[7], rookieYr = exp != null ? cur - exp : null;
+  const depth = more ? 10 : 5, first = Math.max(rookieYr != null ? rookieYr : cur - depth, cur - depth);
+  const seasons = []; for (let y = cur; y >= first; y--) if (!(y === cur && preseason)) seasons.push(y);
+  const tables = await Promise.all(seasons.map(careerSeasonStats));
+  if (!el.isConnected) return;
+  const col = glScore != null ? glScore : glDefaultCol(), cut = GL_CUT[pos] || 24;
+  let rows = seasons.map((y, i) => { const r = tables[i] && tables[i][sid]; return {y, r: r && r[3] > 0 ? r : null, live: y === cur, failed: !tables[i]}; });
+  // Before his first season on record (no rookie year known), drop the empty years at the far end.
+  if (rookieYr == null) { while (rows.length && !rows[rows.length - 1].r) rows.pop(); }
+  const head = '<h3>Career</h3>';
+  if (!rows.some(x => x.r)) {
+    el.innerHTML = head + '<div class="card"><p class="small" style="margin:0">' + (rows.some(x => x.failed) ? "Couldn’t load past seasons right now." : exp === 0 ? "Rookie: no earlier NFL seasons to look back on yet." : "No fantasy points on record in the seasons we have.") + "</p></div>";
+    return;
+  }
+  const pts = r => r[col], rk = r => r[4 + col], ppg = r => r[col] / r[3];
+  const done = rows.filter(x => x.r && !x.live), full = done.filter(x => x.r[3] >= 6);
+  const starter = done.filter(x => rk(x.r) <= cut).length, top12 = done.filter(x => rk(x.r) <= 12).length;
+  const best = done.slice().sort((a, b) => rk(a.r) - rk(b.r))[0];
+  const finishes = (full.length ? full : done).map(x => rk(x.r)).sort((a, b) => a - b);
+  const usual = finishes.length ? finishes[Math.floor((finishes.length - 1) / 2)] : null;
+  const gpAll = done.reduce((s, x) => s + x.r[3], 0), careerPpg = gpAll ? done.reduce((s, x) => s + pts(x.r), 0) / gpAll : null;
+  const now = rows.find(x => x.live && x.r);
+  // Headline: how often he's been a weekly starter, then how this season compares.
+  let line, tone = "";
+  if (!done.length) { line = "First NFL season"; }
+  else if (pos !== "K" && top12) { line = "Top-12 " + pos + " in " + top12 + " of " + done.length + " season" + (done.length > 1 ? "s" : ""); tone = top12 * 2 >= done.length ? "good" : ""; }
+  else if (starter) { line = "Top-" + cut + " " + pos + " in " + starter + " of " + done.length + " season" + (done.length > 1 ? "s" : ""); }
+  else if (done.length > 1) { line = "Never a top-" + cut + " " + pos + " in " + done.length + " seasons"; tone = "bad"; }
+  else { line = "Finished " + pos + rk(done[0].r) + (done[0].y === rookieYr ? " as a rookie" : " in " + done[0].y); }
+  const notes = [];
+  if (best && done.length > 1) notes.push("Best: " + best.y + ", " + pos + rk(best.r) + " (" + ppg(best.r).toFixed(1) + " a game).");
+  const last = full[0] || done[0];
+  if (now && now.r[3] >= 3 && last) {
+    const p = ppg(now.r), lp = ppg(last.r), d = lp > 0 ? (p - lp) / lp : 0, peak = Math.max(...full.map(x => ppg(x.r)), 0);
+    if (full.length && p > peak) notes.push("This season is his best yet: " + p.toFixed(1) + " a game, up from a previous high of " + peak.toFixed(1) + ".");
+    else if (d >= 0.15) notes.push("Up " + Math.round(d * 100) + "% on " + last.y + " this season (" + p.toFixed(1) + " a game vs " + lp.toFixed(1) + ").");
+    else if (d <= -0.15) notes.push("Down " + Math.round(-d * 100) + "% from " + last.y + " this season (" + p.toFixed(1) + " a game vs " + lp.toFixed(1) + ").");
+    else notes.push("On his " + last.y + " pace this season (" + p.toFixed(1) + " a game vs " + lp.toFixed(1) + ").");
+  }
+  const missed = rows.filter(x => !x.r && !x.live && !x.failed).map(x => x.y);
+  if (missed.length) notes.push("No games in " + missed.join(", ") + ".");
+  let h = head + '<div class="card glcard crcard"><div class="offhead"><b>' + esc(line) + "</b>" + (tone === "good" ? '<span class="chip crgood">Proven</span>' : "") + "</div>" +
+    '<div class="glstats"><div><small>Seasons</small><b>' + (done.length + (now ? 1 : 0)) + "</b></div><div><small>Best finish</small><b>" + (best ? pos + rk(best.r) : "–") + "</b></div><div><small>Usual finish</small><b>" + (usual ? pos + usual : "–") + "</b></div><div><small>Per game</small><b>" + (careerPpg ? careerPpg.toFixed(1) : now ? ppg(now.r).toFixed(1) : "–") + "</b></div></div>" +
+    (notes.length ? '<p class="small" style="margin:4px 0 0">' + notes.map(esc).join(" ") + "</p>" : "") + "</div>";
+  const mx = Math.max(...rows.filter(x => x.r).map(x => ppg(x.r)), 1);
+  h += '<div class="card" style="padding:4px 0;margin-top:10px;overflow-x:auto"><table class="otable gltab crtab"><thead><tr><th scope="col">Year</th><th scope="col">G</th><th scope="col">Per game</th><th scope="col">Finish</th><th scope="col" class="gll">Season</th></tr></thead><tbody>' +
+    rows.map(x => {
+      if (!x.r) return '<tr class="glno"><td>' + x.y + '</td><td colspan="4">' + (x.failed ? "Couldn’t load" : x.live ? "Hasn’t played yet" : "Didn’t play") + "</td></tr>";
+      const r = x.r, f = rk(r), cls = f <= cut ? "ok" : f <= cut * 2 ? "mid" : "bad", tier = crTier(pos, f);
+      return "<tr" + (x.live ? ' class="crnow"' : "") + "><td><b>" + x.y + "</b>" + (x.live ? "<small>so far</small>" : "") + "</td><td>" + r[3] + '</td><td><span class="crbar"><i style="width:' + Math.max(4, Math.round(ppg(r) / mx * 100)) + '%"></i></span><b>' + ppg(r).toFixed(1) + "</b></td><td>" + '<span class="lsr ' + cls + '">' + pos + f + "</span>" + (tier ? "<small>" + tier + "</small>" : "") + '</td><td class="gll">' + pts(r).toFixed(1) + " pts · " + esc(crLine(pos, r)) + "</td></tr>";
+    }).join("") + "</tbody></table></div>";
+  const older = !more && rookieYr != null && rookieYr < cur - 5 || !more && rookieYr == null && rows.length >= 6;
+  h += '<p class="small muted" style="margin:6px 4px 0">Finish is his rank at his position by total points for the season' + (["PPR", "half PPR", "standard"][col] ? " (" + ["PPR", "half PPR", "standard"][col] + ")" : "") + ". Green is a weekly starter in most leagues (top " + cut + "). Stats: Sleeper.</p>" +
+    (older ? '<button type="button" class="linkbtn small" data-crmore="1" style="margin:6px 4px 0">Show earlier seasons</button>' : "");
+  el.innerHTML = h;
+  const mb = el.querySelector("[data-crmore]"); if (mb) mb.addEventListener("click", () => { mb.disabled = true; mb.textContent = "Loading…"; el.dataset.more = "1"; drawCareer(el, pl, true).catch(() => {}); });
+}
 
 /* ---------- my players index (for headlines + trending) ---------- */
 function myPlayers(){
