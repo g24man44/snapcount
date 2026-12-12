@@ -2403,6 +2403,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="nmuBtn"><i class=ic-medic aria-hidden=true></i>Next man up: injury cover</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="gtdBtn"><i class=ic-medic aria-hidden=true></i>Game-time decisions: backup plans</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="blkBtn"><i class=ic-target aria-hidden=true></i>Block your opponent: who they need</button>');
+    if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="tdlBtn"><i class=ic-target aria-hidden=true></i>Touchdown luck: who’s due for more</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hncBtn"><i class=ic-flame aria-hidden=true></i>Hot and cold: who’s trending</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="gbgBtn"><i class=ic-calendar aria-hidden=true></i>Game by game: where it’s won</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="fcBtn"><i class=ic-target aria-hidden=true></i>Floor or ceiling: lineup that wins</button>');
@@ -2419,7 +2420,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2493,6 +2494,7 @@ function renderLeague(v, L){
   const nmb = v.querySelector("#nmuBtn"); if (nmb) nmb.addEventListener("click", () => openNextManUp(L));
   const blb = v.querySelector("#blkBtn"); if (blb) blb.addEventListener("click", () => openBlock(L));
   const hnb = v.querySelector("#hncBtn"); if (hnb) hnb.addEventListener("click", () => openHotCold(L));
+  const tdb = v.querySelector("#tdlBtn"); if (tdb) tdb.addEventListener("click", () => openTdLuck(L));
   const kdb = v.querySelector("#kdBtn"); if (kdb) kdb.addEventListener("click", () => openKD(L));
   const pmb = v.querySelector("#pmBtn"); if (pmb) pmb.addEventListener("click", () => openPoSched(L));
   const rcb = v.querySelector("#rcBtn"); if (rcb) rcb.addEventListener("click", () => openReport(L));
@@ -2827,10 +2829,10 @@ async function drawGameLog(el, pl){
 try { const v = localStorage.getItem(KEY + ".glscore"); if (v != null && v !== "") glScore = Number(v); } catch(e){}
 
 /* ---------- career: every past season's fantasy finish on the player card ---------- */
-// /api/cstats rows: [ppr, half, std, games, finish ppr, finish half, finish std, passYd, passTd, int, rushAtt, rushYd, rushTd, rec, tgt, recYd, recTd, fgm, fga]
+// /api/cstats rows: [ppr, half, std, games, finish ppr, finish half, finish std, passYd, passTd, int, rushAtt, rushYd, rushTd, rec, tgt, recYd, recTd, fgm, fga, rzCarries, rzTargets, passAtt]
 const cstatsP = {};
 function careerSeasonStats(season){
-  if (!cstatsP[season]) cstatsP[season] = api("/api/cstats?season=" + season).catch(() => { delete cstatsP[season]; return null; });
+  if (!cstatsP[season]) cstatsP[season] = api("/api/cstats?season=" + season + "&v=2").catch(() => { delete cstatsP[season]; return null; });
   return cstatsP[season];
 }
 const CR_POS = ["QB", "RB", "WR", "TE", "K"];
@@ -7091,6 +7093,7 @@ async function edgeWaivers(L, el){
     '<button type="button" class="btn ghost" data-hcopen="1" style="width:100%;margin-top:10px"><i class=ic-medic aria-hidden=true></i> Handcuffs: who backs up your starters</button>' +
     '<button type="button" class="btn ghost" data-nmuopen="1" style="width:100%;margin-top:8px"><i class=ic-medic aria-hidden=true></i> Next man up: what one injury would cost you</button>' +
     '<button type="button" class="btn ghost" data-hncopen="1" style="width:100%;margin-top:8px"><i class=ic-flame aria-hidden=true></i> Hot and cold: who’s trending and why</button>' +
+    '<button type="button" class="btn ghost" data-tdlopen="1" style="width:100%;margin-top:8px"><i class=ic-target aria-hidden=true></i> Touchdown luck: who’s due for more, who’s running hot</button>' +
     (kdHasDst(d) || kdHasK(d) ? '<button type="button" class="btn ghost" data-kdopen="1" style="width:100%;margin-top:8px"><i class=ic-target aria-hidden=true></i> Kickers and defenses: who to start and stream</button>' : "") +
     (L.meta.platform === "flea" ? '<button type="button" class="btn ghost" data-wvopen="1" style="width:100%;margin-top:8px"><i class=ic-swap aria-hidden=true></i> Waiver report: who’s winning the waiver wire</button>' : "");
   // 3. role risers
@@ -7126,6 +7129,7 @@ async function edgeWaivers(L, el){
   el.querySelectorAll("[data-hcopen]").forEach(b => b.addEventListener("click", () => openHandcuffs(L)));
   el.querySelectorAll("[data-nmuopen]").forEach(b => b.addEventListener("click", () => openNextManUp(L)));
   el.querySelectorAll("[data-hncopen]").forEach(b => b.addEventListener("click", () => openHotCold(L)));
+  el.querySelectorAll("[data-tdlopen]").forEach(b => b.addEventListener("click", () => openTdLuck(L)));
   el.querySelectorAll("[data-kdopen]").forEach(b => b.addEventListener("click", () => openKD(L)));
   el.querySelectorAll("[data-wvopen]").forEach(b => b.addEventListener("click", () => openWaiverReport(L)));
 }
@@ -9902,6 +9906,143 @@ async function openHotCold(L){
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t read the game logs: ' + esc(e.message) + "</div>"; }
 }
 
+/* ===================== Touchdown luck: who's scored more (or fewer) touchdowns than his work usually brings ===================== */
+// Expected touchdowns are fitted every time from this season's league-wide numbers (/api/cstats): rushing TDs from red-zone
+// carries plus rushing yards (QBs on their own rates), receiving TDs from red-zone targets plus receiving yards, passing TDs
+// from passing yards. Touchdowns swing far more than yards or red-zone work from one stretch to the next, so a player well
+// above his expected number tends to score less from here, and one well below tends to score more.
+function tdlFit(xs, ys){
+  // Two inputs, no intercept, least squares; a negative weight falls back to the one input that carries it.
+  let a = 0, b = 0, c = 0, d = 0, e = 0;
+  xs.forEach((x, i) => { a += x[0] * x[0]; b += x[0] * x[1]; c += x[1] * x[1]; d += x[0] * ys[i]; e += x[1] * ys[i]; });
+  const det = a * c - b * b;
+  let w = det > 0 ? [(d * c - b * e) / det, (a * e - b * d) / det] : [0, 0];
+  if (!(w[0] >= 0) || !(w[1] >= 0)) w = a > 0 && d > 0 ? [d / a, 0] : c > 0 ? [0, Math.max(0, e / c)] : [0, 0];
+  if (w[0] < 0) w[0] = 0;
+  return w;
+}
+async function tdlPlan(L){
+  const d = L.detail, me = d.teams.find(t => t.mine), st = await getState();
+  const season = L.meta.season || st.league_season || st.season;
+  const last = Math.min(18, (st.season_type === "post" ? 19 : st.week || 1) - 1);
+  if (st.season_type === "pre" || last < 4) return {last, few: true};
+  const [S] = await Promise.all([careerSeasonStats(season), getPlayers()]);
+  if (!S || !Object.keys(S).length) throw new Error("This season’s stats aren’t available right now");
+  await Promise.all(d.teams.map(t => rosterFor(L, t).catch(() => null)));
+  ensureSidIndex();
+  const ptd = d.ptd != null ? +d.ptd : 4, SKILL = ["QB", "RB", "WR", "TE"];
+  const hasRz = Object.values(S).some(r => r.length > 21 && (r[19] || r[20]));
+  // League-wide rows for the fit: every QB/RB/WR/TE with a game this season.
+  const all = [];
+  for (const id in S) { const q = players && players[id]; if (!q || !SKILL.includes(q[1])) continue; all.push({id, pos: q[1], r: S[id]}); }
+  const rz = (r, k) => hasRz ? (r[k] || 0) : 0;
+  const nonQb = all.filter(x => x.pos !== "QB"), qbs = all.filter(x => x.pos === "QB");
+  const W = {
+    rush: tdlFit(nonQb.map(x => [rz(x.r, 19), x.r[11] || 0]), nonQb.map(x => x.r[12] || 0)),
+    qbRush: tdlFit(qbs.map(x => [rz(x.r, 19), x.r[11] || 0]), qbs.map(x => x.r[12] || 0)),
+    rec: tdlFit(nonQb.map(x => [rz(x.r, 20), x.r[15] || 0]), nonQb.map(x => x.r[16] || 0)),
+    pass: (() => { const y = qbs.reduce((s, x) => s + (x.r[7] || 0), 0), t = qbs.reduce((s, x) => s + (x.r[8] || 0), 0); return y > 0 ? t / y : 0; })()
+  };
+  // Least squares without an intercept runs a little high on totals; scale each fit so the league's expected touchdowns
+  // add up to the touchdowns actually scored (luck evens out across the whole NFL).
+  [["rush", nonQb, 19, 11, 12], ["qbRush", qbs, 19, 11, 12], ["rec", nonQb, 20, 15, 16]].forEach(([k, list, iz, iy, it]) => {
+    const w = W[k], ex = list.reduce((s, x) => s + w[0] * rz(x.r, iz) + w[1] * (x.r[iy] || 0), 0), ac = list.reduce((s, x) => s + (x.r[it] || 0), 0);
+    if (ex > 0 && ac > 0) W[k] = [w[0] * ac / ex, w[1] * ac / ex];
+  });
+  const read = (sid, pos) => {
+    const r = S[sid]; if (!r || !SKILL.includes(pos)) return null;
+    const gp = r[3] || 0, rw = pos === "QB" ? W.qbRush : W.rush;
+    const touch = (r[10] || 0) + (r[14] || 0), patt = r[21] || 0, pyd = r[7] || 0;
+    if (gp < 4 || (pos === "QB" ? pyd < 600 && touch < 40 : touch < 35)) return null;
+    const xRush = rw[0] * rz(r, 19) + rw[1] * (r[11] || 0), xRec = pos === "QB" ? 0 : W.rec[0] * rz(r, 20) + W.rec[1] * (r[15] || 0);
+    const aRush = r[12] || 0, aRec = pos === "QB" ? 0 : r[16] || 0;
+    const xPass = pos === "QB" ? W.pass * pyd : 0, aPass = pos === "QB" ? r[8] || 0 : 0;
+    const o = {gp, touch, patt, pyd, rzC: rz(r, 19), rzT: rz(r, 20), xRush, xRec, aRush, aRec, xPass, aPass,
+      x: xRush + xRec, a: aRush + aRec};
+    o.diff = o.a - o.x;                       // rushing + receiving TDs over expected
+    o.pDiff = aPass - xPass;                  // passing TDs over expected
+    o.pts = 6 * o.diff + ptd * o.pDiff;        // fantasy points from the extra (or missing) touchdowns
+    o.ppg = o.pts / gp;
+    o.v = o.pts >= 12 ? ["Running hot", "warn"] : o.pts <= -12 ? ["Due for more", "ok"] : o.pts >= 6 ? ["A little lucky", ""] : o.pts <= -6 ? ["A little unlucky", ""] : ["About right", ""];
+    return o;
+  };
+  const out = p => /^(ir|injured reserve|pup|sus|suspended|out|o)$/i.test(String(p.inj || "")) || p.slot === "ir";
+  const rowOf = (p, t) => { if (!p.name || !SKILL.includes(p.pos)) return null; const sid = sleeperKey(L, p); if (!sid) return null; const o = read(sid, p.pos); return o ? {p, t, sid, o} : null; };
+  const teams = d.teams.map(t => { const rows = (t.roster || []).map(p => rowOf(p, t)).filter(Boolean); return {t, rows, pts: rows.reduce((s, r) => s + r.o.pts, 0), tds: rows.reduce((s, r) => s + r.o.diff + r.o.pDiff, 0)}; })
+    .sort((a, b) => b.pts - a.pts);
+  const mineT = teams.find(x => x.t === me);
+  const mine = mineT ? mineT.rows.slice().sort((a, b) => Math.abs(b.o.pts) - Math.abs(a.o.pts)) : [];
+  const buy = [], avoid = [];
+  teams.forEach(x => { if (x.t === me) return; x.rows.forEach(r => { if (out(r.p)) return; if (r.o.pts <= -12) buy.push(r); else if (r.o.pts >= 15) avoid.push(r); }); });
+  buy.sort((a, b) => a.o.pts - b.o.pts); avoid.sort((a, b) => b.o.pts - a.o.pts);
+  const taken = rosteredSet(L), fa = [];
+  for (const id in S) {
+    const q = players && players[id]; if (!q || !SKILL.includes(q[1]) || !q[2]) continue;
+    if (L.meta.platform === "sleeper" ? taken.has("id:" + id) : taken.has(norm(q[0]) + "|" + q[1])) continue;
+    const o = read(id, q[1]); if (!o || o.pts > -8 || o.x / o.gp < 0.3) continue;
+    fa.push({p: {id, name: q[0], pos: q[1], team: q[2], inj: q[3], injPart: q[4]}, sid: id, o});
+  }
+  fa.sort((a, b) => a.o.pts - b.o.pts);
+  return {last, season, hasRz, ptd, me, teams, mineT, mine, sell: mine.filter(r => r.o.pts >= 12), buy: buy.slice(0, 8), avoid: avoid.slice(0, 6), fa: fa.slice(0, 6)};
+}
+async function openTdLuck(L){
+  const body = openSheetShell("Touchdown luck");
+  body.innerHTML = '<p class="spin">Counting every touchdown this season…</p>';
+  try {
+    const P = await tdlPlan(L), r1 = x => (Math.round(x * 10) / 10).toFixed(1), sg = x => (x > 0.04 ? "+" : x < -0.04 ? "−" : "") + r1(Math.abs(x));
+    if (P.few) { body.innerHTML = '<div class="card"><p style="margin:0">Touchdown luck needs at least four weeks of games. Check back after week 4.</p></div>'; return; }
+    const tag = (txt, t) => '<span class="chip' + (t ? " " + t : "") + '" style="padding:4px 8px;white-space:normal">' + txt + "</span>";
+    const row = (p, right, sub) => miniRow(p, right, sub).replace("<small>", '<small style="white-space:normal">');
+    const right = o => '<span class="avg">' + sg(o.diff + o.pDiff) + "<small>TD · " + sg(o.pts) + " pts</small></span>";
+    const tds = n => n + " TD";
+    const sub = (r, extra) => {
+      const o = r.o, bits = [];
+      if (r.p.pos === "QB") {
+        bits.push(tds(o.aPass) + " passing, " + r1(o.xPass) + " expected from " + Math.round(o.pyd).toLocaleString() + " yards");
+        if (o.aRush || o.xRush >= 0.5) bits.push(tds(o.aRush) + " rushing, " + r1(o.xRush) + " expected");
+      } else {
+        bits.push("<b>" + tds(o.a) + "</b>, " + r1(o.x) + " expected on " + o.touch + " touches");
+        if (P.hasRz && (o.rzC || o.rzT)) bits.push("red zone: " + [o.rzC ? o.rzC + " carr" + (o.rzC === 1 ? "y" : "ies") : "", o.rzT ? o.rzT + " target" + (o.rzT === 1 ? "" : "s") : ""].filter(Boolean).join(", "));
+      }
+      return posTag(r.p) + bits.join(" · ") + '<span style="display:block;margin-top:6px">' + tag(esc(o.v[0]), o.v[1]) + "</span>" + (extra || "");
+    };
+    const tdW = n => { const a = Math.abs(n); return (a >= 0.95 ? Math.round(a) : r1(a)) + " touchdown" + (Math.round(a) === 1 ? "" : "s"); };
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Every player’s touchdowns this season against the number his work usually brings: red-zone carries and targets plus yards, at the rate every NFL player has turned them into scores. Touchdowns come and go; the work tends to stay. Players far above their number usually cool off, and those below usually catch up.</p>';
+    const n = P.teams.length, rank = P.mineT ? P.teams.indexOf(P.mineT) + 1 : 0;
+    h += '<div class="card heroCard">';
+    if (!P.mine.length) h += '<p style="margin:0"><b>None of your players has enough games or touches yet to judge.</b></p>';
+    else {
+      const t = P.mineT, hot = P.mine.filter(r => r.o.pts > 0).sort((a, b) => b.o.pts - a.o.pts)[0], cold = P.mine.filter(r => r.o.pts < 0).sort((a, b) => a.o.pts - b.o.pts)[0];
+      h += '<p style="margin:0"><b>' + (Math.abs(t.pts) < 6 ? "Your roster’s touchdowns are right about where its work says they should be." :
+        "Your roster has scored " + tdW(t.tds) + (t.tds > 0 ? " more" : " fewer") + " than its work usually brings: " + sg(t.pts) + " points.") + "</b></p>";
+      const lines = [];
+      lines.push((rank <= Math.ceil(n / 3) && t.pts > 0 ? "One of the luckiest rosters" : rank > n - Math.ceil(n / 3) && t.pts < 0 ? "One of the unluckiest rosters" : "Middle of the pack") + " in the league (" + ORDN(rank) + " of " + n + ").");
+      if (hot && hot.o.pts >= 6) lines.push(esc(hot.p.name) + " is the biggest beneficiary: " + sg(hot.o.pts) + " points from extra scores" + (hot.o.pts >= 12 ? ", so expect fewer from here and sell if someone pays for the touchdowns." : "."));
+      if (cold && cold.o.pts <= -6) lines.push(esc(cold.p.name) + " is owed the most: " + sg(cold.o.pts) + " points short of his work. Hold him; the touchdowns usually come.");
+      h += '<p class="small" style="margin:6px 0 0">' + lines.join(" ") + "</p>";
+      h += '<p class="small muted" style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)">' + P.season + " season through week " + P.last + " · passing touchdowns count " + P.ptd + " points, others 6.</p>";
+    }
+    h += "</div>";
+    const mrow = r => row(r.p, right(r.o), sub(r));
+    const big = P.mine.filter(r => Math.abs(r.o.pts) >= 6), rest = P.mine.filter(r => Math.abs(r.o.pts) < 6);
+    if (P.mine.length) h += "<h3>Your team</h3>" + (big.length ? '<ul class="plist">' + big.map(mrow).join("") + "</ul>" : "") +
+      (rest.length ? (big.length ? '<details style="margin-top:8px"><summary class="small" style="cursor:pointer;padding:6px 2px">Show ' + rest.length + " player" + (rest.length > 1 ? "s" : "") + " right on their number</summary>" : "") + '<ul class="plist">' + rest.map(mrow).join("") + "</ul>" + (big.length ? "</details>" : "") : "");
+    h += "<h3>Due for more: buy low</h3>" + (P.buy.length ? '<p class="small" style="margin:-2px 2px 8px">On other teams, getting the work but not the touchdowns. Their owners see the points, not the red-zone looks, and may sell cheap.</p><ul class="plist">' +
+      P.buy.map(r => row(r.p, right(r.o), sub(r, '<span style="display:block;margin-top:4px">On ' + esc(r.t.name) + "</span>"))).join("") + "</ul>"
+      : '<div class="card"><p class="small" style="margin:0">No player on another team is far behind his touchdown number right now.</p></div>');
+    if (P.avoid.length) h += "<h3>Running hot: don’t pay for it</h3>" + '<p class="small" style="margin:-2px 2px 8px">On other teams, scoring touchdowns well beyond their work. If a trade asks you to pay for these points, expect fewer of them.</p><ul class="plist">' +
+      P.avoid.map(r => row(r.p, right(r.o), sub(r, '<span style="display:block;margin-top:4px">On ' + esc(r.t.name) + "</span>"))).join("") + "</ul>";
+    if (P.fa.length) h += "<h3>Free agents owed touchdowns</h3>" + '<p class="small" style="margin:-2px 2px 8px">Still free in your league, with the red-zone work of a scorer but not the touchdowns yet.</p><ul class="plist">' +
+      P.fa.map(r => row(r.p, right(r.o), sub(r))).join("") + "</ul>" + '<div class="actions" style="margin-top:8px">' + extBtn(waiverUrl(L), "Add players in " + siteName(L)) + "</div>";
+    h += "<h3>Every team’s touchdown luck</h3>" + '<div class="card race">' + P.teams.map((x, k) => '<div class="mrow' + (x.t === P.me ? " me" : "") + '" style="grid-template-columns:28px minmax(0,1fr) auto"><span class="dslot">' + (k + 1) + '</span><span class="sn">' + esc(x.t.name) +
+      "<small>" + (x.rows.length ? (() => { const top = x.rows.slice().sort((a, b) => Math.abs(b.o.pts) - Math.abs(a.o.pts))[0]; return Math.abs(top.o.pts) >= 6 ? "Most: " + esc(top.p.name) + " " + sg(top.o.pts) : "No big swings"; })() : "No qualifying players") + '</small></span><span class="tv">' + sg(x.pts) + "</span></div>").join("") + "</div>" +
+      '<p class="small muted" style="margin:8px 4px 0">Points each team’s current players have gained (+) or missed (−) from touchdowns above or below their expected number, all season, wherever they played.</p>';
+    h += '<p class="small muted" style="margin:10px 4px 0">Expected touchdowns are worked out fresh from this season’s numbers for every NFL player: rushing scores from ' + (P.hasRz ? "red-zone carries and " : "") + "rushing yards (quarterbacks on their own rates), receiving scores from " + (P.hasRz ? "red-zone targets and " : "") + "receiving yards, passing scores from passing yards. Players need four games and 35 touches (quarterbacks 600 passing yards). Kickers and defenses are left out.</p>";
+    body.innerHTML = h;
+    wireRows(body);
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t count the touchdowns: ' + esc(e.message) + "</div>"; }
+}
+
 /* ===================== 6. League pick'em + roast ===================== */
 function pickLock(d){ if (d.games.some(g => (g.a.pts || 0) > 0 || (g.b.pts || 0) > 0)) return Date.now() - 1; const now = new Date(), et = new Date(now.toLocaleString("en-US", {timeZone: "America/New_York"})); const days = (7 - et.getDay()) % 7; const sun = new Date(et); sun.setDate(et.getDate() + days); sun.setHours(13, 0, 0, 0); return now.getTime() + (sun - et); }
 async function openPickem(L){
@@ -11553,6 +11694,7 @@ async function edgeDynasty(L, el){
   h += "<h3>Value on the move</h3>" + (up.length || down.length ? '<ul class="plist">' + up.slice(0, 6).map(x => trendRow(x, true)).join("") + down.slice(0, 6).map(x => trendRow(x, false)).join("") + "</ul>" : '<div class="card"><p class="small" style="margin:0">No big value swings on your roster in the last 30 days.</p></div>') +
     '<p class="small muted" style="margin:8px 4px 0">Change in FantasyCalc dynasty value over 30 days. Older players spiking in value are your best sell-high chances.</p>' +
     '<button type="button" class="btn ghost" data-vmopen="1" style="width:100%;margin-top:10px"><i class=ic-bars aria-hidden=true></i> Value movers: every team’s month, buy-low targets</button>' +
+    '<button type="button" class="btn ghost" data-tdlopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Touchdown luck: buy the unlucky, sell the lucky</button>' +
     '<button type="button" class="btn ghost" data-rwopen="1" style="width:100%;margin-top:10px"><i class=ic-star aria-hidden=true></i> Rookie watch: this year’s class in your league</button>' +
     (L.meta.platform === "flea" ? '<button type="button" class="btn ghost" data-hbopen="1" style="width:100%;margin-top:10px"><i class=ic-compass aria-hidden=true></i> How teams were built: draft, trades or waivers</button>' : "") +
     (["flea", "sleeper"].includes(L.meta.platform) ? '<button type="button" class="btn ghost" data-pbopen="1" style="width:100%;margin-top:10px"><i class=ic-list aria-hidden=true></i> Pick bank: who owns every future pick</button>' : "");
@@ -11567,6 +11709,7 @@ async function edgeDynasty(L, el){
   wireRows(el);
   const dcb = el.querySelector("#dcBtn"); if (dcb) dcb.addEventListener("click", () => openDraftCenter(L));
   el.querySelectorAll("[data-vmopen]").forEach(b => b.addEventListener("click", () => openValueMovers(L)));
+  el.querySelectorAll("[data-tdlopen]").forEach(b => b.addEventListener("click", () => openTdLuck(L)));
   el.querySelectorAll("[data-rwopen]").forEach(b => b.addEventListener("click", () => openRookieWatch(L)));
   el.querySelectorAll("[data-hbopen]").forEach(b => b.addEventListener("click", () => openHowBuilt(L)));
   el.querySelectorAll("[data-pbopen]").forEach(b => b.addEventListener("click", () => openPickBank(L)));

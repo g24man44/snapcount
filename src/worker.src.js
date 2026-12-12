@@ -649,7 +649,8 @@ async function careerSeason(season, ttl) {
     const s = all[id] || {};
     if (!(s.gp > 0) || !s.pos_rank_ppr || !(s.pts_ppr > 0) || id.startsWith("TEAM_")) continue;
     out[id] = [n(s.pts_ppr), n(s.pts_half_ppr ?? s.pts_ppr), n(s.pts_std ?? s.pts_ppr), n(s.gp), s.pos_rank_ppr || 0, s.pos_rank_half_ppr || s.pos_rank_ppr || 0, s.pos_rank_std || s.pos_rank_ppr || 0,
-      n(s.pass_yd), n(s.pass_td), n(s.pass_int), n(s.rush_att), n(s.rush_yd), n(s.rush_td), n(s.rec), n(s.rec_tgt), n(s.rec_yd), n(s.rec_td), n(s.fgm), n(s.fga)];
+      n(s.pass_yd), n(s.pass_td), n(s.pass_int), n(s.rush_att), n(s.rush_yd), n(s.rush_td), n(s.rec), n(s.rec_tgt), n(s.rec_yd), n(s.rec_td), n(s.fgm), n(s.fga),
+      n(s.rush_rz_att), n(s.rec_rz_tgt), n(s.pass_att)]; // [19] red-zone carries, [20] red-zone targets, [21] pass attempts (Touchdown luck)
   }
   return json(out, 200, ttl);
 }
@@ -958,7 +959,7 @@ export default {
         // Finished seasons never change: keep them a week. The season under way refreshes every 30 minutes.
         const done = +season < now.getUTCFullYear() - 1 || (+season === now.getUTCFullYear() - 1 && now.getUTCMonth() >= 1);
         const ttl = done ? 604800 : 1800;
-        return cached(ctx, "cstats1/" + season, ttl, () => careerSeason(season, ttl));
+        return cached(ctx, "cstats2/" + season, ttl, () => careerSeason(season, ttl));
       }
       if (p === "/api/values/refresh") {
         const last = Number(await env.SNAP.get("vref").catch(() => 0)) || 0;
