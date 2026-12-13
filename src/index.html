@@ -598,6 +598,17 @@ nav.tabbar button{padding-left:0;padding-right:0}
 .mavail,.mlog,.mroster{padding:4px 14px;margin-top:10px}
 .mlog .mrow,.mroster .mrow{grid-template-columns:44px auto minmax(0,1fr) auto}
 .race .mrow{grid-template-columns:40px minmax(0,1fr)}
+.rstbl{padding:6px 12px}
+.rshead,.rsrow{display:grid;grid-template-columns:minmax(0,1fr) 46px 36px repeat(3,40px);gap:4px;align-items:center;font-variant-numeric:tabular-nums}
+.rshead{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0;padding:6px 0}
+.rshead b{color:var(--accent)}
+.rshead span:not(:first-child){text-align:right}
+.rsrow>span:not(:first-child){text-align:right;font-size:13px}
+.rsrow .sn{white-space:nowrap}
+.rsrow{padding:7px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.rsseed{display:inline-block;min-width:18px;margin-right:6px;font-style:normal;font-weight:800;color:var(--accent)}
+.rsset{font-weight:750;color:var(--warn)}
+.rsset small{display:block;font-size:10.5px;font-weight:600;color:var(--muted)}
 .mg{font:900 20px/1 var(--display);font-stretch:80%;color:var(--accent)}
 .btn.sm{padding:7px 12px;font-size:13.5px;border-radius:10px;background:var(--surface2)}
 .mybar{display:flex;align-items:center;gap:12px;margin-top:10px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -2403,6 +2414,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="nmuBtn"><i class=ic-medic aria-hidden=true></i>Next man up: injury cover</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="gtdBtn"><i class=ic-medic aria-hidden=true></i>Game-time decisions: backup plans</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="blkBtn"><i class=ic-target aria-hidden=true></i>Block your opponent: who they need</button>');
+    if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="rwBtn2"><i class=ic-calendar aria-hidden=true></i>Rest watch: NFL teams that may sit starters</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="tdlBtn"><i class=ic-target aria-hidden=true></i>Touchdown luck: who’s due for more</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hncBtn"><i class=ic-flame aria-hidden=true></i>Hot and cold: who’s trending</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="gbgBtn"><i class=ic-calendar aria-hidden=true></i>Game by game: where it’s won</button>');
@@ -2420,7 +2432,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2495,6 +2507,7 @@ function renderLeague(v, L){
   const blb = v.querySelector("#blkBtn"); if (blb) blb.addEventListener("click", () => openBlock(L));
   const hnb = v.querySelector("#hncBtn"); if (hnb) hnb.addEventListener("click", () => openHotCold(L));
   const tdb = v.querySelector("#tdlBtn"); if (tdb) tdb.addEventListener("click", () => openTdLuck(L));
+  const rwb2 = v.querySelector("#rwBtn2"); if (rwb2) rwb2.addEventListener("click", () => openRestWatch(L));
   const kdb = v.querySelector("#kdBtn"); if (kdb) kdb.addEventListener("click", () => openKD(L));
   const pmb = v.querySelector("#pmBtn"); if (pmb) pmb.addEventListener("click", () => openPoSched(L));
   const rcb = v.querySelector("#rcBtn"); if (rcb) rcb.addEventListener("click", () => openReport(L));
@@ -7010,6 +7023,7 @@ async function edgeWeek(L, el){
   if (g) h += '<button type="button" class="btn ghost" data-blkopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Block your opponent: free agents they need</button>';
   h += '<button type="button" class="btn ghost" data-gtdopen="1" style="width:100%;margin-top:10px"><i class=ic-medic aria-hidden=true></i> Game-time decisions: questionable starters and backups</button>';
   h += '<button type="button" class="btn ghost" data-planopen="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Bye &amp; injury planner: next 4 weeks</button>';
+  h += '<button type="button" class="btn ghost" data-rstopen="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Rest watch: NFL teams that may sit starters in your playoffs</button>';
   el.innerHTML = h;
   wireRows(el);
   el.querySelectorAll("[data-luopen]").forEach(b => b.addEventListener("click", () => openLineup(L)));
@@ -7019,6 +7033,7 @@ async function edgeWeek(L, el){
   el.querySelectorAll("[data-blkopen]").forEach(b => b.addEventListener("click", () => openBlock(L)));
   el.querySelectorAll("[data-gtdopen]").forEach(b => b.addEventListener("click", () => openGameTime(L)));
   el.querySelectorAll("[data-wxopen]").forEach(b => b.addEventListener("click", openWeather));
+  el.querySelectorAll("[data-rstopen]").forEach(b => b.addEventListener("click", () => openRestWatch(L)));
 }
 
 /* ---------- Edge: Waivers ---------- */
@@ -10041,6 +10056,211 @@ async function openTdLuck(L){
     body.innerHTML = h;
     wireRows(body);
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t count the touchdowns: ' + esc(e.message) + "</div>"; }
+}
+
+/* ===================== Rest watch: NFL teams that may rest starters during your fantasy playoffs ===================== */
+// The rest of the NFL season played out thousands of times from today's records (each game's chance from the two
+// teams' point differential plus home field). At the start of each remaining week we check, by wins alone, whether a
+// team's playoff seed can still change: a team locked in (above all the top seed, which gets the only bye) has nothing
+// to play for and often rests starters, mostly in the final week. Teams knocked out keep playing, but hurt veterans
+// get shut down. Ties in wins count as still open, so locks are, if anything, called late.
+const RW_LAST = 18;
+const rwPhi = x => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), y = 0.3989423 * Math.exp(-x * x / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - y : y; };
+// How often a team with nothing to play for sits or limits its starters that week (rule of thumb from recent seasons).
+const rwSitRate = w => w >= RW_LAST ? 0.65 : w === RW_LAST - 1 ? 0.2 : 0.06;
+function rwSimulate(R, N){
+  const T = R.teams.map(t => Object.assign({}, t, {k: tnorm(t.a)})), idx = {};
+  T.forEach((t, i) => idx[t.k] = i);
+  const n = T.length, wp = new Float64Array(n), gp = new Float64Array(n), pf = new Float64Array(n), pa = new Float64Array(n), rem = new Int32Array(n);
+  const left = [];
+  R.games.forEach(g => {
+    const a = idx[tnorm(g[1])], h = idx[tnorm(g[2])]; if (a == null || h == null) return;
+    if (g[5] === 2 && g[3] != null && g[4] != null) {
+      gp[a]++; gp[h]++; pf[a] += g[3]; pa[a] += g[4]; pf[h] += g[4]; pa[h] += g[3];
+      if (g[3] > g[4]) wp[a]++; else if (g[4] > g[3]) wp[h]++; else { wp[a] += 0.5; wp[h] += 0.5; }
+    } else { left.push({w: g[0], a, h}); rem[a]++; rem[h]++; }
+  });
+  const W0 = left.length ? Math.min(...left.map(g => g.w)) : RW_LAST + 1;
+  // Strength: point differential a game, pulled toward average early on.
+  const r = T.map((t, i) => (pf[i] - pa[i]) / (gp[i] + 3));
+  left.forEach(g => { g.p = rwPhi((0.85 * (r[g.h] - r[g.a]) + 1.5) / 13); });
+  const confs = {}, divs = {};
+  T.forEach((t, i) => { (confs[t.conf] = confs[t.conf] || []).push(i); (divs[t.div] = divs[t.div] || []).push(i); });
+  const espnOut = T.map(t => /e/i.test(t.cl)), espnTop = T.map(t => t.cl === "*");
+  // Status of every team given wins so far (w) and games left (m): 3 = top seed locked, 2 = seed locked, 1 = out, 0 = still playing for something.
+  const status = (w, m, out) => {
+    const s = new Int8Array(n), mx = i => w[i] + m[i];
+    for (const c in confs) {
+      const C = confs[c], dl = {};
+      C.forEach(i => { const D = divs[T[i].div]; dl[i] = {clinch: D.every(j => j === i || w[i] > mx(j)), elim: D.some(j => j !== i && w[j] > mx(i))}; });
+      C.forEach(i => {
+        if (out && out[i]) { s[i] = 1; return; }
+        const above = C.filter(j => j !== i && w[j] > mx(i));
+        if (above.length >= 7) { s[i] = 1; return; }
+        if (dl[i].elim) {
+          // Wild cards: teams sure to finish ahead of him that can't all be division winners.
+          const per = {}; above.forEach(j => per[T[j].div] = (per[T[j].div] || 0) + 1);
+          if (Object.values(per).reduce((a, k) => a + Math.max(0, k - 1), 0) >= 3) { s[i] = 1; return; }
+        }
+        if (C.every(j => j === i || w[i] > mx(j))) { s[i] = 3; return; }
+        if (!dl[i].clinch) return;
+        // Division winner: locked when every other division's possible winners all finish below him, or all above.
+        const lock = [...new Set(C.map(j => T[j].div))].filter(dv => dv !== T[i].div).every(dv => {
+          const cand = divs[dv].filter(j => !dl[j].elim);
+          return cand.every(j => mx(j) < w[i]) || cand.every(j => w[j] > mx(i));
+        });
+        if (lock) s[i] = 2;
+      });
+    }
+    return s;
+  };
+  const weeks = []; for (let w = W0; w <= RW_LAST; w++) weeks.push(w);
+  const now = status(wp, rem, espnOut);
+  T.forEach((t, i) => { if (espnTop[i] && now[i] !== 3) now[i] = 3; });
+  const cnt = weeks.map(() => ({lock: new Float64Array(n), top: new Float64Array(n), out: new Float64Array(n)}));
+  const po = new Float64Array(n), seed1 = new Float64Array(n);
+  const byW = {}; left.forEach(g => (byW[g.w] = byW[g.w] || []).push(g));
+  const w2 = new Float64Array(n), m2 = new Int32Array(n), out2 = new Uint8Array(n), jit = new Float64Array(n);
+  for (let s = 0; s < N; s++) {
+    w2.set(wp); m2.set(rem); out2.fill(0); espnOut.forEach((o, i) => { if (o) out2[i] = 1; });
+    weeks.forEach((w, k) => {
+      const st = k === 0 ? now : status(w2, m2, out2);
+      for (let i = 0; i < n; i++) { if (st[i] >= 2) cnt[k].lock[i]++; if (st[i] === 3) cnt[k].top[i]++; if (st[i] === 1) { cnt[k].out[i]++; out2[i] = 1; } }
+      (byW[w] || []).forEach(g => { if (Math.random() < g.p) w2[g.h]++; else w2[g.a]++; m2[g.h]--; m2[g.a]--; });
+    });
+    // Final seeding: division winners first, then the three best others; ties broken by point differential and luck.
+    for (let i = 0; i < n; i++) jit[i] = w2[i] + (pf[i] - pa[i]) / 1e4 + Math.random() * 1e-3;
+    for (const c in confs) {
+      const C = confs[c], winners = [...new Set(C.map(j => T[j].div))].map(dv => divs[dv].reduce((b, j) => jit[j] > jit[b] ? j : b, divs[dv][0]));
+      winners.sort((a, b) => jit[b] - jit[a]); seed1[winners[0]]++;
+      const wc = C.filter(j => !winners.includes(j)).sort((a, b) => jit[b] - jit[a]).slice(0, 3);
+      winners.concat(wc).forEach(j => po[j]++);
+    }
+  }
+  const P = {};
+  T.forEach((t, i) => {
+    const wk = {};
+    weeks.forEach((w, k) => { wk[w] = {lock: cnt[k].lock[i] / N, top: cnt[k].top[i] / N, out: cnt[k].out[i] / N}; });
+    P[t.k] = {t, i, rec: Math.floor(wp[i]) + "-" + (gp[i] - Math.floor(wp[i]) - (wp[i] % 1 ? 1 : 0)) + (wp[i] % 1 ? "-1" : ""), gp: gp[i], left: rem[i], now: now[i], wk, po: po[i] / N, top: seed1[i] / N};
+  });
+  // Who each team plays each week left (for "facing a team that may rest its starters").
+  const opp = {}; left.forEach(g => { (opp[g.w] = opp[g.w] || {}); opp[g.w][T[g.a].k] = {o: T[g.h].k, home: false}; opp[g.w][T[g.h].k] = {o: T[g.a].k, home: true}; });
+  return {P, T, W0, weeks, opp, confs: Object.keys(confs).sort().map(c => ({c, list: confs[c].map(i => P[T[i].k]).sort((a, b) => (a.t.seed || 99) - (b.t.seed || 99))}))};
+}
+async function rwPlan(L){
+  const d = L.detail, me = d.teams.find(t => t.mine), st = await getState();
+  const season = Number(st.season) || Number(L.meta.season) || new Date().getFullYear();
+  const fseason = L.meta.season || st.league_season || st.season;
+  await Promise.all([getPlayers(), getSeasonStats(fseason), rosterFor(L, me)]);
+  ensureSidIndex();
+  const [R, po] = await Promise.all([
+    api("/api/nflrace?season=" + season),
+    (async () => {
+      if (d.sched && d.sched.po && d.sched.po.start) return d.sched.po;
+      if (L.meta.platform === "flea") { try { const r = await api("/api/flea-playoffs?league_id=" + L.meta.id); if (r.start) return r; } catch(e){} }
+      return {start: d.playoffStart || 15, teams: d.playoffTeams || (d.teams.length >= 12 ? 6 : 4)};
+    })()
+  ]);
+  if (!R || !R.teams || !R.games) throw new Error("the NFL standings didn’t load");
+  const S = rwSimulate(R, 3000);
+  const poStart = Number(po.start) || 15, rounds = Math.max(1, Math.ceil(Math.log2(Math.max(2, Number(po.teams) || 6))));
+  const poEnd = Math.min(RW_LAST, poStart + rounds - 1);
+  const fweeks = S.weeks.filter(w => w >= poStart && w <= poEnd);
+  const col = ({ppr: 0, half: 1, std: 2})[d.scoring] ?? scoringCol(L);
+  const ppg = p => {
+    if (p.avg != null && L.meta.platform === "flea") return p.avg;
+    const sid = sleeperKey(L, p), s = sid && sstats ? sstats[sid] : null;
+    return s && s[3] ? s[col] / s[3] : 0;
+  };
+  // Who holds each player in this league (for the backup who'd play).
+  const owner = {};
+  d.teams.forEach(t => (t.roster || []).forEach(p => { if (!p.name) return; const sid = sleeperKey(L, p); if (sid) owner[sid] = t; }));
+  const backupOf = p => {
+    // Receivers share the depth chart across three spots, so "next man up" only means something at QB, RB and TE.
+    if (!["QB", "RB", "TE"].includes(p.pos)) return null;
+    const sid = sleeperKey(L, p), q = sid && players[sid]; if (!q || !q[2]) return null;
+    const mine = q[6] || 1;
+    const xs = Object.keys(players).filter(id => id !== sid && players[id][1] === p.pos && tnorm(players[id][2]) === tnorm(q[2]) && players[id][6] && !OUTISH_C.test(String(players[id][3] || "")))
+      .sort((a, b) => players[a][6] - players[b][6]);
+    const next = xs.find(id => players[id][6] > mine) || null; if (!next) return null;
+    const b = players[next], h = owner[next];
+    return {p: {id: next, name: b[0], pos: b[1], team: b[2], inj: b[3], injPart: b[4]}, h: h ? (h === me ? "me" : h) : null};
+  };
+  const rows = [];
+  (me.roster || []).forEach(p => {
+    if (!p.name || !p.team || p.slot === "ir") return;
+    const X = S.P[tnorm(p.pos === "D/ST" || p.pos === "DEF" ? (p.team || p.name) : p.team)]; if (!X) return;
+    const g = ppg(p);
+    const wk = fweeks.map(w => { const s = X.wk[w] || {lock: 0, top: 0, out: 0}, o = (S.opp[w] || {})[X.t.k], O = o && S.P[o.o];
+      return {w, lock: s.lock, out: s.out, sit: s.lock * rwSitRate(w), bye: !o, o, oLock: O && O.wk[w] ? O.wk[w].lock : 0}; });
+    const sit = wk.reduce((a, x) => a + x.sit, 0), cost = wk.reduce((a, x) => a + x.sit * g, 0);
+    const out = wk.length ? Math.max(...wk.map(x => x.out)) : X.now === 1 ? 1 : 0;
+    rows.push({p, X, g, wk, sit, cost, out, start: p.slot === "start", hurt: /^(q|questionable|d|doubtful|out|o|ir|injured reserve|pup)$/i.test(String(p.inj || ""))});
+  });
+  // Players who matter: starters, or anyone scoring like a fantasy option.
+  const useful = r => r.start || r.g >= 5;
+  const risky = rows.filter(r => useful(r) && r.wk.some(x => x.sit >= 0.02)).sort((a, b) => b.cost - a.cost || b.sit - a.sit);
+  risky.forEach(r => { if (r.wk.some(x => x.sit >= 0.06)) r.backup = backupOf(r.p); });
+  const shut = rows.filter(r => !risky.includes(r) && useful(r) && r.out >= 0.5 && ["QB", "RB", "WR", "TE"].includes(r.p.pos)).sort((a, b) => (b.hurt - a.hurt) || b.g - a.g);
+  const soft = rows.filter(r => useful(r) && r.wk.some(x => x.oLock * rwSitRate(x.w) >= 0.05) && !["K"].includes(r.p.pos)).sort((a, b) => b.g - a.g);
+  const atRisk = rows.filter(r => r.start).reduce((a, r) => a + r.cost, 0);
+  return {S, me, rows, risky, shut, soft, fweeks, poStart, poEnd, atRisk, season};
+}
+async function openRestWatch(L){
+  const body = openSheetShell("Rest watch");
+  body.innerHTML = '<p class="spin">Playing out the rest of the NFL season…</p>';
+  try {
+    const P = await rwPlan(L), S = P.S, pc = x => x >= 0.995 ? "100%" : x > 0 && x < 0.01 ? "<1%" : Math.round(x * 100) + "%";
+    const tag = (txt, t) => '<span class="chip' + (t ? " " + t : "") + '" style="padding:4px 8px;white-space:normal">' + txt + "</span>";
+    const row = (p, right, sub) => miniRow(p, right, sub).replace("<small>", '<small style="white-space:normal">');
+    const TN = k => esc((S.P[k] && S.P[k].t.n) || k);
+    const wkName = w => w >= RW_LAST ? "the final week (week " + w + ")" : "week " + w;
+    let h = '<p class="muted" style="margin:-6px 2px 12px">NFL teams that lock in their playoff spot early often rest starters, mostly in the last week of the season. This plays out the rest of the NFL season thousands of times to show which teams are likely to have nothing to play for in your fantasy playoff weeks, and which of your players that puts at risk.</p>';
+    h += '<div class="card heroCard">';
+    if (!P.fweeks.length) {
+      h += '<p style="margin:0"><b>' + (S.W0 > P.poEnd ? "Your league’s fantasy playoffs are over" : "Your fantasy playoffs (weeks " + P.poStart + "–" + P.poEnd + ") are already set") + ", so resting starters can’t hurt you this season.</b></p>" + '<p class="small" style="margin:6px 0 0">The NFL race is below for reference.</p>';
+    } else {
+      const finalW = P.fweeks[P.fweeks.length - 1], top = P.risky.find(r => r.start && r.cost >= 0.3) || P.risky[0];
+      const lead = P.fweeks.includes(RW_LAST) ? "Your fantasy playoffs run through week " + RW_LAST + ", the week teams rest starters most." :
+        "Your fantasy final is week " + finalW + ", before the last NFL week, when most resting happens.";
+      if (!P.risky.length) h += '<p style="margin:0"><b>None of your players is on a team likely to rest starters in your fantasy playoff weeks.</b></p><p class="small" style="margin:6px 0 0">' + lead + "</p>";
+      else {
+        h += '<p style="margin:0"><b>' + (P.atRisk >= 0.5 ? "About " + P.atRisk.toFixed(1) + " points of your starters’ production is at risk from teams resting players." : top.cost >= 0.5 ? "Little risk to your starting lineup; " + esc(top.p.name) + " is the one to watch." : "Very little risk: no team is close to locking in yet.") + "</b></p>";
+        const w = top.wk.slice().sort((a, b) => b.sit - a.sit)[0];
+        h += '<p class="small" style="margin:6px 0 0">' + lead + " Biggest worry: <b>" + esc(top.p.name) + "</b> (" + TN(top.X.t.k) + "), " + pc(w.lock) + " chance his team has nothing to play for in " + wkName(w.w) + "." + (top.backup ? " If he sits, " + esc(top.backup.p.name) + " would likely play" + (top.backup.h === "me" ? ", and you have him." : top.backup.h ? " (owned by " + esc(top.backup.h.name) + ")." : ", and he’s a free agent.") : "") + "</p>";
+      }
+      h += '<p class="small muted" style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)">Your fantasy playoff weeks: ' + P.fweeks.join(", ") + ' · NFL season through week ' + (S.W0 - 1) + "</p>";
+    }
+    h += "</div>";
+    // One chip per fantasy week with a real chance his team is locked in (the % is that chance), or a bye.
+    const chips = r => { const xs = r.wk.filter(x => x.bye || x.lock >= 0.01); return xs.length ? '<span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">' + xs.map(x => x.bye ? tag("Wk " + x.w + " bye", "") : tag("Wk " + x.w + " locked " + pc(x.lock), x.sit >= 0.1 ? "warn" : "")).join("") + "</span>" : ""; };
+    if (P.fweeks.length) {
+      h += "<h3>Your players at risk</h3>";
+      if (P.risky.length) {
+        h += '<p class="small" style="margin:-2px 2px 8px">Each chip is the chance his team has its playoff seed locked that week. Points at risk are what you’d expect to lose across your fantasy playoff weeks if it rests him; as a rough rule, teams with nothing to play for sit or limit starters about 65% of the time in the final week and 20% the week before.</p><ul class="plist">' +
+          P.risky.map(r => row(r.p, '<span class="avg">' + (r.cost >= 0.05 ? "−" + r.cost.toFixed(1) : "0.0") + "<small>pts at risk</small></span>",
+            posTag(r.p) + TN(r.X.t.k) + " (" + r.X.rec + ") · " + pc(r.sit) + " chance he sits or plays less" + (r.start ? "" : " · on your bench") + chips(r) +
+            (r.backup ? '<span style="display:block;margin-top:4px">If he sits: <b>' + esc(r.backup.p.name) + "</b> likely plays · " + (r.backup.h === "me" ? "on your team" : r.backup.h ? "owned by " + esc(r.backup.h.name) : "free agent") + "</span>" : ""))).join("") + "</ul>";
+        if (P.risky.some(r => r.backup && !r.backup.h)) h += '<div class="actions" style="margin-top:8px">' + extBtn(waiverUrl(L), "Add players in " + siteName(L)) + "</div>";
+      } else h += '<div class="card"><p class="small" style="margin:0">All of your players’ teams are still playing for something in your fantasy playoff weeks.</p></div>';
+      if (P.shut.length) h += "<h3>On teams out of the race</h3>" + '<p class="small" style="margin:-2px 2px 8px">Teams that are out still play their starters, but hurt veterans often get shut down and young players get more snaps.</p><ul class="plist">' +
+        P.shut.slice(0, 8).map(r => row(r.p, r.hurt ? tag("Shutdown risk", "warn") : tag("Playing it out", ""), posTag(r.p) + TN(r.X.t.k) + " (" + r.X.rec + ")" + (r.X.now === 1 ? " · eliminated" : " · " + pc(r.out) + " chance they’re out by your final"))).join("") + "</ul>";
+      if (P.soft.length) h += "<h3>Facing a team that may rest starters</h3>" + '<p class="small" style="margin:-2px 2px 8px">Good news for these players: backups on the other side make for an easier game.</p><ul class="plist">' +
+        P.soft.slice(0, 8).map(r => { const x = r.wk.slice().sort((a, b) => b.oLock * rwSitRate(b.w) - a.oLock * rwSitRate(a.w))[0];
+          return row(r.p, tag("Wk " + x.w, "ok"), posTag(r.p) + "Week " + x.w + (x.o.home ? " vs " : " at ") + TN(x.o.o) + ": " + pc(x.oLock) + " chance they’re locked in"); }).join("") + "</ul>";
+    }
+    // The NFL race: every team's chance to make it, to get the bye, and to have nothing to play for each week left.
+    const cols = S.weeks.slice(-3).filter(w => w > S.W0 || S.weeks.length === 1);
+    const cell = (X, w) => { const s = X.wk[w]; if (!s) return "<span>–</span>"; if (s.lock >= 0.005) return '<span class="rsset">' + pc(s.lock) + "<small>set</small></span>"; if (s.out >= 0.5) return '<span class="muted">out</span>'; return '<span class="muted">–</span>'; };
+    h += "<h3>The NFL playoff race</h3>" + '<p class="small" style="margin:-2px 2px 8px">Chance to make the playoffs, to get the top seed (the only bye), and to have its seed set before each of the last weeks' + (P.fweeks.length ? " (your fantasy weeks in bold)" : "") + ".</p>";
+    S.confs.forEach(C => {
+      h += '<div class="card rstbl" style="margin-top:8px"><div class="rshead"><span>' + esc(C.c) + "</span><span>Playoffs</span><span>Bye</span>" + cols.map(w => "<span>" + (P.fweeks.includes(w) ? "<b>Wk " + w + "</b>" : "Wk " + w) + "</span>").join("") + "</div>" +
+        C.list.map(X => '<div class="rsrow"><span class="sn">' + (X.t.seed && X.t.seed <= 7 ? '<em class="rsseed">' + X.t.seed + "</em>" : "") + esc(X.t.k) + "<small>" + X.rec + (X.now === 1 ? " · out" : X.now === 3 ? " · top seed" : X.now === 2 ? " · seed set" : "") + "</small></span><span>" + (X.now === 1 ? '<span class="muted">0%</span>' : pc(X.po)) + "</span><span>" + (X.top >= 0.005 ? pc(X.top) : '<span class="muted">–</span>') + "</span>" + cols.map(w => cell(X, w)).join("") + "</div>").join("") + "</div>";
+    });
+    h += '<p class="small muted" style="margin:10px 4px 0">Each remaining game’s chance comes from the two teams’ point differential this season plus home field, played out 3,000 times. A team counts as set when its seed can’t change on wins alone; teams tied in wins are treated as still playing, and real tiebreakers can settle things a week sooner. Coaches decide on the day, so check the news before your lineup locks.</p>';
+    body.innerHTML = h;
+    wireRows(body);
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t play out the NFL season: ' + esc(e.message) + "</div>"; }
 }
 
 /* ===================== 6. League pick'em + roast ===================== */

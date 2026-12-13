@@ -803,6 +803,35 @@ async function nflSchedule(season) {
   return json({ season: Number(season), weeks: out }, 200, 86400);
 }
 
+// The NFL playoff race for Rest watch: every team's conference, division and ESPN seed/clinch flag, plus every
+// regular-season game with its score and state, so the app can play out the rest of the season.
+// { season, teams: [{ a, n, conf, div, seed, cl }], games: [[week, away, home, awayPts, homePts, state 0 pre / 1 live / 2 final]] }
+async function nflRace(season) {
+  const [stR, ...weeks] = await Promise.all([
+    fetch("https://site.api.espn.com/apis/v2/sports/football/nfl/standings?level=3&season=" + season, { headers: UA }).then(r => r.ok ? r.json() : null).catch(() => null),
+    ...Array.from({ length: 18 }, (_, i) => fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=" + season + "&seasontype=2&week=" + (i + 1), { headers: UA }).then(r => r.ok ? r.json() : null).catch(() => null))
+  ]);
+  const teams = [];
+  for (const c of (stR && stR.children) || []) for (const dv of c.children || []) for (const e of ((dv.standings || {}).entries) || []) {
+    const t = e.team || {}, s = {};
+    (e.stats || []).forEach(x => { s[x.name] = x.displayValue != null ? x.displayValue : x.value; });
+    teams.push({ a: t.abbreviation || "", n: t.displayName || t.name || "", conf: c.abbreviation || "", div: dv.name || "", seed: Number(s.playoffSeed) || null, cl: String(s.clincher || "").replace(/[^a-z*]/gi, "").slice(0, 2) });
+  }
+  const games = [];
+  weeks.forEach((d, i) => {
+    for (const e of (d && d.events) || []) {
+      const c = (e.competitions || [])[0] || {}, cs = c.competitors || [];
+      const home = cs.find(x => x.homeAway === "home"), away = cs.find(x => x.homeAway === "away");
+      if (!home || !away) continue;
+      const st = ((c.status || {}).type || {}).state, n = x => x.score == null || x.score === "" ? null : Number(x.score);
+      games.push([i + 1, (away.team || {}).abbreviation, (home.team || {}).abbreviation, n(away), n(home), st === "post" ? 2 : st === "in" ? 1 : 0]);
+    }
+  });
+  if (teams.length < 32 || !games.length) return json({ error: "NFL standings unavailable" }, 502, 0);
+  const live = games.some(g => g[5] === 1);
+  return json({ season: Number(season), teams, games }, 200, live ? 300 : 1800);
+}
+
 // Fantasy points each defense allowed to each position in one week: { TEAM: { QB, RB, WR, TE, K, DEF, DX } } (PPR, half, std).
 async function allowedWeek(ctx, season, week) {
   const [statsR, boardR, plR] = await Promise.all([
@@ -1052,6 +1081,11 @@ export default {
         const season = url.searchParams.get("season") || "";
         if (!/^\d{4}$/.test(season)) return json({ error: "Bad season" }, 400, 0);
         return cached(ctx, "nflsched/" + season, 86400, () => nflSchedule(season));
+      }
+      if (p === "/api/nflrace") {
+        const season = url.searchParams.get("season") || "";
+        if (!/^\d{4}$/.test(season)) return json({ error: "Bad season" }, 400, 0);
+        return cached(ctx, "nflrace1/" + season, 600, () => nflRace(season));
       }
       if (p === "/api/allowed") {
         const season = url.searchParams.get("season") || "", week = Number(url.searchParams.get("week") || 0);
