@@ -599,6 +599,14 @@ nav.tabbar button{padding-left:0;padding-right:0}
 .mlog .mrow,.mroster .mrow{grid-template-columns:44px auto minmax(0,1fr) auto}
 .race .mrow{grid-template-columns:40px minmax(0,1fr)}
 .rstbl{padding:6px 12px}
+.rdftbl{padding:6px 12px}
+.rdfhead,.rdfrow{display:grid;grid-template-columns:minmax(0,1fr) 38px 72px 44px;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
+.rdfhead.nof,.rdfrow.nof{grid-template-columns:minmax(0,1fr) 38px 72px}
+.rdfhead{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;padding:6px 0}
+.rdfhead span:not(:first-child),.rdfrow>span:not(:first-child){text-align:right}
+.rdfrow{padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);font-size:13px}
+.rdfrow .sn{min-width:0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.rdfrow .sn small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px;white-space:normal;overflow:visible;text-overflow:clip}
 .rshead,.rsrow{display:grid;grid-template-columns:minmax(0,1fr) 46px 36px repeat(3,40px);gap:4px;align-items:center;font-variant-numeric:tabular-nums}
 .rshead{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0;padding:6px 0}
 .rshead b{color:var(--accent)}
@@ -2429,10 +2437,11 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="wvBtn"><i class=ic-swap aria-hidden=true></i>Waiver report: best pickups</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="pkBtn"><i class=ic-flame aria-hidden=true></i>Pick’em and roast</button>'); tiles.push('<button type="button" class="btn ghost" id="showBtn"><i class=ic-speaker aria-hidden=true></i>The league show</button>'); if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="commBtn"><i class=ic-trophy aria-hidden=true></i>Dues, rules and awards</button>');
     if (["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="pbBtn"><i class=ic-list aria-hidden=true></i>Pick bank: who owns every pick</button>');
+    if (d.teams.some(t => t.mine) && ["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="rdfBtn"><i class=ic-star aria-hidden=true></i>Rookie draft forecast: who you’ll get</button>');
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "pbBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2498,6 +2507,7 @@ function renderLeague(v, L){
   const pcb = v.querySelector("#picBtn"); if (pcb) pcb.addEventListener("click", () => L.po ? openBracket(L) : openPlayoffPicture(L));
   const dob = v.querySelector("#doBtn"); if (dob) dob.addEventListener("click", () => openDraftOrder(L));
   const pbb = v.querySelector("#pbBtn"); if (pbb) pbb.addEventListener("click", () => openPickBank(L));
+  const rdb = v.querySelector("#rdfBtn"); if (rdb) rdb.addEventListener("click", () => openRookieForecast(L));
   const kcb = v.querySelector("#kcBtn"); if (kcb) kcb.addEventListener("click", () => openKeeperCrunch(L));
   const mrb = v.querySelector("#mrBtn"); if (mrb) mrb.addEventListener("click", () => openMatchupRecaps(L));
   const mkb = v.querySelector("#mktBtn"); if (mkb) mkb.addEventListener("click", () => openMarket(L));
@@ -4810,10 +4820,7 @@ async function startRookieMock(v, cfg){
   const board = prospectBoard(P, cfg.qbs === 2);
   const N = L ? L.detail.teams.length : cfg.teams;
   let pv = {}; try { pv = (await loadValues(cfg.ppr, N, cfg.qbs, true)).v; } catch(e){}
-  const pickV = (rd, slot) => { const tier = slot <= N / 3 ? " (Early)" : slot > N * 2 / 3 ? " (Late)" : " (Mid)", lab = P.class + " " + (["", "1st", "2nd", "3rd", "4th"][rd] || "4th"); const r = pv["pick:" + lab + tier] || pv["pick:" + lab]; return r ? r[0] : null; };
-  // Smooth value curve through the market's pick values: the #1 prospect is worth a bit more than an early 1st, the last pick about a late 4th.
-  const top = (pickV(1, 1) || 5000) * 1.12, bottom = pickV(4, N) || pickV(3, N) || top * 0.12, span = Math.max(8, N * 4 - 1), k = Math.log(top / Math.max(50, bottom)) / span;
-  board.forEach(x => { x.v = Math.round(top * Math.exp(-k * (x.rank - 1))); x.id = "pr:" + x.rank; x.team = x.school + (x.nfl != null ? " · proj. NFL pick ~" + Math.max(1, Math.round(x.nfl)) : ""); x.adp = x.rank; x.rookie = true; });
+  rookieValues(board, pv, P.class, N);
   let names, slotIdx, order = [], labels = [], teamsRosters = null;
   if (L) {
     const proj = await projectDraft(L), T = L.detail.teams;
@@ -4826,8 +4833,7 @@ async function startRookieMock(v, cfg){
     const R = Math.min(cfg.rounds, 5);
     for (let rd = 1; rd <= R; rd++) for (let k = 0; k < N; k++) { order.push(k); labels.push(rd + "." + String(k + 1).padStart(2, "0")); }
   }
-  // Not enough named prospects for every pick? The rest are late-round fliers.
-  while (board.length < order.length + 8) { const r = board.length + 1; board.push({name: "Late-round flier #" + (r - 50 > 0 ? r - 50 : r), pos: ["RB", "WR", "WR", "TE", "QB"][r % 5], team: "", school: "", rank: r, adp: r, id: "pr:" + r, v: Math.round(6500 * Math.pow(0.95, r - 1)), rookie: true, filler: true}); }
+  rookieFill(board, order.length + 8);
   const slotVals = board.map(x => x.v).sort((a, b) => b - a);
   mock.st = {kind: "rookie", slotVals, season: P.class, src: P, pool: board, order, labels, at: 0, slot: slotIdx, names, teams: names.map(() => []), rosters: teamsRosters, log: [], cfg: Object.assign({}, cfg, {teams: N}), league: L ? L.meta.name : null};
   mock.filter = "ALL"; mock.q = "";
@@ -4836,8 +4842,25 @@ async function startRookieMock(v, cfg){
 function rookieNeed(st, t, pos){
   const ro = st.rosters ? st.rosters[t] : [], drafted = st.teams[t];
   const c = {QB: 0, RB: 0, WR: 0, TE: 0}; ro.concat(drafted).forEach(p => { if (c[p.pos] != null) c[p.pos]++; });
-  const want = st.cfg.qbs === 2 ? {QB: 4, RB: 6, WR: 7, TE: 3} : {QB: 2, RB: 6, WR: 7, TE: 3};
+  return rookieNeedC(c, st.cfg.qbs, pos);
+}
+// c = how many QB/RB/WR/TE a team already has (roster plus rookies taken so far).
+function rookieNeedC(c, qbs, pos){
+  const want = qbs === 2 ? {QB: 4, RB: 6, WR: 7, TE: 3} : {QB: 2, RB: 6, WR: 7, TE: 3};
   return c[pos] < want[pos] ? 1.06 : c[pos] > want[pos] + 2 ? 0.95 : 1; // rookie drafts are mostly best player available
+}
+// Each prospect is valued like the rookie pick where he's expected to go: a smooth curve through the market's pick
+// values (pv), the #1 prospect a bit more than an early 1st, the last pick about a late 4th.
+function rookieValues(board, pv, cls, N){
+  const pickV = (rd, slot) => { const tier = slot <= N / 3 ? " (Early)" : slot > N * 2 / 3 ? " (Late)" : " (Mid)", lab = cls + " " + (["", "1st", "2nd", "3rd", "4th"][rd] || "4th"); const r = pv["pick:" + lab + tier] || pv["pick:" + lab]; return r ? r[0] : null; };
+  const top = (pickV(1, 1) || 5000) * 1.12, bottom = pickV(4, N) || pickV(3, N) || top * 0.12, span = Math.max(8, N * 4 - 1), k = Math.log(top / Math.max(50, bottom)) / span;
+  board.forEach(x => { x.v = Math.round(top * Math.exp(-k * (x.rank - 1))); x.id = "pr:" + x.rank; x.team = x.school + (x.nfl != null ? " · proj. NFL pick ~" + Math.max(1, Math.round(x.nfl)) : ""); x.adp = x.rank; x.rookie = true; });
+  return board;
+}
+// Not enough named prospects for every pick? The rest are late-round fliers.
+function rookieFill(board, n){
+  while (board.length < n) { const r = board.length + 1; board.push({name: "Late-round flier #" + (r - 50 > 0 ? r - 50 : r), pos: ["RB", "WR", "WR", "TE", "QB"][r % 5], team: "", school: "", rank: r, adp: r, id: "pr:" + r, v: Math.round(6500 * Math.pow(0.95, r - 1)), rookie: true, filler: true}); }
+  return board;
 }
 
 function renderMock(v){
@@ -7494,9 +7517,143 @@ async function openDraftOrder(L){
   }
   let h = head + '<p class="muted" style="margin:-6px 2px 12px">' + season + " draft, from " + n.toLocaleString() + " simulated seasons. Worst record picks first; the range is where each pick lands 8 times in 10.</p>";
   if (me) h += '<div class="card mypicks"><b>Your ' + season + " picks</b>" + (mineList.length ? mineList.map(m => '<div class="mprow"><span class="dslot big">' + label(m.rd, m.slot) + '</span><span class="sn">' + (m.from ? "From " + esc(m.from.name) : "Your own") + "<small>Most likely spot · lands " + label(m.rd, m.lo) + " to " + label(m.rd, m.hi) + "</small></span>" + (m.v ? '<span class="tv">' + fmtV(m.v) + "</span>" : "") + "</div>").join("") : '<p class="small muted" style="margin:6px 0 0">You don’t own any ' + season + " picks in the first " + rounds + " rounds.</p>") + "</div>";
+  if (me && dyn && ["flea", "sleeper"].includes(L.meta.platform)) h += '<button type="button" class="btn ghost" data-rdfopen="1" style="width:100%;margin-top:10px"><i class=ic-star aria-hidden=true></i> Rookie draft forecast: who’s there at your picks</button>';
   h += board + '<p class="small muted" style="margin:12px 4px 0">Order follows regular-season record (ties by points for). If your league seeds the draft by playoff finish or uses a lottery, playoff teams’ picks can shift. Pick values are Snap Count dynasty values.</p>';
   p.innerHTML = h;
   p.querySelector("#closeSheet").addEventListener("click", closeSheet);
+  p.querySelectorAll("[data-rdfopen]").forEach(b => b.addEventListener("click", () => openRookieForecast(L)));
+}
+
+/* ===================== Rookie draft forecast: who's likely to be there at each of your picks ===================== */
+// The rest of your season is played out (as in Projected draft order: worst record picks first, traded picks follow
+// their owners), then next year's rookie draft is played out on the same consensus board the rookie mock uses. Other
+// teams take the best player left by value, with a little randomness and a nudge toward positions they're thin at.
+// At your own picks you take the best player left by value and need, so each pick shows who's likely to still be
+// there, who you'd most often end up with, and how early you'd need to pick to be sure of a target.
+const RDF_N = 2000;
+function rdfLab(rd, slot){ return rd + "." + String(slot).padStart(2, "0"); }
+async function rdfPlan(L){
+  const d = L.detail, T = d.teams, N = T.length, me = T.find(t => t.mine);
+  if (!me) return {none: "Pick your team in this league first."};
+  const qbs = qbsOf(d), ppr = ({ppr: "1", half: "0.5", std: "0"}[d.scoring] || "1");
+  const [sched, picks, P] = await Promise.all([getSchedule(L), loadPicks(L), getProspects()]);
+  await Promise.all(T.map(t => rosterFor(L, t).catch(() => null)));
+  let pv = {}; try { pv = (await loadValues(ppr, N, qbs, true, fmtAdj(d))).v; } catch(e){}
+  // Who owns each pick of the next draft, by round and original team.
+  const owner = {}; let season = null, rounds = 0, known = true;
+  Object.keys(picks).forEach(oid => (picks[oid] || []).forEach(pk => { const [, sy, rd, orig] = pk.id.split(":"); owner[sy + ":" + rd + ":" + orig] = oid; if (season == null || Number(sy) < season) season = Number(sy); }));
+  Object.keys(owner).forEach(k => { const [sy, rd] = k.split(":"); if (Number(sy) === season) rounds = Math.max(rounds, Number(rd)); });
+  if (!season) { season = (Number(d.season) || new Date().getFullYear()) + 1; rounds = 4; known = false; }
+  rounds = Math.max(1, Math.min(4, rounds));
+  const idx = {}; T.forEach((t, i) => idx[t.id] = i);
+  const mi = idx[me.id];
+  const own = []; for (let rd = 1; rd <= rounds; rd++) own[rd] = T.map((t, oi) => { const o = owner[season + ":" + rd + ":" + t.id]; return o != null && idx[o] != null ? idx[o] : oi; });
+  // The board, valued like the picks where each prospect should go.
+  const board = rookieValues(prospectBoard(P, qbs === 2), pv, P.class, N), total = rounds * N;
+  rookieFill(board, total + 12);
+  const B = board.length, val = board.map(x => x.v), posOf = board.map(x => x.pos);
+  const base = T.map(t => { const c = {QB: 0, RB: 0, WR: 0, TE: 0}; (t.roster || []).forEach(p => { if (c[p.pos] != null) c[p.pos]++; }); return c; });
+  // Draft orders from the simulated seasons (worst record first).
+  const orders = [];
+  simulate(d, sched, null, 0, RDF_N, (W, seeds, res, seedsOf) => { orders.push(seedsOf(W).order.slice().reverse()); });
+  const S = orders.length;
+  // Your picks, one entry per (round, original team), since the slot moves from season to season.
+  const mine = {};
+  for (let rd = 1; rd <= rounds; rd++) T.forEach((t, oi) => { if (own[rd][oi] === mi) mine[rd + ":" + oi] = {rd, orig: t, via: oi !== mi, slots: new Float64Array(N), avail: new Float64Array(B), take: new Float64Array(B)}; });
+  const hist = new Float64Array(B * (total + 1)), taken = new Uint8Array(B);
+  for (let s = 0; s < S; s++) {
+    const ord = orders[s], cnt = base.map(c => Object.assign({}, c));
+    taken.fill(0);
+    let at = 0;
+    for (let rd = 1; rd <= rounds; rd++) for (let k = 0; k < N; k++, at++) {
+      const oi = ord[k], t = own[rd][oi], M = t === mi ? mine[rd + ":" + oi] : null;
+      const cand = []; for (let b = 0; b < B && cand.length < (M ? 10 : 8); b++) if (!taken[b]) cand.push(b);
+      let best = cand[0], bs = -1;
+      cand.forEach(b => { const sc = val[b] * rookieNeedC(cnt[t], qbs, posOf[b]) * (M ? 1 : Math.exp(0.15 * (Math.random() * 2 - 1))); if (sc > bs) { bs = sc; best = b; } });
+      if (M) { M.slots[k]++; for (let b = 0; b < B; b++) if (!taken[b]) M.avail[b]++; M.take[best]++; }
+      taken[best] = 1; hist[best * (total + 1) + at]++;
+      if (cnt[t][posOf[best]] != null) cnt[t][posOf[best]]++;
+    }
+    for (let b = 0; b < B; b++) if (!taken[b]) hist[b * (total + 1) + total]++;
+  }
+  // Summaries: where each prospect goes, and each of your picks.
+  const range = (arr, n) => { let c = 0, lo = null, hi = null, mode = 0; for (let k = 0; k < arr.length; k++) { c += arr[k]; if (lo == null && c >= n * 0.1) lo = k; if (hi == null && c >= n * 0.9) hi = k; if (arr[k] > arr[mode]) mode = k; } return {lo, hi, mode}; };
+  const goes = board.map((x, b) => {
+    const h = hist.subarray(b * (total + 1), (b + 1) * (total + 1)), r = range(h, S);
+    let sum = 0, n = 0; for (let k = 0; k < total; k++) { sum += h[k] * k; n += h[k]; }
+    // Chance he's still there at overall pick k (0-based): drafted at k or later, or not at all.
+    const there = k => { let c = 0; for (let j = k; j <= total; j++) c += h[j]; return c / S; };
+    return {x, b, avg: n ? sum / n : null, lo: r.lo, hi: r.hi, drafted: n / S, there};
+  });
+  const myList = Object.values(mine).map(M => {
+    const r = range(M.slots, S); let e = 0; for (let k = 0; k < N; k++) e += M.slots[k] * k;
+    const at = (M.rd - 1) * N + e / S;
+    const likely = board.map((x, b) => ({x, b, take: M.take[b] / S, avail: M.avail[b] / S})).filter(o => !o.x.filler && (o.take >= 0.02 || (o.avail >= 0.5 && o.x.rank <= (M.rd - 1) * N + r.hi + 3)))
+      .sort((a, b) => b.take - a.take || b.avail - a.avail).slice(0, 6).sort((a, b) => a.x.rank - b.x.rank);
+    // Players ranked around this pick who usually go before it.
+    const pickAt = (M.rd - 1) * N + r.lo + 1;
+    const gone = goes.filter(g => !g.x.filler && g.x.rank <= pickAt + 1 && g.x.rank >= pickAt - Math.max(4, Math.round(N / 3)) && M.avail[g.b] / S < 0.15 && !likely.some(o => o.b === g.b)).slice(0, 4);
+    const fill = board.reduce((a, x, b) => a + (x.filler ? M.take[b] : 0), 0) / S;
+    return Object.assign(M, {lo: r.lo + 1, hi: r.hi + 1, mode: r.mode + 1, at, likely, gone, fill});
+  }).sort((a, b) => a.at - b.at);
+  // Trade-up targets: top prospects your first pick usually misses, and the latest pick where he's there 8 times in 10.
+  const first = myList[0];
+  const up = first ? goes.filter(g => !g.x.filler && g.x.rank <= 12 && first.avail[g.b] / S < 0.6).slice(0, 3).map(g => {
+    let k = -1; for (let j = 0; j < total; j++) { if (g.there(j) >= 0.8) k = j; else break; }
+    return {g, k, here: first.avail[g.b] / S};
+  }).filter(u => u.k >= 0 && u.k < first.at) : [];
+  return {season, rounds, known, P, board, goes, myList, first, up, S, N, cls: P.class};
+}
+async function openRookieForecast(L){
+  const body = openSheetShell("Rookie draft forecast");
+  body.innerHTML = '<p class="spin">Playing out the rest of the season and next year’s rookie draft…</p>';
+  try {
+    const R = await rdfPlan(L);
+    if (R.none) { body.innerHTML = '<div class="card"><p style="margin:0">' + esc(R.none) + "</p></div>"; return; }
+    const pc = x => x >= 0.995 ? "100%" : x > 0 && x < 0.01 ? "<1%" : Math.round(x * 100) + "%", N = R.N;
+    const lab = k => rdfLab(Math.floor(k / N) + 1, k % N + 1);
+    const tag = (txt, t) => '<span class="chip' + (t ? " " + t : "") + '" style="padding:4px 8px">' + txt + "</span>";
+    const nfl = x => x.nfl != null ? "proj. NFL pick ~" + Math.max(1, Math.round(x.nfl)) : "";
+    const prow = (x, right, sub) => '<li><div class="prow"><span class="pos" data-pos="' + esc(x.pos) + '">' + esc(x.pos) + '</span><span class="pname"><b>' + esc(x.name) + '</b><small style="white-space:normal">' + sub + '</small></span><span class="stright">' + right + "</span></div></li>";
+    const nBoards = (R.P.analysts || []).length + (R.P.fantasy || []).length;
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Who’s likely to be there when you pick in the ' + R.season + " rookie draft. This plays out the rest of your season " + R.S.toLocaleString() + " times to set the draft order, then plays out the draft itself on the consensus rookie board: every other team takes the best player left, with some randomness and a nudge toward positions it’s thin at.</p>";
+    if (R.season !== R.cls) h += '<div class="card"><p class="small" style="margin:0">The rookie board covers the ' + R.cls + " class; your league’s next draft is " + R.season + ", so treat this as a rough guide.</p></div>";
+    h += '<div class="card heroCard">';
+    if (!R.first) h += '<p style="margin:0"><b>You don’t own a pick in the ' + R.season + " rookie draft.</b></p><p class=\"small\" style=\"margin:6px 0 0\">Below is where the top prospects are likely to go, so you know what a pick would cost you.</p>";
+    else {
+      const F = R.first, byTake = F.likely.slice().sort((a, b) => b.take - a.take).filter(o => o.take >= 0.01), top = byTake[0];
+      h += '<p style="margin:0"><b>' + (F.lo !== F.hi ? "Your first pick most likely lands at " + rdfLab(F.rd, F.mode) + "</b> (" + rdfLab(F.rd, F.lo) + " to " + rdfLab(F.rd, F.hi) + ", 8 times in 10)." : "Your first pick is " + rdfLab(F.rd, F.mode) + ".</b>") + "</p>";
+      if (top) h += '<p class="small" style="margin:6px 0 0">The player you end up with most often there: <b>' + esc(top.x.name) + "</b> (" + esc(top.x.pos) + ", " + esc(top.x.school) + "), in " + pc(top.take) + " of drafts. " + (byTake[1] ? "Next most likely: " + byTake.slice(1, 3).map(o => esc(o.x.name) + " (" + pc(o.take) + ")").join(" and ") + "." : "") + "</p>";
+      h += '<p class="small muted" style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)">Your ' + R.season + " picks: " + R.myList.map(M => ORD[M.rd] + (M.via ? " from " + esc(M.orig.name) : "")).join(", ") + (R.known ? "" : " (traded picks unknown, so every team is shown with its own)") + "</p>";
+    }
+    h += "</div>";
+    // Each of your picks.
+    R.myList.forEach(M => {
+      h += "<h3>" + ORD[M.rd] + " round · " + (M.via ? "from " + esc(M.orig.name) : "your own pick") + "</h3>";
+      h += '<div class="card mypicks"><div class="mprow" style="border-top:0;padding-top:0"><span class="dslot big">' + rdfLab(M.rd, M.mode) + '</span><span class="sn">' + (M.lo === M.hi ? "Your pick" : "Most likely spot") + "<small>" + (M.lo === M.hi ? "Locked in: no result left can move it" : "Lands " + rdfLab(M.rd, M.lo) + " to " + rdfLab(M.rd, M.hi) + " 8 times in 10") + "</small></span><span></span></div></div>";
+      if (M.likely.length) h += '<p class="small" style="margin:-2px 2px 8px">Chance each player is still on the board at this pick, and how often he’s the best one left for you.</p><ul class="plist">' + M.likely.map(o => prow(o.x, '<span class="avg"' + (o.avail >= 0.8 ? ' style="color:var(--ok)"' : "") + ">" + pc(o.avail) + "<small>still there</small></span>",
+        esc(o.x.school) + (nfl(o.x) ? " · " + nfl(o.x) : "") + " · board #" + o.x.rank + (o.take >= 0.01 ? '<span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">' + tag("Your pick in " + pc(o.take) + " of drafts", o.take >= 0.3 ? "ok" : "") + "</span>" : ""))).join("") + "</ul>";
+      else h += '<div class="card"><p class="small" style="margin:0">Deep in the draft: the named prospects on the board are usually gone by this pick, so it’s a late-round flier.</p></div>';
+      if (M.fill >= 0.3 && M.likely.length) h += '<p class="small muted" style="margin:6px 4px 0">' + pc(M.fill) + " of the time the named prospects are gone by this pick and it’s a late-round flier.</p>";
+      if (M.gone.length) h += '<p class="small" style="margin:6px 4px 0">Usually gone by then: ' + M.gone.map(g => esc(g.x.name) + " (" + esc(g.x.pos) + ", there " + pc(M.avail[g.b] / R.S) + ")").join(", ") + ".</p>";
+    });
+    if (R.up.length) {
+      h += "<h3>Worth trading up for</h3>" + '<p class="small" style="margin:-2px 2px 8px">Top prospects your first pick usually misses, and how early you’d need to pick to land him 8 times in 10.</p><ul class="plist">' +
+        R.up.map(u => prow(u.g.x, tag(u.k === 0 ? "Needs 1.01" : "By " + lab(u.k), "warn"), esc(u.g.x.school) + (nfl(u.g.x) ? " · " + nfl(u.g.x) : "") + " · there at your pick " + pc(u.here) + " of the time")).join("") + "</ul>" +
+        '<button type="button" class="btn ghost" data-rdfpb="1" style="width:100%;margin-top:10px"><i class=ic-list aria-hidden=true></i> Pick bank: who owns the picks ahead of you</button>';
+    }
+    // Where the top prospects go.
+    const F = R.first, list = R.goes.filter(g => !g.x.filler).slice(0, Math.min(30, Math.max(16, N + 4)));
+    h += "<h3>Where the top prospects go</h3>" + '<p class="small" style="margin:-2px 2px 8px">Average draft spot in your league and the range 8 times in 10' + (F ? ", and the chance he’s still there at your first pick" : "") + ".</p>";
+    h += '<div class="card rdftbl"><div class="rdfhead' + (F ? "" : " nof") + '"><span>Prospect</span><span>Goes</span><span>Range</span>' + (F ? "<span>At " + rdfLab(F.rd, F.mode) + "</span>" : "") + "</div>" +
+      list.map(g => '<div class="rdfrow' + (F ? "" : " nof") + '"><span class="sn"><em class="pt" data-pos="' + esc(g.x.pos) + '">' + esc(g.x.pos) + "</em> " + esc(g.x.name) + "<small>" + esc(g.x.school) + (nfl(g.x) ? " · " + nfl(g.x) : "") + "</small></span><span>" + (g.avg != null && g.drafted >= 0.5 ? lab(Math.round(g.avg)) : '<span class="muted">later</span>') + "</span><span class=\"small\">" + (g.lo != null && g.lo < R.rounds * N ? (g.hi >= R.rounds * N ? lab(g.lo) + "+" : g.lo === g.hi ? lab(g.lo) : lab(g.lo) + "–" + (Math.floor(g.lo / N) === Math.floor(g.hi / N) ? String(g.hi % N + 1).padStart(2, "0") : lab(g.hi))) : "–") + "</span>" +
+        (F ? "<span>" + (F.avail[g.b] / R.S >= 0.005 ? "<b" + (F.avail[g.b] / R.S >= 0.8 ? ' style="color:var(--ok)"' : "") + ">" + pc(F.avail[g.b] / R.S) + "</b>" : '<span class="muted">0%</span>') + "</span>" : "") + "</div>").join("") + "</div>";
+    h += '<button type="button" class="btn ghost" data-rdfmock="1" style="width:100%;margin-top:12px"><i class=ic-ball aria-hidden=true></i> Run it yourself in the rookie mock draft</button>';
+    h += '<p class="small muted" style="margin:10px 4px 0">Draft order follows regular-season record, worst first (ties by points for); if your league seeds the draft by playoff finish or uses a lottery, slots can shift. The board blends ' + nBoards + " NFL draft analyst and dynasty rookie boards (updated " + esc(R.P.updated || "") + "), weighted for " + (qbsOf(L.detail) === 2 ? "superflex" : "1-QB") + " leagues. Real drafts are less predictable: managers reach for favorites, and the board will move after the NFL draft in April.</p>";
+    body.innerHTML = h;
+    body.querySelectorAll("[data-rdfpb]").forEach(b => b.addEventListener("click", () => openPickBank(L)));
+    body.querySelectorAll("[data-rdfmock]").forEach(b => b.addEventListener("click", () => { const c = mockCfg(); c.dyn = true; c.kind = "rookie"; c.useLeague = true; c.qbs = qbsOf(L.detail); closeSheet(); calcMode = "mock"; setTab("calc"); }));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t forecast the rookie draft: ' + esc(e.message) + "</div>"; }
 }
 
 /* ===================== Pick bank: who owns every future pick ===================== */
@@ -11924,7 +12081,8 @@ async function edgeDynasty(L, el){
   const myPicks = (picks[me.id] || []).filter(p => p.round <= 2);
   h += "<h3>Rookie draft capital</h3>" + (myPicks.length ? '<ul class="plist">' + myPicks.map(p => { const orig = p.id.split(":")[3], sl = slotOf(orig), yr = p.id.split(":")[1];
       return '<li><div class="prow"><span class="pos" data-pos="PICK">' + yr.slice(2) + "</span><span class='pname'><b>" + esc(p.name) + "</b><small>" + (p.round === 1 && Number(yr) === Math.min(...myPicks.map(x => Number(x.id.split(":")[1]))) ? "Projects as pick " + p.round + "." + String(Math.round(sl)).padStart(2, "0") + (sim ? " (from simulated standings)" : " (from current standings)") : "Future pick") + '</small></span><span class="pts">' + fmtV(pickV(p)) + "</span></div></li>"; }).join("") + "</ul>" : '<div class="card"><p class="small" style="margin:0">You don’t own any 1st or 2nd round picks.</p></div>') +
-    '<p class="small muted" style="margin:8px 4px 0">Your pick capital ranks #' + rank("PK", me) + " of " + n + ". " + (sim ? "" : "Open the League tab first for draft slots based on simulated standings. ") + "Prospect rankings aren’t available from free sources yet, so use pick values to judge trade-ups and trade-downs.</p>";
+    '<p class="small muted" style="margin:8px 4px 0">Your pick capital ranks #' + rank("PK", me) + " of " + n + ". " + (sim ? "" : "Open the League tab first for draft slots based on simulated standings. ") + "Pick values help judge trade-ups and trade-downs; the forecast below shows which prospects are likely there at each of your picks.</p>" +
+    (["flea", "sleeper"].includes(L.meta.platform) ? '<button type="button" class="btn ghost" data-rdfopen="1" style="width:100%;margin-top:10px"><i class=ic-star aria-hidden=true></i> Rookie draft forecast: who you’ll likely get</button>' : "");
   el.innerHTML = h;
   wireRows(el);
   const dcb = el.querySelector("#dcBtn"); if (dcb) dcb.addEventListener("click", () => openDraftCenter(L));
@@ -11933,6 +12091,7 @@ async function edgeDynasty(L, el){
   el.querySelectorAll("[data-rwopen]").forEach(b => b.addEventListener("click", () => openRookieWatch(L)));
   el.querySelectorAll("[data-hbopen]").forEach(b => b.addEventListener("click", () => openHowBuilt(L)));
   el.querySelectorAll("[data-pbopen]").forEach(b => b.addEventListener("click", () => openPickBank(L)));
+  el.querySelectorAll("[data-rdfopen]").forEach(b => b.addEventListener("click", () => openRookieForecast(L)));
 }
 
 /* ---------- Edge: Keepers ---------- */
