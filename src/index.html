@@ -2427,6 +2427,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hncBtn"><i class=ic-flame aria-hidden=true></i>Hot and cold: who’s trending</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="gbgBtn"><i class=ic-calendar aria-hidden=true></i>Game by game: where it’s won</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="fcBtn"><i class=ic-target aria-hidden=true></i>Floor or ceiling: lineup that wins</button>');
+    if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="sxhBtn"><i class=ic-pulse aria-hidden=true></i>Stacks and hedges: who scores together</button>');
     if (d.teams.some(t => t.mine) && (kdHasDst(d) || kdHasK(d))) tiles.push('<button type="button" class="btn ghost" id="kdBtn"><i class=ic-target aria-hidden=true></i>Kickers and defenses</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="rcBtn"><i class=ic-scale aria-hidden=true></i>Your report card</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="ptsBtn"><i class=ic-bars aria-hidden=true></i>Points by position</button>');
@@ -2441,7 +2442,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2524,6 +2525,7 @@ function renderLeague(v, L){
   const ptb = v.querySelector("#ptsBtn"); if (ptb) ptb.addEventListener("click", () => openPosPoints(L));
   const plb = v.querySelector("#plsBtn"); if (plb) plb.addEventListener("click", () => openPerfect(L));
   const fcb = v.querySelector("#fcBtn"); if (fcb) fcb.addEventListener("click", () => openFloorCeiling(L));
+  const sxhb = v.querySelector("#sxhBtn"); if (sxhb) sxhb.addEventListener("click", () => openStacks(L));
   const gbb = v.querySelector("#gbgBtn"); if (gbb) gbb.addEventListener("click", () => openGameByGame(L));
   v.querySelectorAll("[data-gbgopen]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openGameByGame(L); }));
   v.querySelectorAll("[data-blkopen]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openBlock(L); }));
@@ -7042,6 +7044,7 @@ async function edgeWeek(L, el){
   // game environment for my starters
   if (!/data-luopen/.test(h)) h += '<button type="button" class="btn ghost" data-luopen="1" style="width:100%;margin-top:10px"><i class=ic-pencil aria-hidden=true></i> Set your lineup</button>';
   if (g) h += '<button type="button" class="btn ghost" data-fcopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Floor or ceiling: the lineup that wins most often</button>';
+  if (g) h += '<button type="button" class="btn ghost" data-sxhopen="1" style="width:100%;margin-top:10px"><i class=ic-pulse aria-hidden=true></i> Stacks and hedges: players who score together</button>';
   if (g) h += '<button type="button" class="btn ghost" data-gbgopen="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Game by game: which NFL games decide your matchup</button>';
   if (g) h += '<button type="button" class="btn ghost" data-blkopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Block your opponent: free agents they need</button>';
   h += '<button type="button" class="btn ghost" data-gtdopen="1" style="width:100%;margin-top:10px"><i class=ic-medic aria-hidden=true></i> Game-time decisions: questionable starters and backups</button>';
@@ -7052,6 +7055,7 @@ async function edgeWeek(L, el){
   el.querySelectorAll("[data-luopen]").forEach(b => b.addEventListener("click", () => openLineup(L)));
   el.querySelectorAll("[data-planopen]").forEach(b => b.addEventListener("click", openPlanner));
   el.querySelectorAll("[data-fcopen]").forEach(b => b.addEventListener("click", () => openFloorCeiling(L)));
+  el.querySelectorAll("[data-sxhopen]").forEach(b => b.addEventListener("click", () => openStacks(L)));
   el.querySelectorAll("[data-gbgopen]").forEach(b => b.addEventListener("click", () => openGameByGame(L)));
   el.querySelectorAll("[data-blkopen]").forEach(b => b.addEventListener("click", () => openBlock(L)));
   el.querySelectorAll("[data-gtdopen]").forEach(b => b.addEventListener("click", () => openGameTime(L)));
@@ -11011,7 +11015,7 @@ async function fcPlan(L){
   }
   const current = roster.filter(p => p.slot === "start");
   const fav = opp ? winOf(projSet) : null;
-  return {L, me, opp, g, current, projSet, best, lineup: assign(best) || best.map(p => ({slot: p.pos, p})), rangeOf, sum, O, oSet, winOf, fav, n: sids.length};
+  return {L, me, opp, g, current, projSet, best, lineup: assign(best) || best.map(p => ({slot: p.pos, p})), rangeOf, sum, O, oSet, winOf, fav, n: sids.length, assign, cands, locked, logs, col};
 }
 /* ===================== Game by game: which NFL games decide your matchup ===================== */
 const GBG_DEF = p => /^(DEF|DST|D\/ST)$/i.test(String(p.pos || ""));
@@ -11266,6 +11270,194 @@ async function openFloorCeiling(L){
     wireRows(body);
     body.querySelectorAll("[data-fclu]").forEach(b => b.addEventListener("click", () => openLineup(L)));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t build your floor and ceiling lineup: ' + esc(e.message) + "</div>"; }
+  const sxb = document.createElement("button"); sxb.type = "button"; sxb.className = "btn ghost"; sxb.style.cssText = "width:100%;margin-top:12px";
+  sxb.innerHTML = "<i class=ic-pulse aria-hidden=true></i> Stacks and hedges: players who score together"; sxb.addEventListener("click", () => openStacks(L));
+  if (body.isConnected && !body.querySelector(".err")) body.appendChild(sxb);
+}
+/* ===================== Stacks and hedges: which players score together ===================== */
+// Floor or ceiling treats every player as if his week had nothing to do with anyone else's. Real scores move
+// together: a QB and his receivers rise and fall as one, two backs on one team split the work, a defense has a
+// good day when the offense it faces doesn't. This counts that. Each pair on the same NFL team or in the same
+// game gets a typical correlation for its positions (from how fantasy scores have moved together over many
+// seasons); same-team pairs are blended with how the two actually scored together this season, weighted by
+// the games they shared. Your lineup's range and your chance to win are worked out with those ties: your own
+// stacks widen your range, players tied to your opponent's narrow the gap between you. A favorite wants the
+// narrow game, an underdog the wide one, so one-for-one changes are tried and kept when they win more often.
+const SXH_POS = ["QB", "RB", "WR", "TE", "K", "DEF"];
+const SXH_PRIOR = (() => {
+  const team = {"QB|WR": .40, "QB|TE": .30, "QB|RB": .10, "K|QB": .20, "DEF|QB": .05, "RB|WR": -.05, "RB|TE": -.05, "RB|RB": -.25, "K|RB": .15, "DEF|RB": .12,
+    "WR|WR": -.05, "TE|WR": -.05, "K|WR": .10, "DEF|WR": 0, "TE|TE": -.15, "K|TE": .10, "DEF|TE": 0, "QB|QB": -.40, "K|K": 0, "DEF|K": .10, "DEF|DEF": 0};
+  const game = {"QB|QB": .25, "QB|WR": .20, "QB|TE": .12, "QB|RB": .03, "K|QB": .05, "DEF|QB": -.45, "RB|RB": -.05, "RB|WR": .03, "RB|TE": .02, "K|RB": .02, "DEF|RB": -.25,
+    "WR|WR": .12, "TE|WR": .08, "K|WR": .05, "DEF|WR": -.30, "TE|TE": .05, "K|TE": .03, "DEF|TE": -.20, "K|K": .05, "DEF|K": -.20, "DEF|DEF": -.10};
+  return {team, game};
+})();
+function sxhPos(p){ if (GBG_DEF(p)) return "DEF"; const x = String(p.pos || "").toUpperCase(); return SXH_POS.includes(x) ? x : null; }
+async function sxhPlan(L){
+  const P = await fcPlan(L), R = P.rangeOf, col = P.col;
+  const memo = new Map();
+  const weeksOf = p => { const sid = sleeperKey(L, p), log = sid ? P.logs[sid] : null; const m = new Map(); if (log) log.weeks.forEach(x => { if (x.played && x.s) m.set(x.w, x.s[col] || 0); }); return m; };
+  // How two players' scores move together: null when they aren't on the same team or in the same game.
+  const tie = (a, b) => {
+    if (a === b) return null;
+    let ma = memo.get(a); if (!ma) memo.set(a, ma = new Map());
+    if (ma.has(b)) return ma.get(b);
+    let out = null;
+    const pa = sxhPos(a), pb = sxhPos(b), ta = tnorm(a.team), tb = tnorm(b.team);
+    if (pa && pb && ta && tb && ta !== "FA" && tb !== "FA") {
+      const rel = ta === tb ? "team" : oppOf(ta) === tb ? "game" : null;
+      if (rel) {
+        const k = [pa, pb].sort().join("|"), prior = SXH_PRIOR[rel][k] || 0;
+        let rho = prior, n = 0, r = null, both = 0;
+        if (rel === "team") {
+          // Their season together: weeks both played, and how often both beat their own average at once.
+          const wa = weeksOf(a), wb = weeksOf(b), xs = [], ys = [];
+          wa.forEach((v, w) => { if (wb.has(w)) { xs.push(v); ys.push(wb.get(w)); } });
+          n = xs.length;
+          if (n >= 3) {
+            const mx = xs.reduce((s, v) => s + v, 0) / n, my = ys.reduce((s, v) => s + v, 0) / n;
+            let sxy = 0, sxx = 0, syy = 0;
+            for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; if ((xs[i] - mx) * (ys[i] - my) > 0) both++; }
+            r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null;
+            if (r != null) rho = (n * r + 10 * prior) / (n + 10);
+          }
+        }
+        out = {rel, rho: clamp(rho, -0.5, 0.75), prior, r, n, both, team: ta, opp: rel === "game" ? tb : null};
+      }
+    }
+    ma.set(b, out); (memo.get(b) || memo.set(b, new Map()).get(b)).set(a, out);
+    return out;
+  };
+  const rhoOf = (a, b) => { const t = tie(a, b); return t ? t.rho : 0; };
+  const spread = set => {
+    let m = 0, v = 0, ind = 0;
+    set.forEach((p, i) => { const r = R(p); m += r.mean; v += r.sd * r.sd; ind += r.sd * r.sd; for (let j = i + 1; j < set.length; j++) v += 2 * rhoOf(p, set[j]) * r.sd * R(set[j]).sd; });
+    return {m, v: Math.max(0.3 * ind, v), ind};
+  };
+  const cross = (A, B) => A.reduce((s, a) => s + B.reduce((t, b) => t + rhoOf(a, b) * R(a).sd * R(b).sd, 0), 0);
+  const O = spread(P.oSet);
+  const winC = set => {
+    if (!P.opp) return null;
+    const s = spread(set), c = cross(set, P.oSet), v = Math.max(0.3 * (s.ind + O.ind), s.v + O.v - 2 * c);
+    return normCdf((s.m - O.m) / Math.max(1, Math.sqrt(v)));
+  };
+  // Start from the better of your lineup and Floor or ceiling's pick, then keep any one-for-one change that wins more often.
+  let best = P.best.slice(), bestS = winC(best);
+  if (P.opp && winC(P.current) > bestS && P.assign(P.current.filter(p => !R(p).out || R(p).live))) { best = P.current.slice(); bestS = winC(best); }
+  for (let it = 0; it < 6 && P.opp; it++) {
+    let move = null;
+    for (const x of best) {
+      if (P.locked.includes(x)) continue;
+      for (const c of P.cands) {
+        if (best.includes(c)) continue;
+        const t = best.filter(y => y !== x).concat([c]);
+        if (!P.assign(t)) continue;
+        const s = winC(t);
+        if (s > bestS + 0.002 && (!move || s > move.s)) move = {t, s, x, c};
+      }
+    }
+    if (!move) break;
+    best = move.t; bestS = move.s;
+  }
+  const pairs = (A, B) => {
+    const out = [];
+    A.forEach((a, i) => (B || A).forEach((b, j) => {
+      if (!B && j <= i) return;
+      const t = tie(a, b); if (!t || Math.abs(t.rho) < 0.1) return;
+      if (R(a).out && !R(a).live || R(b).out && !R(b).live) return;
+      out.push({a, b, t, live: R(a).sd > 0 || R(b).sd > 0});
+    }));
+    return out.sort((x, y) => Math.abs(y.t.rho) - Math.abs(x.t.rho));
+  };
+  const cur = P.current.filter(p => !R(p).out || R(p).live);
+  const over = P.current.concat(P.oSet).every(p => R(p).sd === 0) && P.current.some(p => R(p).live);
+  return {P, R, tie, rhoOf, spread, winC, O, best, bestS, cur, over,
+    mine: pairs(cur), vsOpp: P.opp ? pairs(cur, P.oSet) : [], theirs: pairs(P.oSet),
+    winInd: P.opp ? P.winOf(cur) : null, winCur: winC(cur)};
+}
+async function openStacks(L){
+  const body = openSheetShell("Stacks and hedges");
+  body.innerHTML = '<p class="spin">Checking which of your players score together…</p>';
+  try {
+    const S = await sxhPlan(L), P = S.P, R = S.R, pc = x => Math.round(x * 100) + "%";
+    const oN = P.opp ? esc(P.opp.name) : "", oNs = P.opp ? esc(P.opp.name) + (/s$/i.test(P.opp.name) ? "’" : "’s") : "";
+    const lab = rho => { const a = Math.abs(rho); return a >= 0.35 ? "strong" : a >= 0.2 ? "clear" : "slight"; };
+    const posT = p => '<em class="pt" data-pos="' + esc(sxhPos(p) || p.pos) + '">' + esc(sxhPos(p) || p.pos) + "</em>";
+    const where = t => t.rel === "team" ? "Same team · " + esc(t.team) : "Same game · " + esc(t.team) + " vs " + esc(t.opp);
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Some players score together: a quarterback and his receivers, two players in a shootout. Others pull against each other: two backs sharing carries, a defense and the offense it faces. Those ties change how wide your week can swing and how much your opponent’s players offset yours.</p>';
+    // Headline card
+    const sC = S.spread(S.cur), sI = {m: sC.m, v: sC.ind};
+    const lo = s => Math.max(0, Math.round(s.m - 0.84 * Math.sqrt(s.v))), hi = s => Math.round(s.m + 0.84 * Math.sqrt(s.v));
+    h += '<div class="card heroCard">';
+    if (S.over) h += '<p style="margin:0"><b>This week’s games are over.</b></p><p class="small" style="margin:6px 0 0">Below is how your lineup was tied together. Next week’s read shows up once the new matchups are set.</p>';
+    else if (!P.opp) h += '<p style="margin:0"><b>No opponent this week, so only your own range matters.</b></p>';
+    else {
+      const d = S.winCur - S.winInd, fav = S.winCur >= 0.6, dog = S.winCur <= 0.4;
+      const head = Math.abs(d) < 0.01 ? "Your stacks and hedges about cancel out this week (" + pc(S.winCur) + " to win)."
+        : d > 0 ? "How your players are tied together helps you: " + pc(S.winCur) + " to win, not " + pc(S.winInd) + "."
+        : "How your players are tied together costs you a little: " + pc(S.winCur) + " to win, not " + pc(S.winInd) + ".";
+      h += '<p style="margin:0"><b>' + esc(head) + "</b></p>";
+      h += '<p class="small" style="margin:6px 0 0">' + (fav ? "You’re the favorite, so you want a calm game: your players tied to " + oNs + " lineup cancel theirs out, and stacks of your own only add risk."
+        : dog ? "You’re the underdog, so you want a wild game: stacks of your own give you the big-week upside, and your players tied to " + oNs + " lineup just cancel out."
+        : "It’s close, so stacks and hedges matter less than who projects more.") + "</p>";
+      const ins = S.best.filter(p => !S.cur.includes(p)), outs = S.cur.filter(p => !S.best.includes(p));
+      const fine = ins.length && Math.round(S.winCur * 100) === Math.round(S.bestS * 100);
+      const f = v => fine ? (v * 100).toFixed(1) + "%" : pc(v);
+      const line = (t, v, on) => '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)"><span class="small">' + t + '</span><b style="' + (on ? "color:var(--ok)" : "") + '">' + f(v) + "</b></div>";
+      h += '<div style="margin-top:10px">' + line("Lineup as you set it", S.winCur, false) + line("If no one’s week depended on anyone else’s", S.winInd, false) + (ins.length ? line("Built to win, counting stacks", S.bestS, true) : "") + "</div>";
+      if (ins.length) {
+        h += '<div class="swaps"><div><small>Start</small>' + ins.map(p => "<b>" + esc(p.name) + " <span class='muted'>" + fmt(R(p).proj) + "</span></b>").join("") + "</div><div><small>Bench</small>" + outs.map(p => "<b>" + esc(p.name) + " <span class='muted'>" + fmt(R(p).proj) + "</span></b>").join("") + "</div></div>";
+        // Why: which ties each change makes or breaks.
+        const why = ins.map(c => {
+          const mk = S.best.filter(y => y !== c).map(y => ({y, t: S.tie(c, y)})).filter(x => x.t && Math.abs(x.t.rho) >= 0.1);
+          const vs = P.oSet.map(y => ({y, t: S.tie(c, y)})).filter(x => x.t && Math.abs(x.t.rho) >= 0.1);
+          const bits = [];
+          mk.forEach(x => bits.push((x.t.rho > 0 ? "stacks with your " : "pulls against your ") + esc(x.y.name)));
+          vs.forEach(x => bits.push((x.t.rho > 0 ? "rises with their " : "moves against their ") + esc(x.y.name)));
+          const gone = outs.map(o => ({o, ts: S.best.concat(P.oSet).map(y => ({y, t: S.tie(o, y)})).filter(x => x.t && Math.abs(x.t.rho) >= 0.1)})).filter(x => x.ts.length);
+          gone.forEach(x => x.ts.slice(0, 1).forEach(z => bits.push("benching " + esc(x.o.name) + " drops his tie to " + (P.oSet.includes(z.y) ? "their " : "your ") + esc(z.y.name))));
+          // Floor or ceiling would make this change too: say so, so the stacks aren't credited for a projection call.
+          const base = P.projSet.includes(c) ? "Projects more than who he replaces" : P.best.includes(c) ? "His range fits the game you need (Floor or ceiling picks him too)" : "";
+          const txt = [base].concat(bits.slice(0, 3)).filter(Boolean).join("; ");
+          return "<li><b>" + esc(c.name) + ".</b> " + (txt ? txt.charAt(0).toUpperCase() + txt.slice(1) : "Wins more often once stacks are counted") + ".</li>";
+        });
+        h += '<ul class="reasons">' + why.join("") + "</ul>";
+        h += '<div class="actions"><button type="button" class="btn" data-sxlu="1">Set your lineup</button>' + extBtn(lineupUrl(L, P.me), "Open " + siteName(L), true) + "</div>";
+      } else h += '<p class="small" style="margin:10px 0 0">No bench change wins more often once stacks are counted.</p>';
+    }
+    if (!S.over) h += '<p class="small" style="margin:10px 0 0">Most weeks your lineup scores <b>' + lo(sC) + "–" + hi(sC) + "</b>" + (Math.abs(Math.sqrt(sC.v) - Math.sqrt(sC.ind)) >= 0.5 ? " (" + lo(sI) + "–" + hi(sI) + " if no one’s week depended on anyone else’s)" : "") + (P.opp ? "; " + oN + " <b>" + lo(S.O) + "–" + hi(S.O) + "</b>" : "") + ".</p>";
+    h += "</div>";
+    // The pairs
+    const meter = rho => { const w = Math.min(100, Math.abs(rho) / 0.6 * 100); return '<span style="display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden"><span style="display:block;height:100%;width:' + w.toFixed(0) + "%;background:" + (rho > 0 ? "var(--accent)" : "var(--warn)") + '"></span></span>'; };
+    const seen = t => t.rel === "team" && t.n >= 3 ? " In " + t.n + " games together this season they were both above or both below their usual in " + t.both + "." : "";
+    const row = (x, text) => '<div class="scrow" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><span style="min-width:0;display:flex;flex-direction:column;gap:3px"><b>' + posT(x.a) + " " + esc(x.a.name) + "</b><b>" + posT(x.b) + " " + esc(x.b.name) + '</b></span><span class="small ' + (x.t.rho > 0 ? "okt" : "warnt") + '" style="flex:none;font-weight:700">' + (x.t.rho > 0 ? "Together" : "Against") + "</span></div>" +
+      '<small class="muted" style="display:block;margin-top:2px">' + where(x.t) + " · " + lab(x.t.rho) + (x.live ? "" : " · done") + "</small>" + meter(x.t.rho) + '<p class="small" style="margin:6px 0 0">' + text + seen(x.t) + "</p></div>";
+    const dog = P.opp && !S.over && S.winCur <= 0.4, fav = P.opp && !S.over && S.winCur >= 0.6;
+    h += "<h3>Your stacks</h3>";
+    if (S.mine.length) h += '<div class="card scen">' + S.mine.map(x => row(x, x.t.rho > 0
+      ? "When one has a big week, the other usually does too. " + (dog ? "Good for you as the underdog." : fav ? "As the favorite, that’s extra risk you don’t need." : S.over ? "" : "Makes your week swingier.")
+      : "They take from each other: when one booms, the other usually doesn’t. " + (dog ? "That caps your upside." : S.over ? "" : "That steadies your total."))).join("") + "</div>";
+    else h += '<p class="small muted" style="margin:0 2px">None of your starters are tied together this week' + (S.cur.some(p => sxhPos(p) === "QB") ? ". Pairing a receiver with your quarterback is the usual way to build a big week." : ".") + "</p>";
+    if (P.opp) {
+      h += "<h3>Tied to " + oN + "</h3>";
+      if (S.vsOpp.length) h += '<div class="card scen">' + S.vsOpp.map(x => row(x, x.t.rho > 0
+        ? "Your " + esc(x.a.name) + " and their " + esc(x.b.name) + " tend to score together, so they partly cancel out. " + (fav ? "Good for you as the favorite." : dog ? "As the underdog, you’d rather not." : "")
+        : "When their " + esc(x.b.name) + " has a good day, your " + esc(x.a.name) + " usually doesn’t. That swings the matchup both ways.")).join("") + "</div>";
+      else h += '<p class="small muted" style="margin:0 2px">None of your starters are in the same NFL games as theirs.</p>';
+      if (S.theirs.length) h += "<h3>" + oNs + " stacks</h3>" + '<div class="card scen">' + S.theirs.slice(0, 4).map(x => row(x, x.t.rho > 0 ? "If this one hits, they’re hard to catch." : "These two pull against each other, which steadies their total.")).join("") + "</div>";
+    }
+    // Bench players who would pair with a starter
+    const bench = P.me.roster.filter(p => p.slot !== "ir" && !S.cur.includes(p) && P.cands.includes(p));
+    const opts = [];
+    bench.forEach(b => S.cur.forEach(s => { const t = S.tie(b, s); if (t && t.rho >= 0.2 && !["K", "DEF"].includes(sxhPos(b)) && !["K", "DEF"].includes(sxhPos(s))) opts.push({b, s, t}); }));
+    if (opts.length) {
+      opts.sort((x, y) => y.t.rho - x.t.rho);
+      h += "<h3>Stack options on your bench</h3>" + '<ul class="plist">' + opts.slice(0, 4).map(o => miniRow(o.b, '<span class="avg">' + fmt(R(o.b).proj) + "<small>proj</small></span>", posTag(o.b) + "Pairs with " + esc(o.s.name) + " · " + lab(o.t.rho))).join("") + "</ul>";
+    }
+    h += '<p class="small muted" style="margin:10px 4px 0">Each pair on the same NFL team or in the same game starts from how those two positions’ fantasy scores have usually moved together; teammates are then blended with how the two actually scored together this season, counting more as they share more games. Ranges are the same as in Floor or ceiling (each player’s swings over his last 10 games, in your league’s scoring). Injured and bye-week players are left out.</p>';
+    body.innerHTML = h;
+    wireRows(body);
+    body.querySelectorAll("[data-sxlu]").forEach(b => b.addEventListener("click", () => openLineup(L)));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t check your stacks: ' + esc(e.message) + "</div>"; }
 }
 /* ===================== Playoff matchups: whose schedule wins your fantasy playoffs ===================== */
 // Every QB/RB/WR/TE's points per game in your league's scoring, nudged up or down each playoff week by what
