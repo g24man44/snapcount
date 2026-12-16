@@ -2432,6 +2432,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="rcBtn"><i class=ic-scale aria-hidden=true></i>Your report card</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="ptsBtn"><i class=ic-bars aria-hidden=true></i>Points by position</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="plsBtn"><i class=ic-scale aria-hidden=true></i>Perfect lineups: standings if no one blundered</button>');
+    if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="cgBtn"><i class=ic-scale aria-hidden=true></i>Close games: luck in the tight ones</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="warBtn"><i class=ic-trophy aria-hidden=true></i>Wins above replacement: who wins your games</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="trsBtn"><i class=ic-swap aria-hidden=true></i>Trade results: who’s winning in points</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="hbtBtn"><i class=ic-compass aria-hidden=true></i>How teams were built: draft, trades or waivers</button>');
@@ -2442,7 +2443,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2524,6 +2525,7 @@ function renderLeague(v, L){
   const rcb = v.querySelector("#rcBtn"); if (rcb) rcb.addEventListener("click", () => openReport(L));
   const ptb = v.querySelector("#ptsBtn"); if (ptb) ptb.addEventListener("click", () => openPosPoints(L));
   const plb = v.querySelector("#plsBtn"); if (plb) plb.addEventListener("click", () => openPerfect(L));
+  const cgb = v.querySelector("#cgBtn"); if (cgb) cgb.addEventListener("click", () => openCloseGames(L));
   const fcb = v.querySelector("#fcBtn"); if (fcb) fcb.addEventListener("click", () => openFloorCeiling(L));
   const sxhb = v.querySelector("#sxhBtn"); if (sxhb) sxhb.addEventListener("click", () => openStacks(L));
   const gbb = v.querySelector("#gbgBtn"); if (gbb) gbb.addEventListener("click", () => openGameByGame(L));
@@ -9088,10 +9090,106 @@ async function openPerfect(L){
     if (flips.length) h += "<h3>Games decided by the bench</h3>" + '<div class="card rcrows">' + flips.slice(0, 6).map(c => '<div class="mrow' + (c.R === me ? " me" : "") + '" style="grid-template-columns:44px minmax(0,1fr) auto"><span class="dslot">Wk ' + c.w + '</span><span class="sn">' + esc(c.R.t.name) + '<small style="white-space:normal">' + (c.tie ? "Tied " : "Lost to ") + esc(tn(c.op.tid)) + " " + f1(c.me.act) + "–" + f1(c.op.act) + ", with " + f1(c.me.opt) + ' on the table.</small></span><span class="chip bad">+' + f1(c.me.opt - c.me.act) + "</span></div>").join("") + "</div>" +
       '<p class="small muted" style="margin:6px 4px 0">' + flips.length + " game" + (flips.length === 1 ? "" : "s") + " this season " + (flips.length === 1 ? "was" : "were") + " lost by a team whose best lineup would have won; " + P.flipped.length + " of " + P.games.length + " games would have gone differently if either side had been perfect.</p>";
     h += '<div class="actions" style="margin-top:12px;display:grid;gap:8px"><button type="button" class="btn ghost" data-pfgo="rc" style="width:100%"><i class=ic-scale aria-hidden=true></i> Your report card: costliest start/sit calls</button>' +
-      '<button type="button" class="btn ghost" data-pfgo="gt" style="width:100%"><i class=ic-medic aria-hidden=true></i> This week: game-time decisions</button></div>';
+      '<button type="button" class="btn ghost" data-pfgo="gt" style="width:100%"><i class=ic-medic aria-hidden=true></i> This week: game-time decisions</button>' +
+      '<button type="button" class="btn ghost" data-pfgo="cg" style="width:100%"><i class=ic-scale aria-hidden=true></i> Close games: luck in the tight ones</button></div>';
     body.innerHTML = h;
-    body.querySelectorAll("[data-pfgo]").forEach(b => b.addEventListener("click", () => b.dataset.pfgo === "rc" ? openReport(L) : openGameTime(L)));
+    body.querySelectorAll("[data-pfgo]").forEach(b => b.addEventListener("click", () => b.dataset.pfgo === "rc" ? openReport(L) : b.dataset.pfgo === "cg" ? openCloseGames(L) : openGameTime(L)));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t replay the season: ' + esc(e.message) + "</div>"; }
+}
+/* ===================== Close games: who wins the tight ones ===================== */
+// Fleaflicker only. Every finished regular-season game from the weekly box scores. A game is "close" when it was
+// decided by less than about a tenth of an average team score (CG.thr, 5 to 15 points). Close games are close to coin
+// flips, so a team's close-game luck is its close wins (ties half) minus half its close games; "record without close
+// games" shows how it does when the result wasn't in doubt. Blowouts are games won by 30%+ of an average score.
+// For your close games: the bench swap that would have flipped a loss (smallest same-position swap that's enough),
+// or the opponent's bench player whose start would have beaten you in a win.
+function cgData(L, B, poStart){
+  const d = L.detail, T = {}, games = [], mine = [];
+  d.teams.forEach(t => { T[t.id] = {t, n: 0, w: 0, l: 0, ti: 0, cw: 0, cl: 0, cti: 0, bw: 0, bl: 0, mw: 0, ml: 0, nw: 0, nl: 0}; });
+  B.weeks.forEach(W => W.sides.forEach(s => {
+    if (!s.opp || s.tid > s.opp) return;
+    const o = W.sides.find(x => x.tid === s.opp && x.opp === s.tid); if (!o || !T[s.tid] || !T[o.tid]) return;
+    if (!(s.act || o.act)) return;
+    games.push({w: W.w, a: s, b: o, po: !!(poStart && W.w >= poStart)});
+  }));
+  const reg = games.filter(g => !g.po), all = reg.flatMap(g => [g.a.act, g.b.act]);
+  const avg = all.length ? all.reduce((x, y) => x + y, 0) / all.length : 100;
+  const thr = Math.max(5, Math.min(15, Math.round(avg * 0.1))), big = Math.round(avg * 0.3);
+  const swapFor = (s, need) => { let best = null; s.start.forEach(a => s.bench.forEach(b => { const g = b.pts - a.pts; if (b.pos === a.pos && g > need + 0.001 && (!best || g < best.d)) best = {start: a, bench: b, d: g}; })); return best; };
+  games.forEach(g => [[g.a, g.b], [g.b, g.a]].forEach(([me, op]) => {
+    const m = me.act - op.act, R = T[me.tid], close = Math.abs(m) < thr, win = m > 0.001, loss = m < -0.001;
+    if (!g.po) {
+      R.n++;
+      if (win) { R.w++; R.mw += m; } else if (loss) { R.l++; R.ml -= m; } else R.ti++;
+      if (close) { if (win) R.cw++; else if (loss) R.cl++; else R.cti++; }
+      else { if (win) R.nw++; else if (loss) R.nl++; }
+      if (m >= big) R.bw++; else if (-m >= big) R.bl++;
+    }
+    if (me.tid === (d.teams.find(t => t.mine) || {}).id && close) {
+      const top = me.start.slice().sort((x, y) => y.pts - x.pts)[0];
+      mine.push({w: g.w, po: g.po, me, op, m, win, loss, fix: loss || !win ? swapFor(me, -m) : null, threat: win ? swapFor(op, m) : null, top});
+    }
+  }));
+  Object.values(T).forEach(R => { R.cn = R.cw + R.cl + R.cti; R.luck = R.cw + R.cti / 2 - R.cn / 2; });
+  const rows = Object.values(T).filter(R => R.n).sort((a, b) => b.luck - a.luck || b.cw - a.cw); rows.forEach((R, i) => { R.rk = i + 1; });
+  const regM = reg.map(g => ({g, m: Math.abs(g.a.act - g.b.act)}));
+  return {T, rows, games: reg, thr, big, avg, mine: mine.sort((a, b) => a.w - b.w), closest: regM.slice().sort((a, b) => a.m - b.m).slice(0, 3), blowout: regM.slice().sort((a, b) => b.m - a.m)[0], closeN: regM.filter(x => x.m < thr).length};
+}
+async function openCloseGames(L){
+  const body = openSheetShell("Close games");
+  if (L.meta.platform !== "flea") { body.innerHTML = '<div class="card"><p style="margin:0">Close games needs week-by-week box scores, which are available for Fleaflicker leagues.</p></div>'; return; }
+  body.innerHTML = '<p class="spin">Finding every close game this season…</p>';
+  try {
+    const d = L.detail, meT = d.teams.find(t => t.mine);
+    const [B, po] = await Promise.all([seasonBoxes(L), (async () => { if (d.sched && d.sched.po && d.sched.po.start) return d.sched.po; try { return await api("/api/flea-playoffs?league_id=" + L.meta.id); } catch(e){ return {}; } })()]);
+    const poStart = (po && po.start) || d.playoffStart || null;
+    const C = cgData(L, B, poStart);
+    if (!C.games.length) { body.innerHTML = '<div class="card"><p style="margin:0">Check back after week 1: this looks at every game decided by a few points.</p></div>'; return; }
+    const N = C.rows.length, me = meT && C.T[meT.id], f1 = n => (Math.round(n * 10) / 10).toFixed(1);
+    const rec = (w, l, ti) => w + "-" + l + (ti ? "-" + ti : ""), tn = id => { const t = d.teams.find(x => x.id === id); return t ? t.name : "another team"; };
+    const half = n => { const a = Math.abs(Math.round(n * 2) / 2); return a === 0.5 ? "½" : String(a).replace(".5", "½"); }, lk = n => { const r = Math.round(n * 2) / 2; return (r > 0 ? "+" : r < 0 ? "−" : "") + half(r); };
+    const wins = n => (Math.abs(n) === 1 ? "1 win" : half(n) + " wins");
+    const weeks = [...new Set(C.games.map(g => g.w))].sort((a, b) => a - b), wkTxt = weeks.length > 1 ? "weeks " + weeks[0] + "–" + weeks[weeks.length - 1] : "week " + weeks[0];
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Every ' + esc(L.meta.name) + " regular-season game (" + wkTxt + ") decided by less than " + C.thr + " points, about a tenth of an average score. Games that close usually come down to luck: one catch, one kick, one stat correction.</p>";
+    if (me) {
+      const luck = me.luck, tone = luck >= 1 ? "warn" : luck <= -1 ? "bad" : "mid", lines = [];
+      lines.push({t: me.cn ? "You’re " + rec(me.cw, me.cl, me.cti) + " in close games. Coin flips would average " + half(me.cn / 2) + "-" + half(me.cn / 2) + "." : "You haven’t played a close game this season.", c: ""});
+      if (me.cn && Math.abs(luck) >= 0.5) lines.push({t: luck > 0 ? "That’s " + wins(luck) + " of luck in your record. Don’t count on it in the playoffs." : "That’s " + wins(-luck) + " the coin flips took from you. Your team is better than its record.", c: luck > 0 ? "warn" : "good"});
+      lines.push({t: "When the result wasn’t close you’re " + rec(me.nw, me.nl) + (me.nw + me.nl ? " (" + Math.round(100 * me.nw / Math.max(1, me.nw + me.nl)) + "% wins)" : "") + ".", c: me.nw > me.nl ? "good" : me.nl > me.nw ? "bad" : ""});
+      if (me.bw || me.bl) lines.push({t: "Blowouts (" + C.big + "+ points): won " + me.bw + ", lost " + me.bl + ".", c: ""});
+      if (me.w && me.l) lines.push({t: "You win by " + f1(me.mw / me.w) + " on average and lose by " + f1(me.ml / me.l) + ".", c: ""});
+      h += '<div class="card grade heroCard ' + tone + '"><div class="gtop"><div class="gnum"><b>' + me.rk + '</b><small>of ' + N + '</small></div><div><b class="glabel">Close games ' + rec(me.cw, me.cl, me.cti) + '</b><span class="muted small">Luck ' + lk(luck) + " win" + (Math.abs(luck) === 1 ? "" : "s") + ", " + ORDN(me.rk) + " luckiest · " + rec(me.w, me.l, me.ti) + " overall</span></div></div>" +
+        '<ul class="reasons">' + lines.map((r, i) => '<li class="' + r.c + '">' + (i ? esc(r.t) : "<b>" + esc(r.t) + "</b>") + "</li>").join("") + "</ul></div>";
+      // This week's game: is it a coin flip?
+      const g = d.games.find(x => x.a.id === meT.id || x.b.id === meT.id);
+      if (g && !g.final) {
+        const mine = g.a.id === meT.id ? g.a : g.b, opp = g.a.id === meT.id ? g.b : g.a, started = !!(mine.pts || opp.pts);
+        const mv = started ? (mine.pts || 0) - (opp.pts || 0) : (mine.proj != null && opp.proj != null ? mine.proj - opp.proj : null);
+        if (mv != null && Math.abs(mv) < C.thr * 1.5) h += '<div class="card" style="margin-top:10px"><p style="margin:0"><b>This week looks close.</b> ' + (started ? "You’re " + (mv >= 0 ? "up " : "down ") + f1(Math.abs(mv)) : "You’re projected " + (mv >= 0 ? "ahead by " : "behind by ") + f1(Math.abs(mv))) + " against " + esc(tn(opp.id)) + ". In a game this tight, " + (mv >= 0 ? "a steadier lineup protects the lead" : "a boom-or-bust lineup gives you more chances") + ".</p>" +
+          '<button type="button" class="btn ghost" data-cggo="fc" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Floor or ceiling: lineup that wins</button></div>';
+      }
+      if (C.mine.length) {
+        h += "<h3>Your close games</h3>" + '<div class="card rcrows">' + C.mine.map(c => {
+          let why;
+          if (c.win) why = c.threat ? "Close call: " + tn(c.op.tid) + " sat " + c.threat.bench.name + " (" + f1(c.threat.bench.pts) + ") for " + c.threat.start.name + " (" + f1(c.threat.start.pts) + "), which would have beaten you." : (c.top ? c.top.name + " led you with " + f1(c.top.pts) + "." : "");
+          else why = c.fix ? "Starting " + c.fix.bench.name + " (" + f1(c.fix.bench.pts) + ") over " + c.fix.start.name + " (" + f1(c.fix.start.pts) + ") would have " + (c.loss ? "won it" : "broken the tie") + "." : "No one-for-one bench swap would have " + (c.loss ? "saved it" : "won it") + ".";
+          return '<div class="mrow" style="grid-template-columns:44px minmax(0,1fr) auto"><span class="dslot">Wk ' + c.w + '</span><span class="sn">' + (c.win ? "Beat " : c.loss ? "Lost to " : "Tied ") + esc(tn(c.op.tid)) + (c.po ? " · playoffs" : "") + '<small style="white-space:normal">' + f1(c.me.act) + "–" + f1(c.op.act) + ". " + esc(why) + '</small></span><span class="chip ' + (c.win ? "ok" : c.loss ? "bad" : "warn") + '">' + (c.m > 0 ? "+" : c.m < 0 ? "−" : "") + f1(Math.abs(c.m)) + "</span></div>";
+        }).join("") + "</div>" + '<p class="small muted" style="margin:6px 4px 0">The chip is the final margin. Playoff games are listed but don’t count toward the records above.</p>';
+      }
+    }
+    // League table, luckiest first.
+    h += "<h3>Every team in close games</h3>" + '<div class="card" style="padding:6px 0;overflow-x:auto"><table class="otable lsheat"><thead><tr><th scope="col" style="text-align:left;padding-left:12px">Team</th><th scope="col" title="Record in games decided by under ' + C.thr + ' points">Close</th><th scope="col" title="Close wins above a coin flip">Luck</th><th scope="col" title="Record in every other game">Rest</th></tr></thead><tbody>' +
+      C.rows.map(R => '<tr class="' + (R === me ? "me" : "") + '"><th scope="row" style="text-align:left;padding-left:12px"><b>' + esc(R.t.name) + "</b><small>" + rec(R.w, R.l, R.ti) + " overall" + (R.bw || R.bl ? " · blowouts " + R.bw + "-" + R.bl : "") + "</small></th>" +
+        "<td><b>" + rec(R.cw, R.cl, R.cti) + '</b></td><td><span class="lsr ' + (R.luck >= 1 ? "bad" : R.luck <= -1 ? "ok" : "mid") + '">' + lk(R.luck) + "</span></td><td>" + rec(R.nw, R.nl) + "</td></tr>").join("") + "</tbody></table></div>" +
+      '<p class="small muted" style="margin:8px 4px 0">' + C.closeN + " of " + C.games.length + " games were decided by under " + C.thr + " points. Luck is close wins above a coin flip: red teams have won more close games than chance (their record flatters them), green teams have lost more (better than their record). “Rest” is the record in every other game.</p>";
+    if (C.closest.length) h += "<h3>Closest games this season</h3>" + '<div class="card rcrows">' + C.closest.map(x => { const W = x.g.a.act >= x.g.b.act ? x.g.a : x.g.b, Lo = W === x.g.a ? x.g.b : x.g.a;
+      return '<div class="mrow" style="grid-template-columns:44px minmax(0,1fr) auto"><span class="dslot">Wk ' + x.g.w + '</span><span class="sn">' + esc(tn(W.tid)) + (x.m < 0.001 ? " tied " : " beat ") + esc(tn(Lo.tid)) + "<small>" + f1(W.act) + "–" + f1(Lo.act) + '</small></span><span class="chip warn">' + f1(x.m) + "</span></div>"; }).join("") +
+      (C.blowout ? (() => { const x = C.blowout, W = x.g.a.act >= x.g.b.act ? x.g.a : x.g.b, Lo = W === x.g.a ? x.g.b : x.g.a; return '<div class="mrow" style="grid-template-columns:44px minmax(0,1fr) auto"><span class="dslot">Wk ' + x.g.w + '</span><span class="sn">Biggest blowout: ' + esc(tn(W.tid)) + " over " + esc(tn(Lo.tid)) + "<small>" + f1(W.act) + "–" + f1(Lo.act) + '</small></span><span class="chip bad">' + f1(x.m) + "</span></div>"; })() : "") + "</div>";
+    h += '<div class="actions" style="margin-top:12px;display:grid;gap:8px"><button type="button" class="btn ghost" data-cggo="pf" style="width:100%"><i class=ic-scale aria-hidden=true></i> Perfect lineups: games your bench cost you</button>' +
+      '<button type="button" class="btn ghost" data-cggo="pw" style="width:100%"><i class=ic-bars aria-hidden=true></i> Power rankings with schedule luck</button></div>';
+    body.innerHTML = h;
+    body.querySelectorAll("[data-cggo]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.cggo; if (k === "pf") openPerfect(L); else if (k === "pw") openPower(L); else openFloorCeiling(L); }));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t read the close games: ' + esc(e.message) + "</div>"; }
 }
 /* ===================== Wins above replacement: which players actually win games ===================== */
 // Fleaflicker only. Every finished regular-season week from the box scores. Replacement level at each position is
@@ -10597,6 +10695,7 @@ async function edgeLeague(L, el){
   if (["flea", "sleeper"].includes(L.meta.platform)) h += '<button type="button" class="btn ghost" id="edForm" style="width:100%;margin-top:8px"><i class=ic-bars aria-hidden=true></i> Form and consistency: who’s peaking</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edWar" style="width:100%;margin-top:8px"><i class=ic-trophy aria-hidden=true></i> Wins above replacement: who wins your games</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPerf" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Perfect lineups: games your bench cost you</button>';
+  if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edCg" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Close games: luck in the tight ones</button>';
   // intel
   el.innerHTML = h + '<p class="spin">Reading the league’s trade history…</p>';
   const qbs = qbsOf(d), ppr = ({ppr:"1", half:"0.5", std:"0"}[d.scoring] || "1");
@@ -10638,6 +10737,7 @@ async function edgeLeague(L, el){
   const eps = el.querySelector("#edPoSched"); if (eps) eps.addEventListener("click", () => openPoSched(L));
   const ept = el.querySelector("#edPts"); if (ept) ept.addEventListener("click", () => openPosPoints(L));
   const epf = el.querySelector("#edPerf"); if (epf) epf.addEventListener("click", () => openPerfect(L));
+  const ecg = el.querySelector("#edCg"); if (ecg) ecg.addEventListener("click", () => openCloseGames(L));
   const ewa = el.querySelector("#edWar"); if (ewa) ewa.addEventListener("click", () => openWar(L));
   const efm = el.querySelector("#edForm"); if (efm) efm.addEventListener("click", () => openForm(L));
   const etr = el.querySelector("#edTrs"); if (etr) etr.addEventListener("click", () => openTradeResults(L));
