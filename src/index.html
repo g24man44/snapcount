@@ -347,6 +347,15 @@ form.add{display:flex;flex-direction:column;gap:10px}
 .otable td small{color:var(--muted);font-size:12px}
 .otable tr+tr td{border-top:1px solid var(--line)}
 .otable tr.me td{background:var(--accent-soft)}
+.wfstrip{display:inline-flex;flex-wrap:wrap;gap:3px;vertical-align:middle}
+.wfstrip i,.wfkey i{display:inline-block;width:11px;height:11px;border-radius:3px}
+.wfkey{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted)}
+.wfkey span{display:inline-flex;align-items:center;gap:5px}
+.wftop{background:var(--ok)}
+.wfst{background:color-mix(in srgb,var(--ok) 45%,var(--surface))}
+.wfmid{background:color-mix(in srgb,var(--muted) 35%,var(--surface))}
+.wfdud{background:var(--bad)}
+.wfna{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .otable .obar{width:28%}
 .otable .obar span{display:block;height:7px;border-radius:999px;background:var(--accent);min-width:3px}
 .otable .onum{text-align:right;font-weight:800;white-space:nowrap;padding-right:14px}
@@ -2425,6 +2434,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="rwBtn2"><i class=ic-calendar aria-hidden=true></i>Rest watch: NFL teams that may sit starters</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="tdlBtn"><i class=ic-target aria-hidden=true></i>Touchdown luck: who’s due for more</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hncBtn"><i class=ic-flame aria-hidden=true></i>Hot and cold: who’s trending</button>');
+    if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="wfBtn"><i class=ic-bars aria-hidden=true></i>Weekly finishes: who you can count on</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="gbgBtn"><i class=ic-calendar aria-hidden=true></i>Game by game: where it’s won</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="fcBtn"><i class=ic-target aria-hidden=true></i>Floor or ceiling: lineup that wins</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="sxhBtn"><i class=ic-pulse aria-hidden=true></i>Stacks and hedges: who scores together</button>');
@@ -2443,7 +2453,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2518,6 +2528,7 @@ function renderLeague(v, L){
   const nmb = v.querySelector("#nmuBtn"); if (nmb) nmb.addEventListener("click", () => openNextManUp(L));
   const blb = v.querySelector("#blkBtn"); if (blb) blb.addEventListener("click", () => openBlock(L));
   const hnb = v.querySelector("#hncBtn"); if (hnb) hnb.addEventListener("click", () => openHotCold(L));
+  const wfb = v.querySelector("#wfBtn"); if (wfb) wfb.addEventListener("click", () => openWeeklyFinishes(L));
   const tdb = v.querySelector("#tdlBtn"); if (tdb) tdb.addEventListener("click", () => openTdLuck(L));
   const rwb2 = v.querySelector("#rwBtn2"); if (rwb2) rwb2.addEventListener("click", () => openRestWatch(L));
   const kdb = v.querySelector("#kdBtn"); if (kdb) kdb.addEventListener("click", () => openKD(L));
@@ -7047,6 +7058,7 @@ async function edgeWeek(L, el){
   if (!/data-luopen/.test(h)) h += '<button type="button" class="btn ghost" data-luopen="1" style="width:100%;margin-top:10px"><i class=ic-pencil aria-hidden=true></i> Set your lineup</button>';
   if (g) h += '<button type="button" class="btn ghost" data-fcopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Floor or ceiling: the lineup that wins most often</button>';
   if (g) h += '<button type="button" class="btn ghost" data-sxhopen="1" style="width:100%;margin-top:10px"><i class=ic-pulse aria-hidden=true></i> Stacks and hedges: players who score together</button>';
+  h += '<button type="button" class="btn ghost" data-wfopen="1" style="width:100%;margin-top:10px"><i class=ic-bars aria-hidden=true></i> Weekly finishes: which starters you can count on</button>';
   if (g) h += '<button type="button" class="btn ghost" data-gbgopen="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Game by game: which NFL games decide your matchup</button>';
   if (g) h += '<button type="button" class="btn ghost" data-blkopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Block your opponent: free agents they need</button>';
   h += '<button type="button" class="btn ghost" data-gtdopen="1" style="width:100%;margin-top:10px"><i class=ic-medic aria-hidden=true></i> Game-time decisions: questionable starters and backups</button>';
@@ -7059,6 +7071,7 @@ async function edgeWeek(L, el){
   el.querySelectorAll("[data-fcopen]").forEach(b => b.addEventListener("click", () => openFloorCeiling(L)));
   el.querySelectorAll("[data-sxhopen]").forEach(b => b.addEventListener("click", () => openStacks(L)));
   el.querySelectorAll("[data-gbgopen]").forEach(b => b.addEventListener("click", () => openGameByGame(L)));
+  el.querySelectorAll("[data-wfopen]").forEach(b => b.addEventListener("click", () => openWeeklyFinishes(L)));
   el.querySelectorAll("[data-blkopen]").forEach(b => b.addEventListener("click", () => openBlock(L)));
   el.querySelectorAll("[data-gtdopen]").forEach(b => b.addEventListener("click", () => openGameTime(L)));
   el.querySelectorAll("[data-wxopen]").forEach(b => b.addEventListener("click", openWeather));
@@ -10175,9 +10188,194 @@ async function openHotCold(L){
       P.buy.map(r => row(r.p, right(r.o), sub(r, '<span style="display:block;margin-top:4px">On ' + esc(r.t.name) + "</span>"))).join("") + "</ul>"
       : '<div class="card"><p class="small" style="margin:0">No clear buy-low targets on other teams this week.</p></div>');
     h += '<p class="small muted" style="margin:10px 4px 0">“Last 3” is a player’s last three games played; byes and missed games are skipped. Snaps are his share of his team’s offensive plays; touches are carries plus targets. Players need four games to be compared. Kickers and defenses are left out.</p>';
+    h += '<button type="button" class="btn ghost" data-hncwf="1" style="width:100%;margin-top:10px"><i class=ic-bars aria-hidden=true></i> Weekly finishes: who you can count on</button>';
     body.innerHTML = h;
     wireRows(body);
+    body.querySelectorAll("[data-hncwf]").forEach(b => b.addEventListener("click", () => openWeeklyFinishes(L)));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t read the game logs: ' + esc(e.message) + "</div>"; }
+}
+
+/* ===================== Weekly finishes: who you can count on ===================== */
+// Every week this season, every QB/RB/WR/TE is ranked at his position in your league's scoring. A "starter week" is a finish
+// inside the number of players at that position your league actually starts (all teams' lineups filled by season average,
+// flex spots included); a "top week" is the best ~40% of those; a "dud" is a finish below what a bench player usually scores
+// (outside 1.5x the starter count). How often a player lands in each is a better guide to trusting him than his average,
+// which one huge game can carry.
+function wfCuts(L, avgs){
+  const d = L.detail, n = Math.max(2, d.teams.length || 12), slots = leagueSlots(L), cnt = {QB: 0, RB: 0, WR: 0, TE: 0};
+  const pool = {}; ["QB", "RB", "WR", "TE"].forEach(p => { pool[p] = (avgs[p] || []).slice().sort((a, b) => b - a); });
+  const used = {QB: 0, RB: 0, WR: 0, TE: 0};
+  slots.filter(s => !FLEX[s]).forEach(s => { if (cnt[s] != null) { cnt[s] += n; used[s] += n; } });
+  // Flex spots, most restrictive first, go to the best players left at any position they take.
+  slots.filter(s => FLEX[s]).sort((a, b) => FLEX[a].length - FLEX[b].length).forEach(s => {
+    for (let i = 0; i < n; i++) {
+      let best = null, bv = -1;
+      FLEX[s].forEach(p => { const v = pool[p] && pool[p][used[p]]; if (v != null && v > bv) { bv = v; best = p; } });
+      if (!best) break;
+      cnt[best]++; used[best]++;
+    }
+  });
+  const out = {};
+  Object.keys(cnt).forEach(p => { const s = Math.max(cnt[p], p === "QB" || p === "TE" ? Math.min(n, 4) : n); out[p] = {start: s, top: Math.max(3, Math.round(s / 2.5)), dud: Math.round(s * 1.5)}; });
+  return out;
+}
+function wfVerdict(o){
+  if (o.g < 4) return ["Too few games to tell", "", 0];
+  if (o.sp >= 0.75 && o.dp <= 0.1 && o.g >= 5) return ["Locked in", "ok", 5];
+  if (o.tp >= 0.3 && o.dp >= 0.3) return ["Boom or bust", "warn", 3];
+  if (o.sp >= 0.6 && o.tp <= 0.1) return ["Safe floor, low ceiling", "", 3];
+  if (o.sp >= 0.55) return ["Weekly starter", "ok", 4];
+  if (o.sp >= 0.3) return ["Matchup play", "", 2];
+  return ["Bench depth", "", 1];
+}
+async function wfPlan(L){
+  const d = L.detail, me = d.teams.find(t => t.mine), st = await getState();
+  const season = L.meta.season || st.league_season || st.season;
+  const last = Math.min(18, (st.season_type === "post" ? 19 : st.week || 1) - 1);
+  if (st.season_type === "pre" || last < 3) return {last, few: true};
+  const ws = []; for (let w = 1; w <= last; w++) ws.push(w);
+  const [weeks] = await Promise.all([Promise.all(ws.map(w => weekStats(season, w, w >= last - 1))), getPlayers()]);
+  await Promise.all(d.teams.map(t => rosterFor(L, t).catch(() => null)));
+  ensureSidIndex();
+  const col = ({ppr: 0, half: 1, std: 2})[d.scoring] ?? scoringCol(L), tep = Number(d.tep) || 0, SKILL = ["QB", "RB", "WR", "TE"];
+  // Weekly finish at his position for everyone who played.
+  const rk = {}, pts = {}, sums = {};
+  const got = [];
+  weeks.forEach((wk, i) => {
+    if (!wk || !wk.players || !Object.keys(wk.players).length) return;
+    const w = ws[i], by = {QB: [], RB: [], WR: [], TE: []};
+    for (const id in wk.players) {
+      const r = wk.players[id], q = players && players[id]; if (!r || !r[3] || !q || !by[q[1]]) continue;
+      let v = r[col] || 0; if (q[1] === "TE" && tep) v += tep * (r[6] || 0);
+      by[q[1]].push([id, v]);
+      const s = sums[id] = sums[id] || [0, 0, q[1]]; s[0] += v; s[1]++;
+    }
+    Object.values(by).forEach(list => { list.sort((a, b) => b[1] - a[1]); list.forEach(([id, v], j) => { (rk[id] = rk[id] || {})[w] = j + 1; (pts[id] = pts[id] || {})[w] = v; }); });
+    got.push(w);
+  });
+  if (got.length < 3) return {last, few: true};
+  const avgs = {QB: [], RB: [], WR: [], TE: []};
+  for (const id in sums) { const s = sums[id]; if (s[1] >= 3 && avgs[s[2]]) avgs[s[2]].push(s[0] / s[1]); }
+  const C = wfCuts(L, avgs);
+  const read = (sid, pos) => {
+    const R = rk[sid]; if (!R || !C[pos]) return null;
+    const c = C[pos], gw = got.filter(w => R[w] != null);
+    if (!gw.length) return null;
+    const o = {g: gw.length, wk: got.map(w => R[w] != null ? {w, r: R[w], p: pts[sid][w]} : {w, r: null}), s: 0, t: 0, dd: 0, avg: 0};
+    gw.forEach(w => { const r = R[w]; if (r <= c.start) o.s++; if (r <= c.top) o.t++; if (r > c.dud) o.dd++; o.avg += pts[sid][w]; });
+    o.avg /= o.g; o.sp = o.s / o.g; o.tp = o.t / o.g; o.dp = o.dd / o.g;
+    const sorted = gw.map(w => R[w]).sort((a, b) => a - b); o.med = sorted[Math.floor((sorted.length - 1) / 2)];
+    const rec = gw.slice(-4); o.rg = rec.length; o.rs = rec.filter(w => R[w] <= c.start).length;
+    o.lastW = gw[gw.length - 1];
+    o.v = wfVerdict(o);
+    return o;
+  };
+  const out = p => /^(ir|injured reserve|pup|sus|suspended|out|o)$/i.test(String(p.inj || "")) || p.slot === "ir";
+  const rowOf = (p, t) => { if (!p.name || !SKILL.includes(p.pos)) return null; const sid = sleeperKey(L, p); if (!sid) return null; const o = read(sid, p.pos); return o ? {p, t, sid, o} : null; };
+  const hasSlots = d.teams.some(t => (t.roster || []).some(p => p.slot === "start"));
+  const teams = d.teams.map(t => {
+    const rows = (t.roster || []).map(p => rowOf(p, t)).filter(Boolean);
+    const st = hasSlots ? rows.filter(r => r.p.slot === "start") : rows.slice().sort((a, b) => b.o.sp - a.o.sp || b.o.avg - a.o.avg).slice(0, leagueSlots(L).length);
+    const sg = st.reduce((a, r) => a + r.o.g, 0), ss = st.reduce((a, r) => a + r.o.s, 0);
+    return {t, rows, st, rate: sg ? ss / sg : 0, locked: rows.filter(r => r.o.v[0] === "Locked in").length};
+  }).sort((a, b) => b.rate - a.rate);
+  teams.forEach((x, i) => { x.rk = i + 1; });
+  const mineT = teams.find(x => x.t === me);
+  const mine = mineT ? mineT.rows.slice().sort((a, b) => (hasSlots ? (b.p.slot === "start") - (a.p.slot === "start") : 0) || b.o.sp - a.o.sp || b.o.avg - a.o.avg) : [];
+  // Bench players whose track record beats a starter's at the same position.
+  const swaps = [];
+  if (mineT && hasSlots) {
+    const bench = mineT.rows.filter(r => r.p.slot !== "start" && !out(r.p) && r.o.g >= 4);
+    mineT.st.forEach(s => {
+      const b = bench.filter(r => r.p.pos === s.p.pos && r.o.sp >= s.o.sp + 0.2 && r.o.rs >= s.o.rs).sort((a, b2) => b2.o.sp - a.o.sp)[0];
+      if (b) swaps.push({s, b});
+    });
+  }
+  // Free agents who keep finishing as starters.
+  const taken = rosteredSet(L), fa = [];
+  for (const id in rk) {
+    const q = players && players[id]; if (!q || !SKILL.includes(q[1]) || !q[2]) continue;
+    if (L.meta.platform === "sleeper" ? taken.has("id:" + id) : taken.has(norm(q[0]) + "|" + q[1])) continue;
+    const o = read(id, q[1]); if (!o || o.g < 4 || o.sp < 0.4 || o.lastW < got[got.length - 1] - 1) continue;
+    fa.push({p: {id, name: q[0], pos: q[1], team: q[2], inj: q[3], injPart: q[4]}, sid: id, o});
+  }
+  fa.sort((a, b) => b.o.sp - a.o.sp || b.o.avg - a.o.avg);
+  // Around the league: the most reliable players and the wildest.
+  const all = []; teams.forEach(x => x.rows.forEach(r => all.push(r)));
+  const lead = {}; SKILL.forEach(pos => { lead[pos] = all.filter(r => r.p.pos === pos && r.o.g >= 6).sort((a, b) => b.o.sp - a.o.sp || a.o.dp - b.o.dp || b.o.avg - a.o.avg).slice(0, 5); });
+  const boom = all.filter(r => r.o.v[0] === "Boom or bust" && r.o.g >= 5).sort((a, b) => b.o.tp - a.o.tp || b.o.dp - a.o.dp).slice(0, 8);
+  return {last: got[got.length - 1], got, C, hasSlots, me, teams, mineT, mine, swaps, fa: fa.slice(0, 8), lead, boom};
+}
+function wfStrip(o, pos, C){
+  const c = C[pos];
+  return '<span class="wfstrip" aria-hidden="true">' + o.wk.map(x => {
+    const k = x.r == null ? "na" : x.r <= c.top ? "top" : x.r <= c.start ? "st" : x.r > c.dud ? "dud" : "mid";
+    return '<i class="wf' + k + '" title="' + (x.r == null ? "Week " + x.w + ": didn’t play" : "Week " + x.w + ": " + pos + x.r + ", " + x.p.toFixed(1) + " pts") + '"></i>';
+  }).join("") + "</span>";
+}
+async function openWeeklyFinishes(L){
+  const body = openSheetShell("Weekly finishes");
+  body.innerHTML = '<p class="spin">Ranking every player at his position, week by week…</p>';
+  try {
+    const P = await wfPlan(L);
+    if (P.few) { body.innerHTML = '<div class="card"><p style="margin:0">Weekly finishes needs at least three weeks of games. Check back after week 3.</p></div>'; return; }
+    const C = P.C, pc = x => Math.round(x * 100) + "%", d = L.detail;
+    const ordinal = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ({1: "st", 2: "nd", 3: "rd"})[n % 10] || "th");
+    const tag = (txt, t) => '<span class="chip' + (t ? " " + t : "") + '" style="padding:4px 8px;white-space:normal">' + txt + "</span>";
+    const row = (p, right, sub) => miniRow(p, right, sub).replace("<small>", '<small style="white-space:normal">');
+    const right = o => '<span class="avg">' + pc(o.sp) + "<small>starter</small></span>";
+    const line = (r, extra) => posTag(r.p) + r.o.s + " of " + r.o.g + " games as a starter · " + r.o.t + " top · " + r.o.dd + " dud" + (r.o.dd === 1 ? "" : "s") + " · usual finish " + esc(r.p.pos) + r.o.med +
+      '<span style="display:block;margin-top:6px">' + wfStrip(r.o, r.p.pos, C) + "</span>" + '<span style="display:block;margin-top:6px">' + tag(esc(r.o.v[0]), r.o.v[1]) + "</span>" + (extra || "");
+    const cutTxt = ["QB", "RB", "WR", "TE"].map(p => "<b>" + p + "</b> top " + C[p].start).join(", ");
+    let h = '<p class="muted" style="margin:-6px 2px 12px">How often each player has finished as a starter at his position this season, in your league’s scoring. One huge game can carry an average; this shows who shows up week after week.</p>';
+    const M = P.mineT;
+    h += '<div class="card heroCard">';
+    if (!M || !M.rows.length) h += '<p style="margin:0"><b>Your players don’t have enough games yet.</b></p>';
+    else {
+      const lk = M.rows.filter(r => r.o.v[0] === "Locked in"), risky = M.st.filter(r => r.o.g >= 3).sort((a, b) => a.o.sp - b.o.sp)[0];
+      h += '<p style="margin:0"><b>Your ' + (P.hasSlots ? "starters" : "top players") + " have had starter-level games " + pc(M.rate) + " of the time" + (P.teams.length > 1 ? ", " + ordinal(M.rk) + " of " + P.teams.length + " in your league" : "") + ".</b></p>";
+      const bits = [];
+      if (lk.length) bits.push(lk.length + " locked in: " + lk.slice(0, 3).map(r => esc(r.p.name)).join(", ") + (lk.length > 3 ? " and " + (lk.length - 3) + " more" : "") + ".");
+      if (risky && risky.o.sp < 0.5) bits.push("Least reliable starter: " + esc(risky.p.name) + ", a starter in " + risky.o.s + " of " + risky.o.g + " games" + (risky.o.rg >= 3 ? " (" + risky.o.rs + " of his last " + risky.o.rg + ")" : "") + ".");
+      if (P.swaps.length) bits.push(P.swaps.length + " bench player" + (P.swaps.length > 1 ? "s have" : " has") + " a better track record than a starter at his position.");
+      if (bits.length) h += '<p class="small" style="margin:6px 0 0">' + bits.join(" ") + "</p>";
+      h += '<p class="small muted" style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)">Through week ' + P.last + ". Starter level in your league: " + cutTxt + ".</p>";
+    }
+    h += "</div>";
+    h += '<p class="small wfkey" style="margin:10px 2px 0"><span><i class="wftop"></i>Top week</span><span><i class="wfst"></i>Starter</span><span><i class="wfmid"></i>Below</span><span><i class="wfdud"></i>Dud</span><span><i class="wfna"></i>Didn’t play</span></p>';
+    if (P.swaps.length) {
+      h += '<h3>Track record says swap</h3><p class="small" style="margin:-2px 2px 8px">Bench players who’ve finished as starters a lot more often than the starter at their position, including lately. This week’s matchups still matter, so check projections before you change anything.</p><ul class="plist">' +
+        P.swaps.map(x => row(x.b.p, right(x.b.o), posTag(x.b.p) + "Bench: " + x.b.o.s + " of " + x.b.o.g + " as a starter (" + x.b.o.rs + " of last " + x.b.o.rg + "). Over <b>" + esc(x.s.p.name) + "</b>: " + x.s.o.s + " of " + x.s.o.g + " (" + x.s.o.rs + " of last " + x.s.o.rg + ")." +
+          '<span style="display:block;margin-top:6px">' + wfStrip(x.b.o, x.b.p.pos, C) + "</span>")).join("") + "</ul>" +
+        '<button type="button" class="btn" data-wflu="1" style="width:100%;margin-top:10px"><i class=ic-pencil aria-hidden=true></i> Set your lineup</button>';
+    }
+    if (P.mine.length) {
+      const st = P.hasSlots ? P.mine.filter(r => r.p.slot === "start") : P.mine, bn = P.hasSlots ? P.mine.filter(r => r.p.slot !== "start") : [];
+      h += "<h3>" + (P.hasSlots ? "Your starters" : "Your team") + '</h3><ul class="plist">' + st.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>";
+      if (bn.length) h += '<details style="margin-top:8px"><summary class="small" style="cursor:pointer;padding:6px 2px">Show your bench (' + bn.length + ")</summary>" + '<ul class="plist">' + bn.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul></details>";
+    }
+    h += "<h3>Free agents who keep showing up</h3>" + (P.fa.length ? '<p class="small" style="margin:-2px 2px 8px">Still free in your league, and finished as starters in at least 4 of every 10 games.</p><ul class="plist">' +
+      P.fa.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>" + '<div class="actions" style="margin-top:8px">' + extBtn(waiverUrl(L), "Add players in " + siteName(L)) + "</div>"
+      : '<div class="card"><p class="small" style="margin:0">No free agent has been a regular starter-level scorer.</p></div>');
+    const lead = ["QB", "RB", "WR", "TE"].filter(p => P.lead[p].length);
+    if (lead.length) {
+      h += '<h3>Most reliable in your league</h3><p class="small" style="margin:-2px 2px 8px">Players on a roster with at least six games, by how often they finished as starters.</p>';
+      lead.forEach(pos => { h += '<p class="small" style="margin:10px 2px 4px"><b>' + pos + "</b></p>" + '<ul class="plist">' + P.lead[pos].map(r => row(r.p, right(r.o), line(r, '<span style="display:block;margin-top:4px">' + (r.t === P.me ? "<b>Yours</b>" : "On " + esc(r.t.name)) + "</span>"))).join("") + "</ul>"; });
+    }
+    if (P.boom.length) h += '<h3>Boom or bust</h3><p class="small" style="margin:-2px 2px 8px">Top weeks and duds in at least 3 of every 10 games each. Better when you’re the underdog and need a big week; riskier when you’re favored.</p><ul class="plist">' +
+      P.boom.map(r => row(r.p, right(r.o), line(r, '<span style="display:block;margin-top:4px">' + (r.t === P.me ? "<b>Yours</b>" : "On " + esc(r.t.name)) + "</span>"))).join("") + "</ul>";
+    if (P.teams.length > 1) {
+      h += '<h3>Every team’s lineup</h3><p class="small" style="margin:-2px 2px 8px">How often each team’s ' + (P.hasSlots ? "current starters" : "best players") + " have finished as starters this season, and how many of its players are locked in.</p>" +
+        '<div class="card" style="padding:4px 0;overflow-x:auto"><table class="otable"><tbody>' + P.teams.map(x => '<tr class="' + (x.t === P.me ? "me" : "") + '"><td><b>' + x.rk + "</b></td><td><b>" + esc(x.t.name) + "</b><small>" + x.locked + " locked in</small></td>" +
+          '<td class="obar"><span style="width:' + Math.round(x.rate * 100) + '%"></span></td><td class="onum">' + pc(x.rate) + "</td></tr>").join("") + "</tbody></table></div>";
+    }
+    h += '<p class="small muted" style="margin:10px 4px 0">Each week every QB, RB, WR and TE who played is ranked at his position in your league’s scoring' + (Number(d.tep) ? " (TE catch bonus included)" : "") + '. Starter = inside the number your league starts at that position (every team’s lineup filled by season average, flex spots included: ' + cutTxt + '). Top week = the best ' + ["QB", "RB", "WR", "TE"].map(p => C[p].top + " " + p).join(", ") + '. Dud = outside ' + ["QB", "RB", "WR", "TE"].map(p => C[p].dud + " " + p).join(", ") + ', about what a bench player scores. Games a player left early count; byes and missed games don’t. Kickers and defenses are left out.</p>';
+    h += '<button type="button" class="btn ghost" data-wfhnc="1" style="width:100%;margin-top:10px"><i class=ic-flame aria-hidden=true></i> Hot and cold: who’s trending and why</button>';
+    body.innerHTML = h;
+    wireRows(body);
+    body.querySelectorAll("[data-wflu]").forEach(b => b.addEventListener("click", () => openLineup(L)));
+    body.querySelectorAll("[data-wfhnc]").forEach(b => b.addEventListener("click", () => openHotCold(L)));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t rank the weekly finishes: ' + esc(e.message) + "</div>"; }
 }
 
 /* ===================== Touchdown luck: who's scored more (or fewer) touchdowns than his work usually brings ===================== */
