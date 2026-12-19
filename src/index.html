@@ -2443,6 +2443,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="ptsBtn"><i class=ic-bars aria-hidden=true></i>Points by position</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="plsBtn"><i class=ic-scale aria-hidden=true></i>Perfect lineups: standings if no one blundered</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="cgBtn"><i class=ic-scale aria-hidden=true></i>Close games: luck in the tight ones</button>');
+    if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="itlBtn"><i class=ic-medic aria-hidden=true></i>Injury toll: who injuries hurt most</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="warBtn"><i class=ic-trophy aria-hidden=true></i>Wins above replacement: who wins your games</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="trsBtn"><i class=ic-swap aria-hidden=true></i>Trade results: who’s winning in points</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="hbtBtn"><i class=ic-compass aria-hidden=true></i>How teams were built: draft, trades or waivers</button>');
@@ -2453,7 +2454,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2537,6 +2538,7 @@ function renderLeague(v, L){
   const ptb = v.querySelector("#ptsBtn"); if (ptb) ptb.addEventListener("click", () => openPosPoints(L));
   const plb = v.querySelector("#plsBtn"); if (plb) plb.addEventListener("click", () => openPerfect(L));
   const cgb = v.querySelector("#cgBtn"); if (cgb) cgb.addEventListener("click", () => openCloseGames(L));
+  const itb = v.querySelector("#itlBtn"); if (itb) itb.addEventListener("click", () => openInjuryToll(L));
   const fcb = v.querySelector("#fcBtn"); if (fcb) fcb.addEventListener("click", () => openFloorCeiling(L));
   const sxhb = v.querySelector("#sxhBtn"); if (sxhb) sxhb.addEventListener("click", () => openStacks(L));
   const gbb = v.querySelector("#gbgBtn"); if (gbb) gbb.addEventListener("click", () => openGameByGame(L));
@@ -8486,7 +8488,11 @@ async function seasonBoxes(L){
         try {
           const b = await api(fq("FetchLeagueBoxscore", {league_id: L.meta.id, fantasy_game_id: g.id, scoring_period: w}));
           const side = (k, tid, tot) => { const t = (tot || {}).total || {}; const start = [], bench = [];
-            (b.lineups || []).forEach(gr => (gr.slots || []).forEach(sl => { const x = sl[k]; if (!x || !x.proPlayer) return; const it = {id: String(x.proPlayer.id), name: x.proPlayer.nameFull, pos: x.proPlayer.position, team: x.proPlayer.proTeamAbbreviation, img: x.proPlayer.headshotUrl || "", pts: val(x.viewingActualPoints) || 0}; (gr.group === "START" ? start : bench).push(it); }));
+            (b.lineups || []).forEach(gr => (gr.slots || []).forEach(sl => { const x = sl[k]; if (!x || !x.proPlayer) return; const it = {id: String(x.proPlayer.id), name: x.proPlayer.nameFull, pos: x.proPlayer.position, team: x.proPlayer.proTeamAbbreviation, img: x.proPlayer.headshotUrl || "", pts: val(x.viewingActualPoints) || 0};
+              // st: "bye" (his NFL team didn't play), "out" (team played, he didn't: Fleaflicker shows "—"), else "play". ir: in an injured-reserve slot.
+              const rq = (x.requestedGames || [])[0] || {}, gs = (rq.game || {}).status, pa = rq.pointsActual || x.viewingActualPoints || {};
+              it.st = !gs ? "bye" : gs === "FINAL_SCORE" && pa.value == null && (pa.formatted == null || pa.formatted === "—") ? "out" : "play"; if (gr.group === "INJURED") it.ir = 1;
+              (gr.group === "START" ? start : bench).push(it); }));
             return {tid, act: val(t.value) || 0, opt: val(t.optimum) || val(t.value) || 0, start, bench}; };
           return [side("away", String((g.away || {}).id), b.pointsAway), side("home", String((g.home || {}).id), b.pointsHome)];
         } catch(e){ return []; }
@@ -9204,6 +9210,114 @@ async function openCloseGames(L){
     body.querySelectorAll("[data-cggo]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.cggo; if (k === "pf") openPerfect(L); else if (k === "pw") openPower(L); else openFloorCeiling(L); }));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t read the close games: ' + esc(e.message) + "</div>"; }
 }
+/* ===================== Injury toll: who lost the most to injuries ===================== */
+// Fleaflicker only. Every finished regular-season week from the box scores. A player "missed" a week when his NFL
+// team played but he didn't (Fleaflicker shows "—"; byes don't count). Only a team's regular starters count: players
+// it started in at least half the games he played for it, or, if he never played for it, whose points a game beat the
+// team's average start at his position. Each missed week is priced against the fill-in: a non-regular starter first, lowest-scoring at
+// his position that week (RB/WR/TE can be covered by any of the three), so the cost is his points a game minus what
+// the fill-in scored. Adding each side's cost back replays the game "at full strength".
+function itlData(L, B, poStart){
+  const d = L.detail, POS = {QB: 1, RB: 1, WR: 1, TE: 1}, FLX = {RB: 1, WR: 1, TE: 1}, T = {}, P = {}, TS = {}, AV = {}, seen = new Set();
+  d.teams.forEach(t => { T[t.id] = {t, n: 0, w: 0, l: 0, ti: 0, hw: 0, hl: 0, hti: 0, miss: 0, lost: 0, flips: [], gifts: [], pl: {}}; });
+  const weeks = B.weeks.filter(W => !poStart || W.w < poStart);
+  weeks.forEach(W => W.sides.forEach(s => {
+    s.start.concat(s.bench).forEach(p => {
+      if (!POS[p.pos] || p.st !== "play") return;
+      const k = W.w + ":" + p.id; if (!seen.has(k)) { seen.add(k); const r = P[p.id] = P[p.id] || {gp: 0, pts: 0}; r.gp++; r.pts += p.pts; }
+      const tk = s.tid + ":" + p.id, r = TS[tk] = TS[tk] || {gp: 0, st: 0}; r.gp++; if (s.start.includes(p)) r.st++;
+    });
+    s.start.forEach(p => { if (!POS[p.pos] || p.st !== "play") return; const a = (AV[s.tid] = AV[s.tid] || {})[p.pos] = (AV[s.tid] || {})[p.pos] || {n: 0, pts: 0}; a.n++; a.pts += p.pts; });
+  }));
+  const ppg = id => { const r = P[id]; return r && r.gp ? r.pts / r.gp : 0; };
+  const core = (tid, p) => { const r = TS[tid + ":" + p.id]; if (r && r.gp) return r.st / r.gp >= 0.5; const a = (AV[tid] || {})[p.pos]; return !!(P[p.id] && P[p.id].gp && a && a.n && ppg(p.id) >= a.pts / a.n); };
+  const games = [];
+  weeks.forEach(W => {
+    const cost = {};
+    W.sides.forEach(s => {
+      if (!T[s.tid]) return;
+      const out = s.start.concat(s.bench).filter(p => POS[p.pos] && p.st === "out" && core(s.tid, p)).sort((a, b) => ppg(b.id) - ppg(a.id));
+      // Fill-ins are starters who played; a missing player left in the lineup is his own (empty) fill-in.
+      // Players who aren't regulars themselves fill in first (a healthy regular would have started anyway), lowest score first.
+      const pool = s.start.filter(p => POS[p.pos] && p.st !== "out").map(p => ({p, k: core(s.tid, p) ? 1 : 0})).sort((a, b) => a.k - b.k || a.p.pts - b.p.pts).map(x => x.p), used = new Set(), hits = [];
+      out.filter(m => s.start.includes(m)).forEach(m => hits.push({p: m, fill: null, c: ppg(m.id)}));
+      // Three passes so a same-position fill-in is always matched first: same position, then RB/WR/TE for each
+      // other, then any starter for a QB (covered in a superflex spot).
+      let left = out.filter(m => !s.start.includes(m));
+      [(m, x) => x.pos === m.pos, (m, x) => FLX[m.pos] && FLX[x.pos], (m, x) => m.pos === "QB"].forEach(q => {
+        left = left.filter(m => {
+          const f = pool.find(x => !used.has(x) && q(m, x)); if (!f) return true;
+          used.add(f); hits.push({p: m, fill: f, c: Math.max(0, ppg(m.id) - f.pts)}); return false;
+        });
+      });
+      cost[s.tid] = hits;
+    });
+    W.sides.forEach(s => {
+      if (!s.opp || s.tid > s.opp) return;
+      const o = W.sides.find(x => x.tid === s.opp && x.opp === s.tid); if (!o || !T[s.tid] || !T[o.tid] || !(s.act || o.act)) return;
+      games.push({w: W.w, a: s, b: o, ca: cost[s.tid] || [], cb: cost[o.tid] || []});
+    });
+  });
+  const res = (x, y) => x > y + 0.001 ? 1 : y > x + 0.001 ? -1 : 0, sum = h => h.reduce((a, x) => a + x.c, 0);
+  games.forEach(g => [[g.a, g.b, g.ca, g.cb], [g.b, g.a, g.cb, g.ca]].forEach(([me, op, cm, co]) => {
+    const R = T[me.tid], c1 = sum(cm), c2 = sum(co), r = res(me.act, op.act), hr = res(me.act + c1, op.act + c2);
+    R.n++; R.lost += c1; R.miss += cm.length;
+    if (r > 0) R.w++; else if (r < 0) R.l++; else R.ti++;
+    if (hr > 0) R.hw++; else if (hr < 0) R.hl++; else R.hti++;
+    cm.forEach(x => { const q = R.pl[x.p.id] = R.pl[x.p.id] || {p: x.p, ppg: ppg(x.p.id), wks: [], lost: 0}; q.wks.push(g.w); q.lost += x.c; });
+    if (r <= 0 && c1 > 0 && me.act + c1 > op.act + 0.001) R.flips.push({w: g.w, me, op, hits: cm.filter(x => x.c > 0), c: c1, tie: r === 0});
+    if (r > 0 && c2 > 0 && op.act + c2 > me.act + 0.001) R.gifts.push({w: g.w, me, op, hits: co.filter(x => x.c > 0), c: c2});
+  }));
+  const rows = Object.values(T).filter(R => R.n).sort((a, b) => b.lost - a.lost || b.miss - a.miss); rows.forEach((R, i) => { R.rk = i + 1; });
+  const top = rows.flatMap(R => Object.values(R.pl).map(q => Object.assign({R}, q))).filter(q => q.lost > 0).sort((a, b) => b.lost - a.lost);
+  const wks = [...new Set(games.map(g => g.w))].sort((a, b) => a - b);
+  return {T, rows, games, top, weeks: wks};
+}
+async function openInjuryToll(L){
+  const body = openSheetShell("Injury toll");
+  if (L.meta.platform !== "flea") { body.innerHTML = '<div class="card"><p style="margin:0">Injury toll needs week-by-week box scores, which are available for Fleaflicker leagues.</p></div>'; return; }
+  body.innerHTML = '<p class="spin">Counting every game your starters missed…</p>';
+  try {
+    const d = L.detail, meT = d.teams.find(t => t.mine);
+    const [B, po] = await Promise.all([seasonBoxes(L), (async () => { if (d.sched && d.sched.po && d.sched.po.start) return d.sched.po; try { return await api("/api/flea-playoffs?league_id=" + L.meta.id); } catch(e){ return {}; } })()]);
+    const poStart = (po && po.start) || d.playoffStart || null;
+    const I = itlData(L, B, poStart);
+    if (!I.games.length) { body.innerHTML = '<div class="card"><p style="margin:0">Check back after week 1: this counts the games each team’s starters missed and what it cost.</p></div>'; return; }
+    const N = I.rows.length, me = meT && I.T[meT.id], f1 = n => (Math.round(n * 10) / 10).toFixed(1);
+    const rec = (w, l, ti) => w + "-" + l + (ti ? "-" + ti : ""), tn = id => { const t = d.teams.find(x => x.id === id); return t ? t.name : "another team"; };
+    const wins = R => (R.hw + R.hti / 2) - (R.w + R.ti / 2), half = n => { const a = Math.abs(Math.round(n * 2) / 2); return a === 0.5 ? "½" : String(a).replace(".5", "½"); };
+    const sg = n => { const r = Math.round(n * 2) / 2; return (r > 0 ? "+" : r < 0 ? "−" : "") + half(r); };
+    const wkList = a => (a.length > 1 ? "Wks " : "Wk ") + a.join(", ");
+    const hitTxt = h => h.slice().sort((a, b) => b.c - a.c).slice(0, 3).map(x => x.p.name + " (" + f1(x.c + (x.fill ? x.fill.pts : 0)) + " a game)" + (x.fill ? ", " + x.fill.name + " scored " + f1(x.fill.pts) + " instead" : ", left in the lineup")).join("; ");
+    const wkTxt = I.weeks.length > 1 ? "weeks " + I.weeks[0] + "–" + I.weeks[I.weeks.length - 1] : "week " + I.weeks[0];
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Every ' + esc(L.meta.name) + " regular-season game (" + wkTxt + "): which regular starters missed games their NFL team played, what the fill-in scored instead, and how the standings look at full strength.</p>";
+    if (me) {
+      const net = wins(me), tone = me.rk <= Math.ceil(N / 3) ? "bad" : me.rk > N - Math.ceil(N / 3) ? "good" : "mid", lines = [];
+      lines.push({t: me.miss ? "Your regular starters missed " + me.miss + " game" + (me.miss > 1 ? "s" : "") + ", costing about " + f1(me.lost) + " points, " + (me.rk === 1 ? "the most in the league." : me.rk === N ? "the fewest in the league." : ORDN(me.rk) + " most of " + N + ".") : "Your regular starters haven’t missed a game this season.", c: ""});
+      if (me.flips.length) lines.push({t: "Injuries cost you " + me.flips.length + " game" + (me.flips.length > 1 ? "s" : "") + ": with your missing starters at their usual scoring you’d have " + (me.flips.length > 1 ? "won them" : "won it") + ".", c: "bad"});
+      else if (me.miss) lines.push({t: "No loss came down to a missing starter.", c: "good"});
+      lines.push({t: "With every team at full strength you’d be " + rec(me.hw, me.hl, me.hti) + " (you’re " + rec(me.w, me.l, me.ti) + ").", c: net >= 1 ? "bad" : net <= -1 ? "warn" : ""});
+      if (me.gifts.length) lines.push({t: me.gifts.length + " of your wins came against an opponent missing starters who would have beaten you.", c: "warn"});
+      h += '<div class="card grade heroCard ' + tone + '"><div class="gtop"><div class="gnum"><b>' + me.rk + '</b><small>of ' + N + '</small></div><div><b class="glabel">' + f1(me.lost) + ' points lost to injuries</b><span class="muted small">' + me.miss + " starter game" + (me.miss === 1 ? "" : "s") + " missed · full strength " + rec(me.hw, me.hl, me.hti) + (Math.abs(net) >= 0.5 ? " (" + sg(net) + ")" : "") + "</span></div></div>" +
+        '<ul class="reasons">' + lines.map((r, i) => '<li class="' + r.c + '">' + (i ? esc(r.t) : "<b>" + esc(r.t) + "</b>") + "</li>").join("") + "</ul></div>";
+      const mine = Object.values(me.pl).sort((a, b) => b.lost - a.lost || b.wks.length - a.wks.length);
+      if (mine.length) h += "<h3>Your missing starters</h3>" + '<div class="card rcrows">' + mine.slice(0, 8).map(q => '<div class="mrow" style="grid-template-columns:minmax(0,1fr) auto"><span class="sn">' + esc(q.p.name) + " · " + esc(q.p.pos) + '<small style="white-space:normal">Missed ' + q.wks.length + " (" + wkList(q.wks) + "), " + f1(q.ppg) + ' a game when he plays</small></span><span class="chip ' + (q.lost >= 10 ? "bad" : "warn") + '">−' + f1(q.lost) + "</span></div>").join("") + "</div>" +
+        '<p class="small muted" style="margin:6px 4px 0">The chip is the points you lost: his points a game minus what his fill-in scored, added up over the games he missed.</p>';
+      if (me.flips.length) h += "<h3>Games injuries cost you</h3>" + '<div class="card rcrows">' + me.flips.map(c => '<div class="mrow" style="grid-template-columns:44px minmax(0,1fr) auto"><span class="dslot">Wk ' + c.w + '</span><span class="sn">' + (c.tie ? "Tied " : "Lost to ") + esc(tn(c.op.tid)) + '<small style="white-space:normal">' + f1(c.me.act) + "–" + f1(c.op.act) + ". Missing: " + esc(hitTxt(c.hits)) + '.</small></span><span class="chip bad">+' + f1(c.c) + "</span></div>").join("") + "</div>";
+      if (me.gifts.length) h += "<h3>Wins against short-handed teams</h3>" + '<div class="card rcrows">' + me.gifts.map(c => '<div class="mrow" style="grid-template-columns:44px minmax(0,1fr) auto"><span class="dslot">Wk ' + c.w + '</span><span class="sn">Beat ' + esc(tn(c.op.tid)) + '<small style="white-space:normal">' + f1(c.me.act) + "–" + f1(c.op.act) + ". They were missing " + esc(c.hits.slice(0, 3).map(x => x.p.name).join(", ")) + '.</small></span><span class="chip warn">Lucky</span></div>').join("") + "</div>";
+    }
+    h += "<h3>Every team’s injury toll</h3>" + '<div class="card" style="padding:6px 0;overflow-x:auto"><table class="otable lsheat"><thead><tr><th scope="col">#</th><th scope="col" style="text-align:left">Team</th><th scope="col" title="Games regular starters missed">Missed</th><th scope="col" title="Points lost to missing starters">Lost</th><th scope="col" title="Record with every team at full strength">Healthy</th></tr></thead><tbody>' +
+      I.rows.map(R => { const n = wins(R); return '<tr class="' + (R === me ? "me" : "") + '"><td><b>' + R.rk + '</b></td><th scope="row" style="text-align:left"><b>' + esc(R.t.name) + "</b><small>" + rec(R.w, R.l, R.ti) + " as played" + (Math.abs(n) >= 0.5 ? " · " + sg(n) + " healthy" : "") + "</small></th><td>" + R.miss + '</td><td><span class="lsr ' + (R.rk <= Math.ceil(N / 3) ? "bad" : R.rk > N - Math.ceil(N / 3) ? "ok" : "mid") + '">' + f1(R.lost) + "</span></td><td><b>" + rec(R.hw, R.hl, R.hti) + "</b></td></tr>"; }).join("") + "</tbody></table></div>" +
+      '<p class="small muted" style="margin:8px 4px 0">Most points lost first. Healthy is each team’s record if every team’s missing starters had scored their usual points (so a win can turn into a loss when the other side gets its players back). Red teams were hit hardest, green teams stayed healthiest.</p>';
+    if (I.top.length) h += "<h3>Costliest absences in the league</h3>" + '<div class="card rcrows">' + I.top.slice(0, 8).map(q => '<div class="mrow' + (q.R === me ? " me" : "") + '" style="grid-template-columns:minmax(0,1fr) auto"><span class="sn">' + esc(q.p.name) + " · " + esc(q.p.pos) + '<small style="white-space:normal">' + esc(q.R.t.name) + ": missed " + q.wks.length + " (" + wkList(q.wks) + "), " + f1(q.ppg) + ' a game</small></span><span class="chip bad">−' + f1(q.lost) + "</span></div>").join("") + "</div>";
+    h += '<p class="small muted" style="margin:10px 4px 0">A missed game is one his NFL team played without him (injury, illness, suspension or a healthy scratch); bye weeks don’t count. Regular starters are players a team started in at least half the games he played for it. Each missed game costs his points a game minus what his fill-in scored: the starter who took his spot that week: a player who isn’t a regular himself, the lowest-scoring one at his position first (any RB, WR or TE can fill for each other, and a QB can be covered in a superflex spot). Kickers and defenses are left out, and playoff weeks aren’t counted.</p>';
+    h += '<div class="actions" style="margin-top:12px;display:grid;gap:8px"><button type="button" class="btn ghost" data-itlgo="nm" style="width:100%"><i class=ic-medic aria-hidden=true></i> Next man up: who covers the next injury</button>' +
+      '<button type="button" class="btn ghost" data-itlgo="ic" style="width:100%"><i class=ic-medic aria-hidden=true></i> Injury center: return dates and advice</button>' +
+      '<button type="button" class="btn ghost" data-itlgo="cg" style="width:100%"><i class=ic-scale aria-hidden=true></i> Close games: luck in the tight ones</button></div>';
+    body.innerHTML = h;
+    body.querySelectorAll("[data-itlgo]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.itlgo; if (k === "nm") openNextManUp(L); else if (k === "ic") openInjuryCenter(); else openCloseGames(L); }));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t count the injuries: ' + esc(e.message) + "</div>"; }
+}
 /* ===================== Wins above replacement: which players actually win games ===================== */
 // Fleaflicker only. Every finished regular-season week from the box scores. Replacement level at each position is
 // the season average of the players ranked just past the starters (S = starts a week at that real position across
@@ -9745,8 +9859,10 @@ async function openNextManUp(L){
         '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;' + (i ? "border-top:1px solid var(--line)" : "") + '"><span class="small">' + (i + 1) + ". " + (x.t === P.me ? "<b>" + esc(x.t.name) + " (you)</b>" : esc(x.t.name)) + '</span><span class="small">−' + r1(x.avg) + "</span></div>").join("") + "</div>";
     }
     h += '<p class="small muted" style="margin:10px 4px 0">Points a game are this season’s averages in your league’s scoring, pulled toward a typical backup for players with only a few games. Players on injured reserve or ruled out don’t count as fill-ins. Kickers and defenses are left out. One player’s bad week isn’t an injury: use this to decide who deserves a bench spot.</p>';
+    if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" data-nmuitl="1" style="width:100%;margin-top:10px"><i class=ic-medic aria-hidden=true></i> Injury toll: what injuries cost every team this season</button>';
     body.innerHTML = h;
     wireRows(body);
+    body.querySelectorAll("[data-nmuitl]").forEach(b => b.addEventListener("click", () => openInjuryToll(L)));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t test your depth: ' + esc(e.message) + "</div>"; }
 }
 
@@ -10894,6 +11010,7 @@ async function edgeLeague(L, el){
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edWar" style="width:100%;margin-top:8px"><i class=ic-trophy aria-hidden=true></i> Wins above replacement: who wins your games</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edPerf" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Perfect lineups: games your bench cost you</button>';
   if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edCg" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Close games: luck in the tight ones</button>';
+  if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" id="edItl" style="width:100%;margin-top:8px"><i class=ic-medic aria-hidden=true></i> Injury toll: who injuries hurt most</button>';
   // intel
   el.innerHTML = h + '<p class="spin">Reading the league’s trade history…</p>';
   const qbs = qbsOf(d), ppr = ({ppr:"1", half:"0.5", std:"0"}[d.scoring] || "1");
@@ -10936,6 +11053,7 @@ async function edgeLeague(L, el){
   const ept = el.querySelector("#edPts"); if (ept) ept.addEventListener("click", () => openPosPoints(L));
   const epf = el.querySelector("#edPerf"); if (epf) epf.addEventListener("click", () => openPerfect(L));
   const ecg = el.querySelector("#edCg"); if (ecg) ecg.addEventListener("click", () => openCloseGames(L));
+  const eit = el.querySelector("#edItl"); if (eit) eit.addEventListener("click", () => openInjuryToll(L));
   const ewa = el.querySelector("#edWar"); if (ewa) ewa.addEventListener("click", () => openWar(L));
   const efm = el.querySelector("#edForm"); if (efm) efm.addEventListener("click", () => openForm(L));
   const etr = el.querySelector("#edTrs"); if (etr) etr.addEventListener("click", () => openTradeResults(L));
