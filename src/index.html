@@ -2451,10 +2451,11 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="pkBtn"><i class=ic-flame aria-hidden=true></i>Pick’em and roast</button>'); tiles.push('<button type="button" class="btn ghost" id="showBtn"><i class=ic-speaker aria-hidden=true></i>The league show</button>'); if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="commBtn"><i class=ic-trophy aria-hidden=true></i>Dues, rules and awards</button>');
     if (["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="pbBtn"><i class=ic-list aria-hidden=true></i>Pick bank: who owns every pick</button>');
     if (d.teams.some(t => t.mine) && ["flea", "sleeper"].includes(m.platform) && (d.maxKeepers || /dynasty|keeper/i.test(m.name))) tiles.push('<button type="button" class="btn ghost" id="rdfBtn"><i class=ic-star aria-hidden=true></i>Rookie draft forecast: who you’ll get</button>');
+    if (m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="phrBtn"><i class=ic-bars aria-hidden=true></i>Pick hit rates: what picks turn into</button>');
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2539,6 +2540,7 @@ function renderLeague(v, L){
   const plb = v.querySelector("#plsBtn"); if (plb) plb.addEventListener("click", () => openPerfect(L));
   const cgb = v.querySelector("#cgBtn"); if (cgb) cgb.addEventListener("click", () => openCloseGames(L));
   const itb = v.querySelector("#itlBtn"); if (itb) itb.addEventListener("click", () => openInjuryToll(L));
+  const phb = v.querySelector("#phrBtn"); if (phb) phb.addEventListener("click", () => openPickHits(L));
   const fcb = v.querySelector("#fcBtn"); if (fcb) fcb.addEventListener("click", () => openFloorCeiling(L));
   const sxhb = v.querySelector("#sxhBtn"); if (sxhb) sxhb.addEventListener("click", () => openStacks(L));
   const gbb = v.querySelector("#gbgBtn"); if (gbb) gbb.addEventListener("click", () => openGameByGame(L));
@@ -5226,23 +5228,28 @@ async function draftBoard(L, season){
     player: pp ? {id: String(pp.id), name: pp.nameFull, pos: pp.position, team: pp.proTeamAbbreviation, img: pp.headshotUrl || "", rookie: !!pp.isRookie} : null, traded: !!c.fromOtherTeam}; }).sort((a, b2) => a.overall - b2.overall);
 }
 const dc = {};
+// Every past draft board in the league, newest first, shared by the Draft center and Pick hit rates (S = dc[league id]).
+function dcLoadYears(L, S, onMsg){
+  if (S.years) return Promise.resolve(S);
+  if (!S.yp) S.yp = (async () => {
+    const now = new Date(), cur = now.getMonth() < 2 ? now.getFullYear() - 1 : now.getFullYear(), years = [];
+    for (let y = cur; y > cur - 16; y -= 4) {
+      const got = await Promise.all([0, 1, 2, 3].map(i => draftBoard(L, y - i).then(b => [y - i, b]).catch(() => [y - i, []])));
+      got.forEach(([yy, b]) => { if (b.some(x => x.player)) { S.boards[yy] = b; years.push(yy); } });
+      if (onMsg) onMsg(years.length);
+      if (!got.some(([, b]) => b.some(x => x.player))) break;
+    }
+    S.years = years; S.yp = null; return S;
+  })().catch(e => { S.yp = null; throw e; });
+  return S.yp;
+}
 async function openDraftCenter(L){
   const sh = $("#sheet"), p = $("#sheetPanel"), d = L.detail, me = d.teams.find(t => t.mine);
   p.innerHTML = '<button class="back" id="closeSheet">Close</button><h2>Draft center</h2><p class="spin" id="dcMsg">Reading your league’s drafts…</p>';
   sh.hidden = false; p.querySelector("#closeSheet").addEventListener("click", closeSheet);
   const k = L.meta.id, S = dc[k] = dc[k] || {boards: {}, year: null};
   const now = new Date(), cur = now.getMonth() < 2 ? now.getFullYear() - 1 : now.getFullYear();
-  if (!S.years) {
-    S.years = [];
-    for (let y = cur; y > cur - 16; y -= 4) {
-      const got = await Promise.all([0, 1, 2, 3].map(i => draftBoard(L, y - i).then(b => [y - i, b]).catch(() => [y - i, []])));
-      let stop = false;
-      got.forEach(([yy, b]) => { if (b.some(x => x.player)) { S.boards[yy] = b; S.years.push(yy); } });
-      if (!got.some(([, b]) => b.some(x => x.player))) stop = true;
-      const m = $("#dcMsg"); if (m) m.textContent = "Read " + S.years.length + " drafts…";
-      if (stop) break;
-    }
-  }
+  await dcLoadYears(L, S, n => { const m = $("#dcMsg"); if (m) m.textContent = "Read " + n + " drafts…"; });
   if (sh.hidden) return;
   // A draft that's scheduled or under way: this season's board with empty slots.
   try { const live = S.boards[cur] || await draftBoard(L, cur); S.live = live.length && live.some(x => !x.player) ? live : null; if (S.live && S.year == null) S.year = "live"; } catch(e){ S.live = null; }
@@ -5296,8 +5303,10 @@ async function openDraftCenter(L){
     if (busts.length) h += '<h3>Busts</h3><ul class="plist">' + busts.map(x => prow(x, '<span class="avg" style="color:var(--bad)">#' + x.hr + "<small>value rank</small></span>")).join("") + "</ul>";
     h += '<h3>Hindsight re-draft · top 12</h3><ul class="plist">' + byV.slice(0, 12).map((x, i) => prow(x, '<span class="avg">' + (i + 1) + "<small>was " + ORDN(x.overall) + "</small></span>")).join("") + "</ul>";
     h += '<h3>Draft write-up</h3><div class="card"><p class="small muted" style="margin:0">A columnist-style recap of the ' + y + ' draft with a grade and a few honest (and a little funny) lines for every team.</p><button type="button" class="btn" id="dcWrite" style="width:100%;margin-top:10px"><i class=ic-pencil aria-hidden=true></i> Write the ' + y + ' draft recap</button><div id="dcText" class="recap" style="margin-top:10px"></div><div class="sendrow" id="dcAct" hidden><button type="button" class="btn ghost" id="dcShare">Share</button>' + (loadHooks().length ? '<button type="button" class="btn ghost" id="dcPost">Post to ' + esc([...new Set(loadHooks().map(hookName))].join(" & ")) + "</button>" : "") + "</div></div>";
+    if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" data-dcphr="1" style="width:100%;margin-top:12px"><i class=ic-bars aria-hidden=true></i> Pick hit rates: how often each round hits</button>';
     h += '<p class="small muted" style="margin:10px 4px 0">Each pick is valued at today’s dynasty ' + esc(pack.src) + " value. A team’s grade compares what its picks are worth now with what the same draft slots returned on average, so it rewards finding value late.</p>";
     p.innerHTML = h; wire();
+    p.querySelectorAll("[data-dcphr]").forEach(b => b.addEventListener("click", () => openPickHits(L)));
     const saved = (S.write || {})[y];
     const showText = t => { p.querySelector("#dcText").innerHTML = mdLite(t); p.querySelector("#dcAct").hidden = false; };
     if (saved) showText(saved);
@@ -7766,7 +7775,9 @@ async function openPickBank(L){
       '<details class="pbteam' + (x.t === me ? " me" : "") + '"><summary><span class="muted" style="font-variant-numeric:tabular-nums;font-weight:700">' + x.rk + '</span><span class="sn"><b>' + esc(x.t.name) + "</b><small>" + x.firsts + " 1st" + (x.firsts === 1 ? "" : "s") + " · " + x.seconds + " 2nd" + (x.seconds === 1 ? "" : "s") + (x.got ? " · +" + x.got : "") + (x.gone ? " · −" + x.gone : "") + " · " + rec(x.t) + '</small></span><span class="pbbar"><i style="width:' + Math.max(3, Math.round(x.v / mx * 100)) + '%"></i></span><span class="onum">' + fmtV(x.v) + "</span></summary>" +
       '<div class="pbpicks">' + (x.list.length ? x.list.map(p => '<span class="pbpick' + (p.via ? " via" : "") + '"><b>' + esc(pickName(p)) + "</b><small>" + (p.via ? "from " + esc(p.orig ? p.orig.name : "other") : "own") + " · " + fmtV(p.v) + "</small></span>").join("") : '<span class="small muted">No picks in rounds 1–4.</span>') + "</div></details>").join("") + "</div>";
     h += '<p class="small muted" style="margin:10px 4px 0">+ is picks picked up in trades, − is a team’s own picks traded away. Values are Snap Count dynasty pick values for this league’s format; next year’s picks are priced by where they’d land if the season ended today (worst record picks first, ties by points), later years at an average slot. Rounds 5 and later aren’t counted.</p>';
+    if (L.meta.platform === "flea") h += '<button type="button" class="btn ghost" data-pbphr="1" style="width:100%;margin-top:12px"><i class=ic-bars aria-hidden=true></i> Pick hit rates: what picks have turned into here</button>';
     body.innerHTML = h;
+    body.querySelectorAll("[data-pbphr]").forEach(b => b.addEventListener("click", () => openPickHits(L)));
     body.querySelectorAll("[data-pbget]").forEach(b => b.addEventListener("click", () => {
       const [tid, pid] = b.dataset.pbget.split("|"), li = leagues.indexOf(L);
       closeSheet(); if (tr.league !== li) { tr.ppr = null; tr.dyn = null; tr.keep = null; tr.hide = null; tr.target = null; }
@@ -9317,6 +9328,129 @@ async function openInjuryToll(L){
     body.innerHTML = h;
     body.querySelectorAll("[data-itlgo]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.itlgo; if (k === "nm") openNextManUp(L); else if (k === "ic") openInjuryCenter(); else openCloseGames(L); }));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t count the injuries: ' + esc(e.message) + "</div>"; }
+}
+/* ===================== Pick hit rates: what draft picks really turn into ===================== */
+// Fleaflicker only. Every past draft in the league (the Draft center's boards) joined with each player's season-long
+// finishes since he was drafted (Sleeper season totals, /api/cstats, in the league's scoring). A "starter season" is a
+// finish inside the number of players the league starts at his position (wfCuts: every lineup filled, flex spots to the
+// best left); a "star season" is inside the top ~40% of that. A pick hit when he had at least one starter season from
+// the year he was drafted on. Rates only use drafts with a finished season behind them (this year's draft is too early).
+// Worth today = Snap Count dynasty value in this league's format. Kickers, defenses and IDP are left out.
+const PHR_POS = {QB: 1, RB: 1, WR: 1, TE: 1};
+async function phrData(L){
+  const d = L.detail, N = Math.max(2, d.teams.length), k = L.meta.id, S = dc[k] = dc[k] || {boards: {}, year: null};
+  const now = new Date(), cur = now.getMonth() < 2 ? now.getFullYear() - 1 : now.getFullYear();
+  const qbs = qbsOf(d), ppr = ({ppr: "1", half: "0.5", std: "0"}[d.scoring] || "1"), col = {ppr: 0, half: 1, std: 2}[d.scoring] || 0;
+  const [, pack, , st] = await Promise.all([dcLoadYears(L, S), loadValues(ppr, d.teams.length, qbs, true, fmtAdj(d)), getPlayers(), getState().catch(() => ({}))]);
+  const years = (S.years || []).filter(y => (S.boards[y] || []).some(x => x.player && PHR_POS[x.player.pos])).sort((a, b) => a - b);
+  if (!years.length) return null;
+  const preseason = st && (st.season_type === "pre" || st.season_type === "off" && !st.season_has_scores) && Number(st.league_season || st.season) === cur;
+  const last = preseason ? cur - 1 : cur, yrs = []; for (let y = years[0]; y <= last; y++) yrs.push(y);
+  const tabs = await Promise.all(yrs.map(careerSeasonStats)), tab = {}; yrs.forEach((y, i) => { if (tabs[i]) tab[y] = tabs[i]; });
+  // Starter counts from the latest season's points a game (they depend on the lineup, not the year).
+  const ref = tab[last] || tab[last - 1] || {}, avgs = {QB: [], RB: [], WR: [], TE: []};
+  for (const sid in ref) { const q = players[sid], r = ref[sid]; if (q && avgs[q[1]] && r[3] >= 4) avgs[q[1]].push(r[col] / r[3]); }
+  const C = wfCuts(L, avgs);
+  const V = pack.v, prem = qbPremium(d.teams.length, qbs);
+  const pv = pl => ((V[pack.flea ? "f" + pl.id : sleeperKey(L, pl)] || [0])[0] || 0) * (pl.pos === "QB" ? prem : 1);
+  const picks = [];
+  years.forEach(y => (S.boards[y] || []).forEach(x => {
+    if (!x.player || !PHR_POS[x.player.pos]) return;
+    const sid = sidOf(x.player), q = sid && players[sid], c = C[x.player.pos] || {start: N, top: Math.round(N / 2.5)};
+    const rk = q && q[7] != null ? cur - q[7] : null, fin = [];
+    let n = 0, sts = 0, top = 0, best = null;
+    if (sid) for (let s = y; s <= last; s++) { const T = tab[s]; if (!T) continue; n++; const r = T[sid], f = r && r[3] >= 1 ? r[4 + col] : null; if (!f) continue; fin.push([s, f]); if (f <= c.start) sts++; if (f <= c.top) top++; if (best == null || f < best[1]) best = [s, f]; }
+    picks.push({y, round: x.round, slot: x.slot, overall: x.overall, team: x.team, p: x.player, sid, known: !!sid, rookie: x.player.rookie || (rk != null ? rk === y : null), n, sts, top, best, fin, v: pv(x.player), mature: y < cur});
+  }));
+  const grp = r => r <= 5 ? String(r) : r <= 10 ? "6–10" : "11+", GO = ["1", "2", "3", "4", "5", "6–10", "11+"];
+  const rate = list => { const n = list.length, hit = list.filter(x => x.sts > 0).length, star = list.filter(x => x.top > 0).length;
+    return {n, hit, star, hr: n ? hit / n : 0, sr: n ? star / n : 0, v: n ? list.reduce((a, x) => a + x.v, 0) / n : 0, best: list.filter(x => x.sts > 0).sort((a, b) => b.sts - a.sts || b.top - a.top || b.v - a.v)[0] || null}; };
+  const judged = picks.filter(x => x.mature && x.known);
+  const rounds = GO.map(g => Object.assign({g}, rate(judged.filter(x => grp(x.round) === g)))).filter(r => r.n);
+  const rOf = {}; rounds.forEach(r => { rOf[r.g] = r.hr; });
+  const r1 = judged.filter(x => x.round === 1), thirds = [["Early", x => x.slot <= N / 3], ["Middle", x => x.slot > N / 3 && x.slot <= N * 2 / 3], ["Late", x => x.slot > N * 2 / 3]].map(([lab, f]) => Object.assign({lab}, rate(r1.filter(f)))).filter(r => r.n);
+  const early = judged.filter(x => x.round <= 3);
+  const pos = ["QB", "RB", "WR", "TE"].map(p => Object.assign({pos: p}, rate(early.filter(x => x.p.pos === p)))).filter(r => r.n);
+  const rook = rate(early.filter(x => x.rookie === true)), vet = rate(early.filter(x => x.rookie === false));
+  // Drafting skill: hits against what an average drafter gets from the same rounds.
+  const teams = d.teams.map(t => { const l = judged.filter(x => x.team.id === t.id), exp = l.reduce((a, x) => a + (rOf[grp(x.round)] || 0), 0), hit = l.filter(x => x.sts > 0).length;
+    return {t, n: l.length, hit, exp, diff: hit - exp, best: l.filter(x => x.sts > 0).sort((a, b) => b.sts - a.sts || a.overall - b.overall)[0] || null}; }).filter(x => x.n).sort((a, b) => b.diff - a.diff);
+  teams.forEach((x, i) => { x.rk = i + 1; });
+  // Market check: next year's pick price against what picks from the last three drafts are worth today.
+  const nextY = S.years.includes(cur) ? cur + 1 : cur, market = [];
+  for (let r = 1; r <= 4; r++) {
+    const pr = V["pick:" + nextY + " " + ORD[r] + " (Mid)"] || V["pick:" + nextY + " " + ORD[r]]; if (!pr || !pr[0]) continue;
+    const l = picks.filter(x => x.known && x.round === r && x.y >= cur - 3 && x.y <= cur - 1); if (l.length < 5) continue;
+    const avg = l.reduce((a, x) => a + x.v, 0) / l.length, med = l.map(x => x.v).sort((a, b) => a - b)[Math.floor(l.length / 2)];
+    market.push({r, price: pr[0], avg, med, n: l.length, ratio: avg / pr[0]});
+  }
+  const late = judged.filter(x => x.round >= 4 && x.sts > 0).sort((a, b) => b.sts - a.sts || b.top - a.top || b.round - a.round).slice(0, 8);
+  const busts = judged.filter(x => x.round === 1 && x.slot <= Math.ceil(N / 3) && x.sts === 0 && x.n >= 2).sort((a, b) => a.overall - b.overall || b.y - a.y).slice(0, 6);
+  return {picks, judged, rounds, thirds, pos, rook, vet, teams, market, late, busts, C, cur, last, nextY, years, unknown: picks.filter(x => x.mature && !x.known).length, N};
+}
+async function openPickHits(L){
+  const body = openSheetShell("Pick hit rates");
+  if (L.meta.platform !== "flea") { body.innerHTML = '<div class="card"><p style="margin:0">Pick hit rates need the league’s past draft boards, which are available for Fleaflicker leagues.</p></div>'; return; }
+  body.innerHTML = '<p class="spin">Reading every draft in your league and what each pick became…</p>';
+  try {
+    const d = L.detail, meT = d.teams.find(t => t.mine), X = await phrData(L);
+    if (!X || !X.judged.length) { body.innerHTML = '<div class="card"><p style="margin:0">Check back after your league’s first draft has a season behind it: this shows how often each round’s picks turned into starters.</p></div>'; return; }
+    const pc = x => Math.round(x * 100) + "%", tn = id => { const t = d.teams.find(z => z.id === id); return t ? t.name : null; };
+    const pk = x => x.round + "." + String(x.slot).padStart(2, "0"), fin = x => x.best ? "best finish " + x.p.pos + x.best[1] + " in " + x.best[0] : "no season finish yet";
+    const tone = r => r >= 0.5 ? "ok" : r >= 0.25 ? "mid" : "bad", sg = n => (n >= 0.05 ? "+" : n <= -0.05 ? "−" : "") + Math.abs(n).toFixed(1);
+    const R = g => X.rounds.find(r => r.g === g), r1 = R("1"), C = X.C;
+    const mid = X.judged.filter(x => x.round >= 3 && x.round <= 5), deep = X.judged.filter(x => x.round >= 6), rate = l => l.length ? l.filter(x => x.sts > 0).length / l.length : null;
+    const span = X.years[0] + (X.years.length > 1 ? "–" + X.years[X.years.length - 1] : "");
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Every ' + esc(L.meta.name) + " draft (" + span + ", " + X.years.length + " draft" + (X.years.length === 1 ? "" : "s") + ") and what each pick turned into: how often a pick in each round became a starter in your lineup format, what those players are worth today, and whether picks are cheap or pricey to trade for.</p>";
+    const me = meT && X.teams.find(x => x.t.id === meT.id), lines = [];
+    if (r1) {
+      const r2 = R("2"), m = rate(mid), dp = rate(deep);
+      lines.push({t: "Round 1 picks became starters " + pc(r1.hr) + " of the time" + (r2 ? ", round 2 " + pc(r2.hr) : "") + (m != null ? ", rounds 3–5 " + pc(m) : "") + (dp != null ? ", after that " + pc(dp) : "") + ".", c: ""});
+    }
+    if (me) lines.push({t: "Your picks: " + me.hit + " starter" + (me.hit === 1 ? "" : "s") + " from " + me.n + " judged picks; an average drafter would have about " + me.exp.toFixed(1) + " from the same rounds (" + (me.diff >= 2 ? "ahead of the league, " : me.diff >= 0.5 ? "a little ahead of the league, " : me.diff <= -2 ? "behind the league, " : me.diff <= -0.5 ? "a little behind the league, " : "about par, ") + ORDN(me.rk) + " of " + X.teams.length + ").", c: me.diff >= 0.5 ? "good" : me.diff <= -0.5 ? "bad" : ""});
+    const m1 = X.market.find(x => x.r === 1);
+    if (m1) lines.push({t: "A " + X.nextY + " 1st costs about " + fmtV(m1.price) + "; 1sts from the last three drafts are worth " + fmtV(m1.avg) + " today on average. " + (m1.ratio >= 1.15 ? "Picks have been a bargain here: buy them." : m1.ratio <= 0.85 ? "Picks have been overpriced here: sell them for proven players." : "Picks have been fairly priced here."), c: m1.ratio >= 1.15 ? "good" : m1.ratio <= 0.85 ? "warn" : ""});
+    const bp = X.pos.filter(p => p.n >= 5).sort((a, b) => b.hr - a.hr);
+    if (bp.length >= 2) lines.push({t: "In rounds 1–3, " + bp[0].pos + "s hit most often (" + pc(bp[0].hr) + ") and " + bp[bp.length - 1].pos + "s least (" + pc(bp[bp.length - 1].hr) + ").", c: ""});
+    h += '<div class="card grade heroCard ' + (r1 ? tone(r1.hr) === "ok" ? "good" : tone(r1.hr) === "bad" ? "bad" : "mid" : "mid") + '"><div class="gtop"><div class="gnum"><b>' + (r1 ? Math.round(r1.hr * 100) : "–") + '</b><small>' + (r1 ? "%" : "") + '</small></div><div><b class="glabel">' + (r1 ? "1st-round picks hit " + pc(r1.hr) + " of the time" : "How your league’s picks turned out") + '</b><span class="muted small">' + X.judged.length + " picks judged · starter = top " + C.QB.start + " QB, " + C.RB.start + " RB, " + C.WR.start + " WR, " + C.TE.start + " TE</span></div></div>" +
+      '<ul class="reasons">' + lines.map(r => '<li class="' + r.c + '">' + esc(r.t) + "</li>").join("") + "</ul></div>";
+    // By round
+    h += "<h3>What each round turns into</h3>" + '<div class="card" style="padding:6px 0;overflow-x:auto"><table class="otable lsheat"><thead><tr><th scope="col" style="text-align:left">Round</th><th scope="col">Picks</th><th scope="col" title="Had at least one starter season">Starter</th><th scope="col" title="Had at least one star season">Star</th><th scope="col" title="Average Snap Count value today">Worth</th></tr></thead><tbody>' +
+      X.rounds.map(r => '<tr><th scope="row" style="text-align:left"><b>' + (/^\d$/.test(r.g) ? ORDN(+r.g) : "Rounds " + r.g) + "</b>" + (r.best ? "<small>Best: " + esc(r.best.p.name) + " (" + r.best.y + ")</small>" : "") + "</th><td>" + r.n + '</td><td><span class="lsr ' + tone(r.hr) + '">' + pc(r.hr) + "</span></td><td>" + pc(r.sr) + "</td><td>" + fmtV(r.v) + "</td></tr>").join("") + "</tbody></table></div>" +
+      '<p class="small muted" style="margin:8px 4px 0">Starter: at least one season since he was drafted finishing inside the number your league starts at his position. Star: at least one season in the top ' + C.QB.top + " QB, " + C.RB.top + " RB, " + C.WR.top + " WR or " + C.TE.top + " TE. Worth: what those players are worth now (busts and retired players count as zero).</p>";
+    if (X.thirds.length > 1) h += "<h3>Where in the 1st round</h3>" + '<div class="card rcrows">' + X.thirds.map(r => '<div class="mrow" style="grid-template-columns:minmax(0,1fr) auto"><span class="sn">' + r.lab + " 1st" + '<small>' + r.hit + " of " + r.n + " became starters · " + pc(r.sr) + " had a star season · worth " + fmtV(r.v) + ' today</small></span><span class="lsr ' + tone(r.hr) + '" style="padding:3px 8px">' + pc(r.hr) + "</span></div>").join("") + "</div>";
+    if (X.pos.length) h += "<h3>Which positions hit (rounds 1–3)</h3>" + '<div class="card rcrows">' + X.pos.map(r => '<div class="mrow" style="grid-template-columns:minmax(0,1fr) auto"><span class="sn">' + r.pos + '<small>' + r.hit + " of " + r.n + " became starters · " + pc(r.sr) + " had a star season" + (r.best ? " · best: " + esc(r.best.p.name) : "") + '</small></span><span class="lsr ' + tone(r.hr) + '" style="padding:3px 8px">' + pc(r.hr) + "</span></div>").join("") + "</div>";
+    if (X.rook.n >= 5 && X.vet.n >= 5) h += "<h3>Rookies or veterans (rounds 1–3)</h3>" + '<div class="card rcrows">' + [["Rookies", X.rook], ["Veterans", X.vet]].map(([lab, r]) => '<div class="mrow" style="grid-template-columns:minmax(0,1fr) auto"><span class="sn">' + lab + '<small>' + r.hit + " of " + r.n + " became starters · worth " + fmtV(r.v) + " today on average" + '</small></span><span class="lsr ' + tone(r.hr) + '" style="padding:3px 8px">' + pc(r.hr) + "</span></div>").join("") + "</div>" +
+      '<p class="small muted" style="margin:6px 4px 0">' + (X.rook.hr > X.vet.hr + 0.1 ? "Rookies have been the better bet early in your drafts." : X.vet.hr > X.rook.hr + 0.1 ? "Proven veterans have been the safer early picks; rookies are the bigger gamble." : "Rookies and veterans have hit about as often early in your drafts.") + "</p>";
+    if (X.market.length) h += "<h3>Market check: picks vs what they become</h3>" + '<div class="card rcrows">' + X.market.map(m => { const c = m.ratio >= 1.15 ? "ok" : m.ratio <= 0.85 ? "bad" : "mid";
+      return '<div class="mrow" style="grid-template-columns:minmax(0,1fr) auto"><span class="sn">' + X.nextY + " " + ORD[m.r] + '<small>Costs about ' + fmtV(m.price) + " · " + ORD[m.r] + "s from the last three drafts are worth " + fmtV(m.avg) + " on average (" + fmtV(m.med) + " for the middle one, " + m.n + ' picks)</small></span><span class="lsr ' + c + '" style="padding:3px 8px">' + (c === "ok" ? "Buy" : c === "bad" ? "Sell" : "Fair") + "</span></div>"; }).join("") + "</div>" +
+      '<p class="small muted" style="margin:6px 4px 0">Buy when what past picks became is worth more than a pick costs now; sell when picks cost more than they’ve returned. The average is lifted by a few hits, so the middle pick shows the usual outcome.</p>';
+    if (meT) {
+      const mine = X.picks.filter(x => x.team.id === meT.id && x.known);
+      const good = mine.filter(x => x.sts > 0).sort((a, b) => b.sts - a.sts || b.top - a.top || b.v - a.v).slice(0, 6);
+      const miss = mine.filter(x => x.mature && x.round <= 2 && x.sts === 0).sort((a, b) => a.overall - b.overall).slice(0, 5);
+      const now = mine.filter(x => !x.mature && x.round <= 3).sort((a, b) => a.overall - b.overall);
+      const row = (x, chip, cls) => '<div class="mrow" style="grid-template-columns:minmax(0,1fr) auto"><span class="sn">' + esc(x.p.name) + " · " + esc(x.p.pos) + '<small>' + x.y + " pick " + pk(x) + " · " + fin(x) + " · worth " + fmtV(x.v) + '</small></span><span class="lsr ' + cls + '" style="padding:3px 8px">' + chip + "</span></div>";
+      if (good.length) h += "<h3>Your best picks</h3>" + '<div class="card rcrows">' + good.map(x => row(x, x.sts + " yr" + (x.sts === 1 ? "" : "s"), x.top ? "ok" : "mid")).join("") + "</div>";
+      if (miss.length) h += "<h3>Your early picks that missed</h3>" + '<div class="card rcrows">' + miss.map(x => row(x, "Miss", "bad")).join("") + "</div>";
+      if (now.length) h += "<h3>Your " + X.cur + " picks so far</h3>" + '<div class="card rcrows">' + now.map(x => { const f = (x.fin.find(z => z[0] === X.cur) || [])[1], c = C[x.p.pos] || {start: 24}; return row(x, f ? x.p.pos + f : "–", f && f <= c.start ? "ok" : "mid"); }).join("") + "</div>" +
+        '<p class="small muted" style="margin:6px 4px 0">This year’s picks aren’t in the rates yet. The chip is his finish at his position this season so far.</p>';
+      if (good.length) h += '<p class="small muted" style="margin:6px 4px 0">Chips count starter seasons since he was drafted (green: at least one star season).</p>';
+    }
+    if (X.teams.length > 1) h += "<h3>Every team’s drafting</h3>" + '<div class="card" style="padding:6px 0;overflow-x:auto"><table class="otable lsheat"><thead><tr><th scope="col">#</th><th scope="col" style="text-align:left">Team</th><th scope="col" title="Judged picks">Picks</th><th scope="col" title="Picks that became starters">Hits</th><th scope="col" title="Hits compared with an average drafter from the same rounds">vs avg</th></tr></thead><tbody>' +
+      X.teams.map(x => { const n = X.teams.length, c = x.diff >= 0.5 ? "ok" : x.diff <= -0.5 ? "bad" : "mid"; return '<tr class="' + (meT && x.t.id === meT.id ? "me" : "") + '"><td><b>' + x.rk + '</b></td><th scope="row" style="text-align:left"><b>' + esc(x.t.name) + "</b>" + (x.best ? "<small>Best: " + esc(x.best.p.name) + " (" + x.best.y + " " + pk(x.best) + ")</small>" : "") + "</th><td>" + x.n + "</td><td>" + x.hit + '</td><td><span class="lsr ' + c + '">' + sg(x.diff) + "</span></td></tr>"; }).join("") + "</tbody></table></div>" +
+      '<p class="small muted" style="margin:8px 4px 0">vs avg: starters found minus what an average drafter gets from the same rounds. Teams are tracked by franchise, so a pick counts for whoever runs the team today.</p>';
+    const lrow = x => '<div class="mrow' + (meT && x.team.id === meT.id ? " me" : "") + '" style="grid-template-columns:minmax(0,1fr) auto"><span class="sn">' + esc(x.p.name) + " · " + esc(x.p.pos) + '<small>' + x.y + " pick " + pk(x) + " by " + esc(tn(x.team.id) || x.team.name) + " · " + fin(x) + "</small></span>";
+    if (X.late.length) h += "<h3>Late-round gems</h3>" + '<div class="card rcrows">' + X.late.map(x => lrow(x) + '<span class="lsr ' + (x.top ? "ok" : "mid") + '" style="padding:3px 8px">' + x.sts + " yr" + (x.sts === 1 ? "" : "s") + "</span></div>").join("") + "</div>";
+    if (X.busts.length) h += "<h3>Early 1sts that missed</h3>" + '<div class="card rcrows">' + X.busts.map(x => lrow(x) + '<span class="lsr bad" style="padding:3px 8px">Miss</span></div>').join("") + "</div>";
+    h += '<p class="small muted" style="margin:10px 4px 0">Season finishes are full-season totals at his position in your league’s scoring (' + ({ppr: "PPR", half: "half PPR", std: "standard"}[d.scoring] || "PPR") + "), counted from the season he was drafted on, so a pick that sat a year and then broke out still counts. The rates leave out this year’s draft, kickers, defenses and defensive players" + (X.unknown ? ", and " + X.unknown + " older pick" + (X.unknown === 1 ? "" : "s") + " whose player couldn’t be matched" : "") + ". Worth today is Snap Count’s dynasty value for this league’s format.</p>";
+    const dyn = d.maxKeepers || /dynasty|keeper/i.test(L.meta.name);
+    h += '<div class="actions" style="margin-top:12px;display:grid;gap:8px"><button type="button" class="btn ghost" data-phrgo="dc" style="width:100%"><i class=ic-pencil aria-hidden=true></i> Draft center: every draft graded</button>' +
+      (dyn ? '<button type="button" class="btn ghost" data-phrgo="pb" style="width:100%"><i class=ic-list aria-hidden=true></i> Pick bank: who owns every future pick</button>' : "") +
+      (dyn && meT ? '<button type="button" class="btn ghost" data-phrgo="rdf" style="width:100%"><i class=ic-star aria-hidden=true></i> Rookie draft forecast: who you’ll get</button>' : "") + "</div>";
+    body.innerHTML = h;
+    body.querySelectorAll("[data-phrgo]").forEach(b => b.addEventListener("click", () => { const g = b.dataset.phrgo; if (g === "dc") openDraftCenter(L); else if (g === "pb") openPickBank(L); else openRookieForecast(L); }));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t read the drafts: ' + esc(e.message) + "</div>"; }
 }
 /* ===================== Wins above replacement: which players actually win games ===================== */
 // Fleaflicker only. Every finished regular-season week from the box scores. Replacement level at each position is
@@ -12690,7 +12824,8 @@ async function edgeDynasty(L, el){
   h += "<h3>Rookie draft capital</h3>" + (myPicks.length ? '<ul class="plist">' + myPicks.map(p => { const orig = p.id.split(":")[3], sl = slotOf(orig), yr = p.id.split(":")[1];
       return '<li><div class="prow"><span class="pos" data-pos="PICK">' + yr.slice(2) + "</span><span class='pname'><b>" + esc(p.name) + "</b><small>" + (p.round === 1 && Number(yr) === Math.min(...myPicks.map(x => Number(x.id.split(":")[1]))) ? "Projects as pick " + p.round + "." + String(Math.round(sl)).padStart(2, "0") + (sim ? " (from simulated standings)" : " (from current standings)") : "Future pick") + '</small></span><span class="pts">' + fmtV(pickV(p)) + "</span></div></li>"; }).join("") + "</ul>" : '<div class="card"><p class="small" style="margin:0">You don’t own any 1st or 2nd round picks.</p></div>') +
     '<p class="small muted" style="margin:8px 4px 0">Your pick capital ranks #' + rank("PK", me) + " of " + n + ". " + (sim ? "" : "Open the League tab first for draft slots based on simulated standings. ") + "Pick values help judge trade-ups and trade-downs; the forecast below shows which prospects are likely there at each of your picks.</p>" +
-    (["flea", "sleeper"].includes(L.meta.platform) ? '<button type="button" class="btn ghost" data-rdfopen="1" style="width:100%;margin-top:10px"><i class=ic-star aria-hidden=true></i> Rookie draft forecast: who you’ll likely get</button>' : "");
+    (["flea", "sleeper"].includes(L.meta.platform) ? '<button type="button" class="btn ghost" data-rdfopen="1" style="width:100%;margin-top:10px"><i class=ic-star aria-hidden=true></i> Rookie draft forecast: who you’ll likely get</button>' : "") +
+    (L.meta.platform === "flea" ? '<button type="button" class="btn ghost" data-phropen="1" style="width:100%;margin-top:10px"><i class=ic-bars aria-hidden=true></i> Pick hit rates: what picks turn into in your league</button>' : "");
   el.innerHTML = h;
   wireRows(el);
   const dcb = el.querySelector("#dcBtn"); if (dcb) dcb.addEventListener("click", () => openDraftCenter(L));
@@ -12700,6 +12835,7 @@ async function edgeDynasty(L, el){
   el.querySelectorAll("[data-hbopen]").forEach(b => b.addEventListener("click", () => openHowBuilt(L)));
   el.querySelectorAll("[data-pbopen]").forEach(b => b.addEventListener("click", () => openPickBank(L)));
   el.querySelectorAll("[data-rdfopen]").forEach(b => b.addEventListener("click", () => openRookieForecast(L)));
+  el.querySelectorAll("[data-phropen]").forEach(b => b.addEventListener("click", () => openPickHits(L)));
 }
 
 /* ---------- Edge: Keepers ---------- */
