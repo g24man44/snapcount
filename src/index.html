@@ -356,6 +356,12 @@ form.add{display:flex;flex-direction:column;gap:10px}
 .wfmid{background:color-mix(in srgb,var(--muted) 35%,var(--surface))}
 .wfdud{background:var(--bad)}
 .wfna{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.wkldbars{display:inline-flex;align-items:flex-end;gap:3px;height:22px;vertical-align:middle}
+.wkldbars i{display:inline-block;width:7px;border-radius:2px}
+.wkldup{background:var(--ok)}
+.wklddn{background:color-mix(in srgb,var(--muted) 45%,var(--surface))}
+.wkldna{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.wkldbars .wkldna{height:3px;box-shadow:none;background:var(--line)}
 .otable .obar{width:28%}
 .otable .obar span{display:block;height:7px;border-radius:999px;background:var(--accent);min-width:3px}
 .otable .onum{text-align:right;font-weight:800;white-space:nowrap;padding-right:14px}
@@ -2433,6 +2439,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="blkBtn"><i class=ic-target aria-hidden=true></i>Block your opponent: who they need</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="rwBtn2"><i class=ic-calendar aria-hidden=true></i>Rest watch: NFL teams that may sit starters</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="tdlBtn"><i class=ic-target aria-hidden=true></i>Touchdown luck: who’s due for more</button>');
+    if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="wkldBtn"><i class=ic-pulse aria-hidden=true></i>Workload: who’s earning his points</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hncBtn"><i class=ic-flame aria-hidden=true></i>Hot and cold: who’s trending</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="wfBtn"><i class=ic-bars aria-hidden=true></i>Weekly finishes: who you can count on</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="gbgBtn"><i class=ic-calendar aria-hidden=true></i>Game by game: where it’s won</button>');
@@ -2455,7 +2462,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "tdlBtn", "wkldBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2532,6 +2539,7 @@ function renderLeague(v, L){
   const hnb = v.querySelector("#hncBtn"); if (hnb) hnb.addEventListener("click", () => openHotCold(L));
   const wfb = v.querySelector("#wfBtn"); if (wfb) wfb.addEventListener("click", () => openWeeklyFinishes(L));
   const tdb = v.querySelector("#tdlBtn"); if (tdb) tdb.addEventListener("click", () => openTdLuck(L));
+  const wkb = v.querySelector("#wkldBtn"); if (wkb) wkb.addEventListener("click", () => openWorkload(L));
   const rwb2 = v.querySelector("#rwBtn2"); if (rwb2) rwb2.addEventListener("click", () => openRestWatch(L));
   const kdb = v.querySelector("#kdBtn"); if (kdb) kdb.addEventListener("click", () => openKD(L));
   const pmb = v.querySelector("#pmBtn"); if (pmb) pmb.addEventListener("click", () => openPoSched(L));
@@ -7162,6 +7170,7 @@ async function edgeWaivers(L, el){
     '<button type="button" class="btn ghost" data-nmuopen="1" style="width:100%;margin-top:8px"><i class=ic-medic aria-hidden=true></i> Next man up: what one injury would cost you</button>' +
     '<button type="button" class="btn ghost" data-hncopen="1" style="width:100%;margin-top:8px"><i class=ic-flame aria-hidden=true></i> Hot and cold: who’s trending and why</button>' +
     '<button type="button" class="btn ghost" data-tdlopen="1" style="width:100%;margin-top:8px"><i class=ic-target aria-hidden=true></i> Touchdown luck: who’s due for more, who’s running hot</button>' +
+    '<button type="button" class="btn ghost" data-wkldopen="1" style="width:100%;margin-top:8px"><i class=ic-pulse aria-hidden=true></i> Workload: who’s getting the work, whose role is growing</button>' +
     (kdHasDst(d) || kdHasK(d) ? '<button type="button" class="btn ghost" data-kdopen="1" style="width:100%;margin-top:8px"><i class=ic-target aria-hidden=true></i> Kickers and defenses: who to start and stream</button>' : "") +
     (L.meta.platform === "flea" ? '<button type="button" class="btn ghost" data-wvopen="1" style="width:100%;margin-top:8px"><i class=ic-swap aria-hidden=true></i> Waiver report: who’s winning the waiver wire</button>' : "");
   // 3. role risers
@@ -7198,6 +7207,7 @@ async function edgeWaivers(L, el){
   el.querySelectorAll("[data-nmuopen]").forEach(b => b.addEventListener("click", () => openNextManUp(L)));
   el.querySelectorAll("[data-hncopen]").forEach(b => b.addEventListener("click", () => openHotCold(L)));
   el.querySelectorAll("[data-tdlopen]").forEach(b => b.addEventListener("click", () => openTdLuck(L)));
+  el.querySelectorAll("[data-wkldopen]").forEach(b => b.addEventListener("click", () => openWorkload(L)));
   el.querySelectorAll("[data-kdopen]").forEach(b => b.addEventListener("click", () => openKD(L)));
   el.querySelectorAll("[data-wvopen]").forEach(b => b.addEventListener("click", () => openWaiverReport(L)));
 }
@@ -10760,9 +10770,207 @@ async function openTdLuck(L){
       "<small>" + (x.rows.length ? (() => { const top = x.rows.slice().sort((a, b) => Math.abs(b.o.pts) - Math.abs(a.o.pts))[0]; return Math.abs(top.o.pts) >= 6 ? "Most: " + esc(top.p.name) + " " + sg(top.o.pts) : "No big swings"; })() : "No qualifying players") + '</small></span><span class="tv">' + sg(x.pts) + "</span></div>").join("") + "</div>" +
       '<p class="small muted" style="margin:8px 4px 0">Points each team’s current players have gained (+) or missed (−) from touchdowns above or below their expected number, all season, wherever they played.</p>';
     h += '<p class="small muted" style="margin:10px 4px 0">Expected touchdowns are worked out fresh from this season’s numbers for every NFL player: rushing scores from ' + (P.hasRz ? "red-zone carries and " : "") + "rushing yards (quarterbacks on their own rates), receiving scores from " + (P.hasRz ? "red-zone targets and " : "") + "receiving yards, passing scores from passing yards. Players need four games and 35 touches (quarterbacks 600 passing yards). Kickers and defenses are left out.</p>";
+    h += '<button type="button" class="btn ghost" data-tdlwkld="1" style="width:100%;margin-top:10px"><i class=ic-pulse aria-hidden=true></i> Workload: who’s earning his points</button>';
     body.innerHTML = h;
     wireRows(body);
+    body.querySelectorAll("[data-tdlwkld]").forEach(b => b.addEventListener("click", () => openWorkload(L)));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t count the touchdowns: ' + esc(e.message) + "</div>"; }
+}
+
+/* ===================== Workload: who's earning his points ===================== */
+// Every game this season, each QB/RB/WR/TE's work (carries and targets; for quarterbacks pass attempts and carries) is turned
+// into expected points at the rate every NFL player at his position has turned that work into points in your league's
+// scoring. Weights are fitted fresh from this season's box scores (/api/wstats) and scaled so expected points add up to
+// the points actually scored at each position. Work is steadier from week to week than what a player does with it, so a
+// player scoring well below his work tends to catch up, one far above it tends to cool off, and a change in work is the
+// earliest sign of a role changing.
+async function wkldPlan(L){
+  const d = L.detail, me = d.teams.find(t => t.mine), st = await getState();
+  const season = L.meta.season || st.league_season || st.season;
+  const last = Math.min(18, (st.season_type === "post" ? 19 : st.week || 1) - 1);
+  if (st.season_type === "pre" || last < 4) return {last, few: true};
+  const ws = []; for (let w = 1; w <= last; w++) ws.push(w);
+  const [weeks] = await Promise.all([Promise.all(ws.map(w => weekStats(season, w, w >= last - 1))), getPlayers()]);
+  await Promise.all(d.teams.map(t => rosterFor(L, t).catch(() => null)));
+  ensureSidIndex();
+  const col = ({ppr: 0, half: 1, std: 2})[d.scoring] ?? scoringCol(L), tep = Number(d.tep) || 0, SKILL = ["QB", "RB", "WR", "TE"];
+  // Every game played with a snap or a touch: [week, input 1, input 2, points, snap%, carries, targets, pass attempts].
+  const games = {}, got = [];
+  weeks.forEach((wk, i) => {
+    if (!wk || !wk.players || !Object.keys(wk.players).length) return;
+    const w = ws[i];
+    for (const id in wk.players) {
+      const r = wk.players[id], q = players && players[id]; if (!r || !r[3] || !q || !SKILL.includes(q[1])) continue;
+      const car = r[9] || 0, tgt = r[5] || 0, att = r[13] || 0;
+      if (!(r[4] > 0) && !car && !tgt && !att) continue;
+      let v = r[col] || 0; if (q[1] === "TE" && tep) v += tep * (r[6] || 0);
+      const a = q[1] === "QB" ? [att, car] : [car, tgt];
+      (games[id] = games[id] || []).push([w, a[0], a[1], v, r[4], car, tgt, att]);
+    }
+    got.push(w);
+  });
+  if (got.length < 4) return {last, few: true};
+  // Weights per position from every game this season, then scaled so the position's expected points match its real points.
+  const W = {};
+  SKILL.forEach(pos => {
+    const xs = [], ys = [];
+    for (const id in games) { if (players[id][1] !== pos) continue; games[id].forEach(g => { xs.push([g[1], g[2]]); ys.push(g[3]); }); }
+    let w = tdlFit(xs, ys);
+    const ex = xs.reduce((s, x) => s + w[0] * x[0] + w[1] * x[1], 0), ac = ys.reduce((s, y) => s + y, 0);
+    if (ex > 0 && ac > 0) w = [w[0] * ac / ex, w[1] * ac / ex];
+    W[pos] = w;
+  });
+  const lastW = got[got.length - 1], mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
+  const R = {};
+  for (const id in games) {
+    const pos = players[id][1], w = W[pos], gs = games[id];
+    if (gs.length < 4) continue;
+    const xg = gs.map(g => w[0] * g[1] + w[1] * g[2]);
+    const rec = gs.slice(-4), recX = xg.slice(-4), sn = gs.map(g => g[4]).filter(x => x > 0);
+    const o = {g: gs.length, x: mean(xg), a: mean(gs.map(g => g[3])), car: mean(gs.map(g => g[5])), tgt: mean(gs.map(g => g[6])), att: mean(gs.map(g => g[7])),
+      rx: mean(recX), ra: mean(rec.map(g => g[3])), rg: rec.length, snap: sn.length ? Math.round(mean(sn)) : null, rsnap: (() => { const s = rec.map(g => g[4]).filter(x => x > 0); return s.length ? Math.round(mean(s)) : null; })(),
+      lastW: gs[gs.length - 1][0], wk: got.map(wn => { const k = gs.findIndex(g => g[0] === wn); return k < 0 ? {w: wn, x: null} : {w: wn, x: xg[k], a: gs[k][3]}; })};
+    o.fresh = o.lastW >= lastW - 1;
+    o.diff = o.a - o.x; o.rdiff = o.rx - o.x;
+    R[id] = Object.assign(o, {pos});
+  }
+  // Rank everyone at his position by work and by points (per game, 4+ games).
+  const avgs = {QB: [], RB: [], WR: [], TE: []};
+  SKILL.forEach(pos => {
+    const list = Object.keys(R).filter(id => R[id].pos === pos);
+    list.slice().sort((a, b) => R[b].x - R[a].x).forEach((id, i) => { R[id].xr = i + 1; });
+    list.slice().sort((a, b) => R[b].a - R[a].a).forEach((id, i) => { R[id].ar = i + 1; });
+    list.slice().sort((a, b) => R[b].rx - R[a].rx).forEach((id, i) => { R[id].rr = i + 1; });
+    avgs[pos] = list.map(id => R[id].a);
+  });
+  const C = wfCuts(L, avgs);
+  const tagOf = o => {
+    const c = C[o.pos].start, base = Math.max(o.x, 5), out = [];
+    if (o.diff <= -2.5 && o.diff / base <= -0.2 && o.xr <= Math.round(c * 1.5)) out.push(["Due for more", "ok"]);
+    else if (o.diff >= 2.5 && o.diff / base >= 0.2) out.push(["Scoring above his work", "warn"]);
+    else out.push(["Earning his points", ""]);
+    if (o.fresh && o.rg >= 3 && o.rdiff >= Math.max(2.5, 0.2 * base)) out.push(["Role growing", "ok"]);
+    else if (o.fresh && o.rg >= 3 && o.rdiff <= -Math.max(2.5, 0.2 * base)) out.push(["Role shrinking", "warn"]);
+    return out;
+  };
+  for (const id in R) R[id].v = tagOf(R[id]);
+  const out = p => /^(ir|injured reserve|pup|sus|suspended|out|o)$/i.test(String(p.inj || "")) || p.slot === "ir";
+  const rowOf = (p, t) => { if (!p.name || !SKILL.includes(p.pos)) return null; const sid = sleeperKey(L, p); if (!sid || !R[sid] || R[sid].pos !== p.pos) return null; return {p, t, sid, o: R[sid]}; };
+  const hasSlots = d.teams.some(t => (t.roster || []).some(p => p.slot === "start"));
+  const slots = leagueSlots(L);
+  const teams = d.teams.map(t => {
+    const rows = (t.roster || []).map(p => rowOf(p, t)).filter(Boolean), by = new Map(rows.map(r => [r.p, r]));
+    // Best lineup by recent work (players ruled out left out), and what that lineup has scored lately.
+    const bl = bestLineup((t.roster || []).filter(p => by.has(p)), slots, p => by.get(p).o.rx);
+    const lu = bl.list.filter(x => x.p).map(x => by.get(x.p));
+    return {t, rows, lu, x: lu.reduce((s, r) => s + r.o.rx, 0), a: lu.reduce((s, r) => s + r.o.ra, 0)};
+  }).sort((a, b) => b.x - a.x);
+  teams.forEach((x, i) => { x.rk = i + 1; });
+  const mineT = teams.find(x => x.t === me);
+  const mine = mineT ? mineT.rows.slice().sort((a, b) => (hasSlots ? (b.p.slot === "start") - (a.p.slot === "start") : 0) || b.o.rx - a.o.rx) : [];
+  const has = (r, k) => r.o.v.some(v => v[0] === k);
+  const buy = [], grow = [];
+  teams.forEach(x => x.rows.forEach(r => {
+    if (out(r.p) || !r.o.fresh) return;
+    if (x.t !== me && has(r, "Due for more")) buy.push(r);
+    if (has(r, "Role growing") && r.o.rr <= Math.round(C[r.o.pos].start * 1.25)) grow.push(r);
+  }));
+  buy.sort((a, b) => a.o.diff - b.o.diff); grow.sort((a, b) => b.o.rdiff - a.o.rdiff);
+  const sell = mine.filter(r => has(r, "Scoring above his work")).sort((a, b) => b.o.diff - a.o.diff);
+  const shrink = mine.filter(r => has(r, "Role shrinking") && !out(r.p)).sort((a, b) => a.o.rdiff - b.o.rdiff);
+  // Free agents getting starter-level work lately.
+  const taken = rosteredSet(L), fa = [];
+  for (const id in R) {
+    const q = players[id], o = R[id]; if (!q[2] || !o.fresh || o.rg < 3) continue;
+    if (L.meta.platform === "sleeper" ? taken.has("id:" + id) : taken.has(norm(q[0]) + "|" + q[1])) continue;
+    if (o.rr > Math.round(C[o.pos].start * 1.25)) continue;
+    fa.push({p: {id, name: q[0], pos: q[1], team: q[2], inj: q[3], injPart: q[4]}, sid: id, o});
+  }
+  fa.sort((a, b) => a.o.rr / C[a.o.pos].start - b.o.rr / C[b.o.pos].start);
+  // Most work lately at each position among rostered players.
+  const all = []; teams.forEach(x => x.rows.forEach(r => all.push(r)));
+  const lead = {}; SKILL.forEach(pos => { lead[pos] = all.filter(r => r.p.pos === pos && r.o.fresh).sort((a, b) => b.o.rx - a.o.rx).slice(0, 4); });
+  return {last: lastW, got, season, C, W, hasSlots, me, teams, mineT, mine, buy: buy.slice(0, 8), grow: grow.slice(0, 8), sell, shrink, fa: fa.slice(0, 8), lead};
+}
+function wkldStrip(o){
+  // Each week's expected points as a bar; filled = what he scored met his work, hollow = he scored less.
+  const mx = Math.max(1, ...o.wk.map(x => x.x || 0));
+  return '<span class="wkldbars" aria-hidden="true">' + o.wk.map(x => x.x == null ? '<i class="wkldna" title="Week ' + x.w + ': didn’t play"></i>' :
+    '<i class="' + (x.a >= x.x ? "wkldup" : "wklddn") + '" style="height:' + Math.max(8, Math.round(x.x / mx * 100)) + '%" title="Week ' + x.w + ": " + x.x.toFixed(1) + " expected, " + x.a.toFixed(1) + ' scored"></i>').join("") + "</span>";
+}
+async function openWorkload(L){
+  const body = openSheetShell("Workload");
+  body.innerHTML = '<p class="spin">Adding up every carry and target this season…</p>';
+  try {
+    const P = await wkldPlan(L);
+    if (P.few) { body.innerHTML = '<div class="card"><p style="margin:0">Workload needs at least four weeks of games. Check back after week 4.</p></div>'; return; }
+    const r1 = x => (Math.round(x * 10) / 10).toFixed(1), sg = x => (x > 0.04 ? "+" : x < -0.04 ? "−" : "") + r1(Math.abs(x));
+    const ordinal = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ({1: "st", 2: "nd", 3: "rd"})[n % 10] || "th");
+    const tag = (txt, t) => '<span class="chip' + (t ? " " + t : "") + '" style="padding:4px 8px;white-space:normal">' + txt + "</span>";
+    const row = (p, right, sub) => miniRow(p, right, sub).replace("<small>", '<small style="white-space:normal">');
+    const right = o => '<span class="avg">' + r1(o.rx) + "<small>exp · last " + o.rg + "</small></span>";
+    const work = o => o.pos === "QB" ? r1(o.att) + " passes, " + r1(o.car) + " carries" : o.pos === "RB" ? r1(o.car) + " carries, " + r1(o.tgt) + " targets" : r1(o.tgt) + " targets" + (o.car >= 0.5 ? ", " + r1(o.car) + " carries" : "");
+    const line = (r, extra) => {
+      const o = r.o;
+      return posTag(r.p) + "Expected <b>" + r1(o.x) + "</b> a game from " + work(o) + ", scored " + r1(o.a) + " (" + sg(o.diff) + ")" +
+        " · " + esc(o.pos) + o.xr + " by work, " + esc(o.pos) + o.ar + " by points" + (o.snap != null ? " · " + o.snap + "% of snaps" + (o.rsnap != null && Math.abs(o.rsnap - o.snap) >= 8 ? " (" + o.rsnap + "% lately)" : "") : "") +
+        (o.fresh ? "" : " · last played week " + o.lastW) +
+        '<span style="display:block;margin-top:6px">' + wkldStrip(o) + "</span>" +
+        '<span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + o.v.map(v => tag(esc(v[0]), v[1])).join("") + "</span>" + (extra || "");
+    };
+    const owner = r => '<span style="display:block;margin-top:4px">' + (r.t === P.me ? "<b>Yours</b>" : "On " + esc(r.t.name)) + "</span>";
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Points a game each player’s work is usually worth in your league’s scoring: his carries and targets (quarterbacks: passes and carries), at the rate every NFL player at his position turns them into points. Work holds steady from week to week far better than big plays do, so it shows who has earned his points, who is due for more, and whose role is changing.</p>';
+    const M = P.mineT, n = P.teams.length;
+    h += '<div class="card heroCard">';
+    if (!M || !M.rows.length) h += '<p style="margin:0"><b>Your players don’t have four games yet.</b></p>';
+    else {
+      h += '<p style="margin:0"><b>Your best lineup has earned ' + r1(M.x) + " expected points a game lately" + (n > 1 ? ", " + ordinal(M.rk) + " of " + n + " in your league" : "") + ". It has scored " + r1(M.a) + ".</b></p>";
+      const bits = [], due = M.rows.filter(r => r.o.v[0][0] === "Due for more").sort((a, b) => a.o.diff - b.o.diff)[0];
+      if (due) bits.push(esc(due.p.name) + " is scoring " + r1(Math.abs(due.o.diff)) + " a game below his work. Hold him; the points usually follow.");
+      if (P.sell[0]) bits.push(esc(P.sell[0].p.name) + " is scoring " + r1(P.sell[0].o.diff) + " a game above his work, mostly on big plays and scores that don’t usually keep up. A good time to sell if someone pays for the points.");
+      const gr = M.rows.filter(r => r.o.v.some(v => v[0] === "Role growing")).sort((a, b) => b.o.rdiff - a.o.rdiff)[0];
+      if (gr) bits.push(esc(gr.p.name) + "’s role is growing: " + r1(gr.o.rx) + " expected a game over his last " + gr.o.rg + ", up from " + r1(gr.o.x) + ".");
+      if (P.shrink[0]) bits.push(esc(P.shrink[0].p.name) + "’s work is slipping: " + r1(P.shrink[0].o.rx) + " expected a game lately, down from " + r1(P.shrink[0].o.x) + ".");
+      if (bits.length) h += '<p class="small" style="margin:6px 0 0">' + bits.join(" ") + "</p>";
+      h += '<p class="small muted" style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)">' + P.season + " season through week " + P.last + ". “Lately” is each player’s last four games.</p>";
+    }
+    h += "</div>";
+    h += '<p class="small wfkey" style="margin:10px 2px 0"><span><i class="wkldup"></i>Scored at least his work</span><span><i class="wklddn"></i>Scored less</span><span><i class="wkldna"></i>Didn’t play</span></p>';
+    if (P.mine.length) {
+      const stt = P.hasSlots ? P.mine.filter(r => r.p.slot === "start") : P.mine, bn = P.hasSlots ? P.mine.filter(r => r.p.slot !== "start") : [];
+      h += "<h3>" + (P.hasSlots ? "Your starters" : "Your team") + '</h3><ul class="plist">' + stt.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>";
+      if (bn.length) h += '<details style="margin-top:8px"><summary class="small" style="cursor:pointer;padding:6px 2px">Show your bench (' + bn.length + ")</summary>" + '<ul class="plist">' + bn.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul></details>";
+    }
+    h += "<h3>Due for more: buy low</h3>" + (P.buy.length ? '<p class="small" style="margin:-2px 2px 8px">On other teams, getting starter-level work but scoring well below it. Their owners see the points, not the work, and may sell cheap.</p><ul class="plist">' +
+      P.buy.map(r => row(r.p, right(r.o), line(r, owner(r)))).join("") + "</ul>"
+      : '<div class="card"><p class="small" style="margin:0">No player on another team is far behind his work right now.</p></div>');
+    if (P.sell.length) h += "<h3>Scoring above their work: sell high</h3>" + '<p class="small" style="margin:-2px 2px 8px">Yours, scoring well above what their work usually brings. Long touchdowns and huge gains don’t repeat as reliably as the work does.</p><ul class="plist">' +
+      P.sell.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>";
+    h += "<h3>Roles growing</h3>" + (P.grow.length ? '<p class="small" style="margin:-2px 2px 8px">Rostered players whose work over their last four games is well above their season, now at a starter’s level. Roles change before points do.</p><ul class="plist">' +
+      P.grow.map(r => row(r.p, right(r.o), line(r, owner(r)))).join("") + "</ul>"
+      : '<div class="card"><p class="small" style="margin:0">No rostered player’s work has jumped lately.</p></div>');
+    h += "<h3>Free agents getting work</h3>" + (P.fa.length ? '<p class="small" style="margin:-2px 2px 8px">Still free in your league, with about a starter’s work over their last four games.</p><ul class="plist">' +
+      P.fa.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>" + '<div class="actions" style="margin-top:8px">' + extBtn(waiverUrl(L), "Add players in " + siteName(L)) + "</div>"
+      : '<div class="card"><p class="small" style="margin:0">No free agent is getting a starter’s work right now.</p></div>');
+    const lead = ["QB", "RB", "WR", "TE"].filter(p => P.lead[p].length);
+    if (lead.length) {
+      h += '<h3>Most work in your league</h3><p class="small" style="margin:-2px 2px 8px">Rostered players with the most expected points a game over their last four games.</p>';
+      lead.forEach(pos => { h += '<p class="small" style="margin:10px 2px 4px"><b>' + pos + "</b></p>" + '<ul class="plist">' + P.lead[pos].map(r => row(r.p, right(r.o), posTag(r.p) + "Expected " + r1(r.o.x) + " a game this season, scored " + r1(r.o.a) + " · " + esc(r.o.pos) + r.o.rr + " by work lately" + owner(r))).join("") + "</ul>"; });
+    }
+    if (n > 1) {
+      const mx = Math.max(1, ...P.teams.map(x => x.x));
+      h += '<h3>Every team’s lineup work</h3><p class="small" style="margin:-2px 2px 8px">Each team’s best lineup by recent work, players ruled out left aside: expected points a game over their last four games, and what they scored.</p>' +
+        '<div class="card" style="padding:4px 0;overflow-x:auto"><table class="otable"><tbody>' + P.teams.map(x => '<tr class="' + (x.t === P.me ? "me" : "") + '"><td><b>' + x.rk + "</b></td><td><b>" + esc(x.t.name) + "</b><small>scored " + r1(x.a) + " (" + sg(x.a - x.x) + ")</small></td>" +
+          '<td class="obar"><span style="width:' + Math.round(x.x / mx * 100) + '%"></span></td><td class="onum">' + r1(x.x) + "</td></tr>").join("") + "</tbody></table></div>";
+    }
+    const wt = pos => { const w = P.W[pos]; return pos === "QB" ? r1(w[0]) + " a pass and " + r1(w[1]) + " a carry" : r1(w[0]) + " a carry and " + r1(w[1]) + " a target"; };
+    h += '<p class="small muted" style="margin:10px 4px 0">Worked out fresh from every game this season' + (Number(L.detail.tep) ? ", TE catch bonus included" : "") + ". What work is worth in your league right now: QBs " + wt("QB") + "; RBs " + wt("RB") + "; WRs " + wt("WR") + "; TEs " + wt("TE") +
+      ". Rates are scaled so expected points add up to the points really scored at each position. Players need four games. “By work” and “by points” rank every NFL player at his position per game. Due for more = 20% and 2.5 points a game below his work with near-starter work; big plays = 20% and 2.5 above; a role change = his last four games 20% and 2.5 points off his season. Kickers and defenses are left out.</p>";
+    h += '<button type="button" class="btn ghost" data-wkldtdl="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Touchdown luck: who’s due for more scores</button>';
+    body.innerHTML = h;
+    wireRows(body);
+    body.querySelectorAll("[data-wkldtdl]").forEach(b => b.addEventListener("click", () => openTdLuck(L)));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t add up the workloads: ' + esc(e.message) + "</div>"; }
 }
 
 /* ===================== Rest watch: NFL teams that may rest starters during your fantasy playoffs ===================== */
@@ -12814,6 +13022,7 @@ async function edgeDynasty(L, el){
     '<p class="small muted" style="margin:8px 4px 0">Change in FantasyCalc dynasty value over 30 days. Older players spiking in value are your best sell-high chances.</p>' +
     '<button type="button" class="btn ghost" data-vmopen="1" style="width:100%;margin-top:10px"><i class=ic-bars aria-hidden=true></i> Value movers: every team’s month, buy-low targets</button>' +
     '<button type="button" class="btn ghost" data-tdlopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Touchdown luck: buy the unlucky, sell the lucky</button>' +
+    '<button type="button" class="btn ghost" data-wkldopen="1" style="width:100%;margin-top:10px"><i class=ic-pulse aria-hidden=true></i> Workload: buy the work, sell the big plays</button>' +
     '<button type="button" class="btn ghost" data-rwopen="1" style="width:100%;margin-top:10px"><i class=ic-star aria-hidden=true></i> Rookie watch: this year’s class in your league</button>' +
     (L.meta.platform === "flea" ? '<button type="button" class="btn ghost" data-hbopen="1" style="width:100%;margin-top:10px"><i class=ic-compass aria-hidden=true></i> How teams were built: draft, trades or waivers</button>' : "") +
     (["flea", "sleeper"].includes(L.meta.platform) ? '<button type="button" class="btn ghost" data-pbopen="1" style="width:100%;margin-top:10px"><i class=ic-list aria-hidden=true></i> Pick bank: who owns every future pick</button>' : "");
@@ -12831,6 +13040,7 @@ async function edgeDynasty(L, el){
   const dcb = el.querySelector("#dcBtn"); if (dcb) dcb.addEventListener("click", () => openDraftCenter(L));
   el.querySelectorAll("[data-vmopen]").forEach(b => b.addEventListener("click", () => openValueMovers(L)));
   el.querySelectorAll("[data-tdlopen]").forEach(b => b.addEventListener("click", () => openTdLuck(L)));
+  el.querySelectorAll("[data-wkldopen]").forEach(b => b.addEventListener("click", () => openWorkload(L)));
   el.querySelectorAll("[data-rwopen]").forEach(b => b.addEventListener("click", () => openRookieWatch(L)));
   el.querySelectorAll("[data-hbopen]").forEach(b => b.addEventListener("click", () => openHowBuilt(L)));
   el.querySelectorAll("[data-pbopen]").forEach(b => b.addEventListener("click", () => openPickBank(L)));
