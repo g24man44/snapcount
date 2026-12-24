@@ -20,6 +20,7 @@
 .ic-bars{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2020V11M12%2020V4M19%2020v-6%22%2F%3E%3C%2Fsvg%3E")}
 .ic-trophy{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%204h8v5.5a4%204%200%200%201-8%200V4zM8%206.5H5.2A3%203%200%200%200%208%2010.5M16%206.5h2.8a3%203%200%200%201-2.8%204M12%2013.5V17M8.5%2020h7%22%2F%3E%3C%2Fsvg%3E")}
 .ic-compass{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%2F%3E%3Cpath%20d%3D%22M15.5%208.5l-2%205-5%202%202-5z%22%2F%3E%3C%2Fsvg%3E")}
+.ic-shield{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203l7.5%203v5.5c0%204.4-3.1%208.1-7.5%209.5-4.4-1.4-7.5-5.1-7.5-9.5V6L12%203z%22%2F%3E%3Cpath%20d%3D%22M9%2012l2%202%204-4%22%2F%3E%3C%2Fsvg%3E")}
 .ic-target{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224.5%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%22.8%22%20fill%3D%22black%22%2F%3E%3C%2Fsvg%3E")}
 .ic-scale{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%204v16M7%2020h10M5%207h14M5%207l-3%206.5a3%203%200%200%200%206%200zM19%207l-3%206.5a3%203%200%200%200%206%200z%22%2F%3E%3C%2Fsvg%3E")}
 .ic-medic{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9.5%204h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z%22%2F%3E%3C%2Fsvg%3E")}
@@ -368,6 +369,12 @@ form.add{display:flex;flex-direction:column;gap:10px}
 .wklddn{background:color-mix(in srgb,var(--muted) 45%,var(--surface))}
 .wkldna{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .wkldbars .wkldna{height:3px;box-shadow:none;background:var(--line)}
+.dfxbars{display:inline-flex;align-items:flex-end;gap:3px;height:26px;vertical-align:middle}
+.dfxbars i,.dfxkey i{display:inline-block;width:8px;border-radius:2px}
+.dfxkey i{height:11px}
+.dfxez{background:var(--ok)}.dfxhd{background:var(--bad)}.dfxav{background:color-mix(in srgb,var(--muted) 45%,var(--surface))}
+.dfxnx{height:26px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}.dfxnx.dfxez{box-shadow:inset 0 0 0 1.5px var(--ok);background:var(--ok-soft)}.dfxnx.dfxhd{box-shadow:inset 0 0 0 1.5px var(--bad);background:var(--bad-soft)}
+.dfxnext{font-size:12px;color:var(--muted);margin-left:6px;vertical-align:middle}
 .otable .obar{width:28%}
 .otable .obar span{display:block;height:7px;border-radius:999px;background:var(--accent);min-width:3px}
 .otable .onum{text-align:right;font-weight:800;white-space:nowrap;padding-right:14px}
@@ -2446,6 +2453,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="rwBtn2"><i class=ic-calendar aria-hidden=true></i>Rest watch: NFL teams that may sit starters</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="tdlBtn"><i class=ic-target aria-hidden=true></i>Touchdown luck: who’s due for more</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="wkldBtn"><i class=ic-pulse aria-hidden=true></i>Workload: who’s earning his points</button>');
+    if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="dfxBtn"><i class=ic-shield aria-hidden=true></i>Defenses faced: who had it easy</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="pvpBtn"><i class=ic-scale aria-hidden=true></i>Price vs production: who the market has wrong</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hncBtn"><i class=ic-flame aria-hidden=true></i>Hot and cold: who’s trending</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="wfBtn"><i class=ic-bars aria-hidden=true></i>Weekly finishes: who you can count on</button>');
@@ -2469,7 +2477,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "pvpBtn", "tdlBtn", "wkldBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "pvpBtn", "tdlBtn", "wkldBtn", "dfxBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2548,6 +2556,7 @@ function renderLeague(v, L){
   const tdb = v.querySelector("#tdlBtn"); if (tdb) tdb.addEventListener("click", () => openTdLuck(L));
   const wkb = v.querySelector("#wkldBtn"); if (wkb) wkb.addEventListener("click", () => openWorkload(L));
   const pvb = v.querySelector("#pvpBtn"); if (pvb) pvb.addEventListener("click", () => openPriceProd(L));
+  const dfb = v.querySelector("#dfxBtn"); if (dfb) dfb.addEventListener("click", () => openDefFaced(L));
   const rwb2 = v.querySelector("#rwBtn2"); if (rwb2) rwb2.addEventListener("click", () => openRestWatch(L));
   const kdb = v.querySelector("#kdBtn"); if (kdb) kdb.addEventListener("click", () => openKD(L));
   const pmb = v.querySelector("#pmBtn"); if (pmb) pmb.addEventListener("click", () => openPoSched(L));
@@ -7179,6 +7188,7 @@ async function edgeWaivers(L, el){
     '<button type="button" class="btn ghost" data-hncopen="1" style="width:100%;margin-top:8px"><i class=ic-flame aria-hidden=true></i> Hot and cold: who’s trending and why</button>' +
     '<button type="button" class="btn ghost" data-tdlopen="1" style="width:100%;margin-top:8px"><i class=ic-target aria-hidden=true></i> Touchdown luck: who’s due for more, who’s running hot</button>' +
     '<button type="button" class="btn ghost" data-wkldopen="1" style="width:100%;margin-top:8px"><i class=ic-pulse aria-hidden=true></i> Workload: who’s getting the work, whose role is growing</button>' +
+    '<button type="button" class="btn ghost" data-dfxopen="1" style="width:100%;margin-top:8px"><i class=ic-shield aria-hidden=true></i> Defenses faced: who had it easy, who did it the hard way</button>' +
     (kdHasDst(d) || kdHasK(d) ? '<button type="button" class="btn ghost" data-kdopen="1" style="width:100%;margin-top:8px"><i class=ic-target aria-hidden=true></i> Kickers and defenses: who to start and stream</button>' : "") +
     (L.meta.platform === "flea" ? '<button type="button" class="btn ghost" data-wvopen="1" style="width:100%;margin-top:8px"><i class=ic-swap aria-hidden=true></i> Waiver report: who’s winning the waiver wire</button>' : "");
   // 3. role risers
@@ -7216,6 +7226,7 @@ async function edgeWaivers(L, el){
   el.querySelectorAll("[data-hncopen]").forEach(b => b.addEventListener("click", () => openHotCold(L)));
   el.querySelectorAll("[data-tdlopen]").forEach(b => b.addEventListener("click", () => openTdLuck(L)));
   el.querySelectorAll("[data-wkldopen]").forEach(b => b.addEventListener("click", () => openWorkload(L)));
+  el.querySelectorAll("[data-dfxopen]").forEach(b => b.addEventListener("click", () => openDefFaced(L)));
   el.querySelectorAll("[data-kdopen]").forEach(b => b.addEventListener("click", () => openKD(L)));
   el.querySelectorAll("[data-wvopen]").forEach(b => b.addEventListener("click", () => openWaiverReport(L)));
 }
@@ -10976,11 +10987,243 @@ async function openWorkload(L){
     const wt = pos => { const w = P.W[pos]; return pos === "QB" ? r1(w[0]) + " a pass and " + r1(w[1]) + " a carry" : r1(w[0]) + " a carry and " + r1(w[1]) + " a target"; };
     h += '<p class="small muted" style="margin:10px 4px 0">Worked out fresh from every game this season' + (Number(L.detail.tep) ? ", TE catch bonus included" : "") + ". What work is worth in your league right now: QBs " + wt("QB") + "; RBs " + wt("RB") + "; WRs " + wt("WR") + "; TEs " + wt("TE") +
       ". Rates are scaled so expected points add up to the points really scored at each position. Players need four games. “By work” and “by points” rank every NFL player at his position per game. Due for more = 20% and 2.5 points a game below his work with near-starter work; big plays = 20% and 2.5 above; a role change = his last four games 20% and 2.5 points off his season. Kickers and defenses are left out.</p>";
-    h += '<button type="button" class="btn ghost" data-wkldtdl="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Touchdown luck: who’s due for more scores</button>';
+    h += '<button type="button" class="btn ghost" data-wkldtdl="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Touchdown luck: who’s due for more scores</button>' +
+      '<button type="button" class="btn ghost" data-wklddfx="1" style="width:100%;margin-top:8px"><i class=ic-shield aria-hidden=true></i> Defenses faced: who had it easy</button>';
     body.innerHTML = h;
     wireRows(body);
     body.querySelectorAll("[data-wkldtdl]").forEach(b => b.addEventListener("click", () => openTdLuck(L)));
+    body.querySelectorAll("[data-wklddfx]").forEach(b => b.addEventListener("click", () => openDefFaced(L)));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t add up the workloads: ' + esc(e.message) + "</div>"; }
+}
+
+/* ===================== Defenses faced: who had it easy, who did it the hard way ===================== */
+// Every game this season, each QB/RB/WR/TE's points next to how much the defense he faced gives up to his position
+// (/api/allowed: every NFL player at that position against that defense, all season, in this league's format). The
+// game being judged is left out of its own defense's number, so one huge game can't make a defense look soft.
+// A defense that gives up 20% more than average moves a player's expected points by 12% (60% of the gap, since a
+// season of defense numbers is part noise), capped at 25% down or 30% up, the same scale as Playoff matchups.
+// Adjusted points = what he scored divided by that factor: roughly what he'd have scored against average defenses.
+async function dfxPlan(L){
+  const d = L.detail, me = d.teams.find(t => t.mine), st = await getState();
+  const season = L.meta.season || st.league_season || st.season;
+  const last = Math.min(18, (st.season_type === "post" ? 19 : st.week || 1) - 1);
+  if (st.season_type === "pre" || last < 4) return {last, few: true};
+  const ws = []; for (let w = 1; w <= last; w++) ws.push(w);
+  const [weeks, allowed, sch] = await Promise.all([
+    Promise.all(ws.map(w => weekStats(season, w, w >= last - 1))),
+    Promise.all(ws.map(w => api("/api/allowed?season=" + season + "&week=" + w + "&v=2").catch(() => null))),
+    api("/api/nflsched?season=" + season).catch(() => null),
+    getPlayers()
+  ]);
+  if (!sch || !sch.weeks) throw new Error("the NFL schedule didn’t load");
+  await Promise.all(d.teams.map(t => rosterFor(L, t).catch(() => null)));
+  ensureSidIndex();
+  const col = ({ppr: 0, half: 1, std: 2})[d.scoring] ?? scoringCol(L), tep = Number(d.tep) || 0, SKILL = ["QB", "RB", "WR", "TE"];
+  // Each week's opponent for every NFL team.
+  const S = {};
+  for (const w in sch.weeks) { const m = S[w] = {}; for (const t in sch.weeks[w]) { const o = sch.weeks[w][t]; m[tnorm(t)] = {o: tnorm(o.replace("@", "")), home: o[0] !== "@"}; } }
+  // What every defense gave up to each position, week by week.
+  const DA = {}, tot = {}, cnt = {};
+  allowed.forEach((r, i) => {
+    if (!r || !r.teams) return;
+    const w = ws[i];
+    for (const t in r.teams) for (const pos of SKILL) {
+      const v = r.teams[t][pos]; if (!v) continue;
+      const x = (DA[tnorm(t)] = DA[tnorm(t)] || {}), a = (x[pos] = x[pos] || {sum: 0, n: 0, w: {}});
+      a.sum += v[col]; a.n++; a.w[w] = v[col];
+      tot[pos] = (tot[pos] || 0) + v[col]; cnt[pos] = (cnt[pos] || 0) + 1;
+    }
+  });
+  const lg = {}; SKILL.forEach(pos => { lg[pos] = cnt[pos] ? tot[pos] / cnt[pos] : 0; });
+  const fOf = r => clamp(1 + 0.6 * (r - 1), 0.75, 1.3);
+  // A defense's number for one game: its season with that game left out.
+  const factor = (D, pos, w) => {
+    const a = DA[D] && DA[D][pos]; if (!a || !lg[pos]) return null;
+    const own = a.w[w], n = a.n - (own != null ? 1 : 0); if (n < 3) return null;
+    return {f: fOf((a.sum - (own || 0)) / n / lg[pos]), pct: ((a.sum - (own || 0)) / n / lg[pos] - 1) * 100};
+  };
+  // Defenses ranked by what they give up to each position all season (1 = gives up the most).
+  const rank = {}, dlist = {};
+  SKILL.forEach(pos => {
+    const xs = Object.keys(DA).filter(t => DA[t][pos] && DA[t][pos].n >= 3).map(t => ({t, v: DA[t][pos].sum / DA[t][pos].n})).sort((a, b) => b.v - a.v);
+    xs.forEach((x, i) => { rank[x.t + "|" + pos] = i + 1; x.pct = lg[pos] ? (x.v / lg[pos] - 1) * 100 : 0; x.r = i + 1; });
+    dlist[pos] = xs;
+  });
+  const nDef = Math.max(1, ...SKILL.map(p => dlist[p].length));
+  const games = {}, got = [];
+  weeks.forEach((wk, i) => {
+    if (!wk || !wk.players || !Object.keys(wk.players).length) return;
+    const w = ws[i];
+    got.push(w);
+    for (const id in wk.players) {
+      const r = wk.players[id], q = players && players[id]; if (!r || !r[3] || !q || !SKILL.includes(q[1]) || !q[2]) continue;
+      if (!(r[4] > 0) && !r[9] && !r[5] && !r[13]) continue;
+      const g = (S[w] || {})[tnorm(q[2])]; if (!g) continue; // his team was off that week: he must have played for another team
+      const fx = factor(g.o, q[1], w); if (!fx) continue;
+      let v = r[col] || 0; if (q[1] === "TE" && tep) v += tep * (r[6] || 0);
+      (games[id] = games[id] || []).push({w, o: g.o, home: g.home, f: fx.f, pct: fx.pct, v, adj: v / fx.f, dr: rank[g.o + "|" + q[1]] || null});
+    }
+  });
+  if (got.length < 4) return {last, few: true};
+  const lastW = got[got.length - 1], mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
+  // Next week's opponent, judged on its whole season.
+  const nextW = lastW < 18 ? lastW + 1 : null;
+  const R = {};
+  for (const id in games) {
+    const gs = games[id]; if (gs.length < 4) continue;
+    const q = players[id], pos = q[1];
+    const o = {pos, g: gs.length, a: mean(gs.map(g => g.v)), adj: mean(gs.map(g => g.adj)), ease: mean(gs.map(g => g.f)), pct: mean(gs.map(g => g.pct)), gs, lastW: gs[gs.length - 1].w};
+    o.diff = o.adj - o.a; o.fresh = o.lastW >= lastW - 1;
+    const rec = gs.slice(-4); o.rease = mean(rec.map(g => g.f));
+    const ng = nextW && (S[nextW] || {})[tnorm(q[2])];
+    if (ng) { const a = DA[ng.o] && DA[ng.o][pos]; o.next = {w: nextW, o: ng.o, home: ng.home, f: a && a.n >= 3 && lg[pos] ? fOf(a.sum / a.n / lg[pos]) : 1, dr: rank[ng.o + "|" + pos] || null}; }
+    else if (nextW && S[nextW] && Object.keys(S[nextW]).length) o.next = {w: nextW, bye: true};
+    R[id] = o;
+  }
+  // Ranks at each position per game: adjusted, as scored, and how easy the schedule was (1 = easiest).
+  const avgs = {QB: [], RB: [], WR: [], TE: []};
+  SKILL.forEach(pos => {
+    const list = Object.keys(R).filter(id => R[id].pos === pos);
+    list.slice().sort((a, b) => R[b].adj - R[a].adj).forEach((id, i) => { R[id].ar = i + 1; });
+    list.slice().sort((a, b) => R[b].a - R[a].a).forEach((id, i) => { R[id].rr = i + 1; });
+    list.slice().sort((a, b) => R[b].ease - R[a].ease).forEach((id, i) => { R[id].er = i + 1; });
+    avgs[pos] = list.map(id => R[id].a);
+  });
+  const C = wfCuts(L, avgs);
+  const cut = o => Math.max(0.6, 0.04 * Math.max(o.a, 6));
+  for (const id in R) {
+    const o = R[id], v = [];
+    if (o.diff <= -cut(o)) v.push(["Padded by easy defenses", "warn"]);
+    else if (o.diff >= cut(o)) v.push(["Better than his numbers", "ok"]);
+    else v.push(["Fair schedule", ""]);
+    if (o.next && !o.next.bye) { if (o.next.f >= 1.1) v.push(["Easy matchup next", "ok"]); else if (o.next.f <= 0.9) v.push(["Tough matchup next", "warn"]); }
+    o.v = v;
+  }
+  const out = p => /^(ir|injured reserve|pup|sus|suspended|out|o)$/i.test(String(p.inj || "")) || p.slot === "ir";
+  const rowOf = (p, t) => { if (!p.name || !SKILL.includes(p.pos)) return null; const sid = sleeperKey(L, p); if (!sid || !R[sid] || R[sid].pos !== p.pos) return null; return {p, t, sid, o: R[sid]}; };
+  const hasSlots = d.teams.some(t => (t.roster || []).some(p => p.slot === "start"));
+  const slots = leagueSlots(L);
+  const teams = d.teams.map(t => {
+    const rows = (t.roster || []).map(p => rowOf(p, t)).filter(Boolean), by = new Map(rows.map(r => [r.p, r]));
+    const pool = (t.roster || []).filter(p => by.has(p));
+    const bl = bestLineup(pool, slots, p => by.get(p).o.adj), br = bestLineup(pool, slots, p => by.get(p).o.a);
+    const lu = bl.list.filter(x => x.p).map(x => by.get(x.p));
+    return {t, rows, lu, adj: bl.total, raw: br.total, ease: mean(lu.map(r => r.o.ease))};
+  });
+  teams.slice().sort((a, b) => b.raw - a.raw).forEach((x, i) => { x.rrk = i + 1; });
+  teams.slice().sort((a, b) => b.ease - a.ease).forEach((x, i) => { x.erk = i + 1; });
+  teams.sort((a, b) => b.adj - a.adj).forEach((x, i) => { x.rk = i + 1; });
+  const mineT = teams.find(x => x.t === me);
+  const mine = mineT ? mineT.rows.slice().sort((a, b) => (hasSlots ? (b.p.slot === "start") - (a.p.slot === "start") : 0) || b.o.adj - a.o.adj) : [];
+  const has = (r, k) => r.o.v.some(v => v[0] === k);
+  const buy = [];
+  teams.forEach(x => x.rows.forEach(r => {
+    if (x.t === me || out(r.p) || !r.o.fresh) return;
+    if (has(r, "Better than his numbers") && r.o.ar <= Math.round(C[r.o.pos].start * 1.5)) buy.push(r);
+  }));
+  buy.sort((a, b) => b.o.diff - a.o.diff);
+  const sell = mine.filter(r => has(r, "Padded by easy defenses")).sort((a, b) => a.o.diff - b.o.diff);
+  // Free agents scoring like starters once their schedule is taken out.
+  const taken = rosteredSet(L), fa = [];
+  for (const id in R) {
+    const q = players[id], o = R[id]; if (!q[2] || !o.fresh) continue;
+    if (L.meta.platform === "sleeper" ? taken.has("id:" + id) : taken.has(norm(q[0]) + "|" + q[1])) continue;
+    if (o.ar > Math.round(C[o.pos].start * 1.25) || has({o}, "Padded by easy defenses")) continue;
+    fa.push({p: {id, name: q[0], pos: q[1], team: q[2], inj: q[3], injPart: q[4]}, sid: id, o});
+  }
+  fa.sort((a, b) => a.o.ar / C[a.o.pos].start - b.o.ar / C[b.o.pos].start);
+  return {last: lastW, got, season, C, lg, dlist, nDef, nextW, hasSlots, me, teams, mineT, mine, buy: buy.slice(0, 8), sell, fa: fa.slice(0, 8)};
+}
+function dfxStrip(o){
+  // One bar a game, height = points: green = a defense that gives up more than usual to his position, red = less.
+  // The outlined bar at the end is his next game.
+  const cls = f => f >= 1.06 ? "dfxez" : f <= 0.94 ? "dfxhd" : "dfxav", mx = Math.max(1, ...o.gs.map(g => g.v));
+  const bars = o.gs.map(g => '<i class="' + cls(g.f) + '" style="height:' + Math.max(8, Math.round(Math.max(0, g.v) / mx * 100)) + '%" title="Week ' + g.w + ": " + (g.home ? "vs " : "at ") + g.o + ", gives up " + Math.abs(Math.round(g.pct)) + "% " + (g.pct >= 0 ? "more" : "less") + " than average; scored " + g.v.toFixed(1) + ", about " + g.adj.toFixed(1) + ' against an average defense"></i>').join("");
+  const n = o.next;
+  const nx = n ? (n.bye ? '<i class="dfxnx" title="Week ' + n.w + ': bye"></i>' : '<i class="dfxnx ' + cls(n.f) + '" title="Next: week ' + n.w + (n.home ? " vs " : " at ") + n.o + '"></i>') : "";
+  const lbl = n ? '<span class="dfxnext">' + (n.bye ? "Week " + n.w + ": bye" : "Next: " + (n.home ? "vs " : "@") + esc(n.o) + (n.dr ? " (" + n.dr + (n.dr === 1 ? "st" : n.dr === 2 ? "nd" : n.dr === 3 ? "rd" : "th") + " most allowed)" : "")) + "</span>" : "";
+  return '<span style="display:block;margin-top:6px"><span class="dfxbars" aria-hidden="true">' + bars + nx + "</span>" + lbl + "</span>";
+}
+async function openDefFaced(L){
+  const body = openSheetShell("Defenses faced");
+  body.innerHTML = '<p class="spin">Lining up every game against the defense it came against…</p>';
+  try {
+    const P = await dfxPlan(L);
+    if (P.few) { body.innerHTML = '<div class="card"><p style="margin:0">Defenses faced needs at least four weeks of games. Check back after week 4.</p></div>'; return; }
+    const r1 = x => (Math.round(x * 10) / 10).toFixed(1), sg = x => (x > 0.04 ? "+" : x < -0.04 ? "−" : "") + r1(Math.abs(x));
+    const ordinal = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ({1: "st", 2: "nd", 3: "rd"})[n % 10] || "th");
+    const pc = x => (x >= 0.5 ? "+" : x <= -0.5 ? "−" : "") + Math.abs(Math.round(x)) + "%";
+    const tag = (txt, t) => '<span class="chip' + (t ? " " + t : "") + '" style="padding:4px 8px;white-space:normal">' + txt + "</span>";
+    const row = (p, right, sub) => miniRow(p, right, sub).replace("<small>", '<small style="white-space:normal">');
+    const right = o => '<span class="avg">' + r1(o.adj) + "<small>adjusted</small></span>";
+    const sched = o => o.pct >= 2 ? "easy" : o.pct <= -2 ? "tough" : "about average";
+    const line = (r, extra) => {
+      const o = r.o, cnt = o.gs.length;
+      return posTag(r.p) + "Scored <b>" + r1(o.a) + "</b> a game against " + sched(o) + " defenses (" + pc(o.pct) + " for " + esc(o.pos) + "s); about <b>" + r1(o.adj) + "</b> against average ones (" + sg(o.diff) + ")" +
+        " · " + esc(o.pos) + o.ar + " adjusted, " + esc(o.pos) + o.rr + " as scored · " + cnt + " games" + (o.fresh ? "" : " · last played week " + o.lastW) +
+        dfxStrip(o) +
+        '<span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + o.v.map(v => tag(esc(v[0]), v[1])).join("") + "</span>" + (extra || "");
+    };
+    const owner = r => '<span style="display:block;margin-top:4px">' + (r.t === P.me ? "<b>Yours</b>" : "On " + esc(r.t.name)) + "</span>";
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Every game this season next to how much that defense gives up to the player’s position, so you can see who piled up points against soft defenses and who did it the hard way. Adjusted points are roughly what each player would have scored a game against average defenses, in your league’s scoring.</p>';
+    const M = P.mineT, n = P.teams.length;
+    h += '<div class="card heroCard">';
+    if (!M || !M.rows.length) h += '<p style="margin:0"><b>Your players don’t have four games yet.</b></p>';
+    else {
+      const ez = M.ease >= 1.02 ? "an easy" : M.ease <= 0.98 ? "a tough" : "an about average";
+      h += '<p style="margin:0"><b>Your best lineup has faced ' + ez + " set of defenses" + (n > 1 ? ", the " + ordinal(M.erk) + " easiest of " + n + " teams" : "") + ". Against average defenses it scores about " + r1(M.adj) + " a game" + (n > 1 ? ", " + ordinal(M.rk) + " in your league (" + ordinal(M.rrk) + " as scored)" : "") + ".</b></p>";
+      const bits = [];
+      const best = M.rows.filter(r => r.o.v[0][0] === "Better than his numbers").sort((a, b) => b.o.diff - a.o.diff)[0];
+      if (best) bits.push(esc(best.p.name) + " has done it the hard way: " + r1(best.o.a) + " a game against tough defenses, about " + r1(best.o.adj) + " against average ones. Better than his numbers look.");
+      if (P.sell[0]) bits.push(esc(P.sell[0].p.name) + "’s " + r1(P.sell[0].o.a) + " a game came against soft defenses; about " + r1(P.sell[0].o.adj) + " against average ones. Others may pay for the raw numbers.");
+      const nx = M.lu.filter(r => r.o.next && !r.o.next.bye);
+      const ez2 = nx.filter(r => r.o.next.f >= 1.1).map(r => esc(r.p.name)), hd = nx.filter(r => r.o.next.f <= 0.9).map(r => esc(r.p.name));
+      if (P.nextW && (ez2.length || hd.length)) bits.push("Week " + P.nextW + ": " + (ez2.length ? ez2.slice(0, 3).join(", ") + (ez2.length > 1 ? " have" : " has") + " an easy matchup" : "") + (ez2.length && hd.length ? "; " : "") + (hd.length ? hd.slice(0, 3).join(", ") + (hd.length > 1 ? " face" : " faces") + " a tough one" : "") + ".");
+      if (bits.length) h += '<p class="small" style="margin:6px 0 0">' + bits.join(" ") + "</p>";
+      h += '<p class="small muted" style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)">' + P.season + " season through week " + P.last + ".</p>";
+    }
+    h += "</div>";
+    h += '<p class="small wfkey dfxkey" style="margin:10px 2px 0"><span><i class="dfxez"></i>Easy defense</span><span><i class="dfxav"></i>Average</span><span><i class="dfxhd"></i>Tough defense</span><span><i class="dfxnx"></i>Next game</span></p><p class="small muted" style="margin:4px 2px 0">One bar a game; taller bars are bigger scores.</p>';
+    if (P.mine.length) {
+      const stt = P.hasSlots ? P.mine.filter(r => r.p.slot === "start") : P.mine, bn = P.hasSlots ? P.mine.filter(r => r.p.slot !== "start") : [];
+      h += "<h3>" + (P.hasSlots ? "Your starters" : "Your team") + '</h3><ul class="plist">' + stt.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>";
+      if (bn.length) h += '<details style="margin-top:8px"><summary class="small" style="cursor:pointer;padding:6px 2px">Show your bench (' + bn.length + ")</summary>" + '<ul class="plist">' + bn.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul></details>";
+    }
+    h += "<h3>Better than their numbers: buy</h3>" + (P.buy.length ? '<p class="small" style="margin:-2px 2px 8px">On other teams, starter-level once their schedule is taken out, after facing tougher defenses than most. Their owners see the raw points.</p><ul class="plist">' +
+      P.buy.map(r => row(r.p, right(r.o), line(r, owner(r)))).join("") + "</ul>" +
+      '<div class="tlist" style="margin-top:8px">' + P.buy.slice(0, 3).map(r => '<button type="button" class="btn ghost" data-dfxbuy="' + esc(String(r.t.id)) + "|" + esc(String(r.p.id)) + '"><i class=ic-swap aria-hidden=true></i>Trade for ' + esc(r.p.name) + "</button>").join("") + "</div>"
+      : '<div class="card"><p class="small" style="margin:0">No starter-level player on another team has been held back much by his schedule.</p></div>');
+    if (P.sell.length) h += "<h3>Padded by easy defenses: sell high</h3>" + '<p class="small" style="margin:-2px 2px 8px">Yours, with points that came against defenses softer than most. Schedules even out, so expect a little less from here.</p><ul class="plist">' +
+      P.sell.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>";
+    h += "<h3>Free agents who hold up</h3>" + (P.fa.length ? '<p class="small" style="margin:-2px 2px 8px">Still free in your league and scoring like starters even after their schedule is taken out.</p><ul class="plist">' +
+      P.fa.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>" + '<div class="actions" style="margin-top:8px">' + extBtn(waiverUrl(L), "Add players in " + siteName(L)) + "</div>"
+      : '<div class="card"><p class="small" style="margin:0">No free agent scores like a starter once his schedule is taken out.</p></div>');
+    // Defenses by position: who gives up the most and the least.
+    const POS = ["QB", "RB", "WR", "TE"].filter(p => P.dlist[p].length >= 6);
+    if (POS.length) {
+      const chip = (x, pos) => '<span class="sosx ' + (x.pct >= 0 ? "easy" : "hard") + '" style="min-width:52px" title="' + esc(x.t) + " gives up " + r1(x.v) + " a game to " + pos + "s, " + ordinal(x.r) + ' most"><small>' + ordinal(x.r) + "</small>" + esc(x.t) + "<small>" + pc(x.pct) + "</small></span>";
+      h += '<h3>Defenses by position</h3><p class="small" style="margin:-2px 2px 8px">Points a game every defense has given up to each position this season, against the average defense. Easiest five, then toughest five.</p><div class="card">' +
+        POS.map(pos => { const xs = P.dlist[pos]; return '<p class="small" style="margin:' + (pos === POS[0] ? "0" : "12px") + ' 0 0"><b>' + pos + "</b> · average " + r1(P.lg[pos]) + " a game</p>" +
+          '<div class="sosw">' + xs.slice(0, 5).map(x => chip(x, pos)).join("") + "</div>" + '<div class="sosw">' + xs.slice(-5).reverse().map(x => chip(x, pos)).join("") + "</div>"; }).join("") + "</div>";
+    }
+    if (n > 1) {
+      const mx = Math.max(1, ...P.teams.map(x => x.adj));
+      h += '<h3>Every team, schedule taken out</h3><p class="small" style="margin:-2px 2px 8px">Each team’s best lineup by adjusted points a game, players ruled out left aside, with where it ranks as scored and how easy its defenses have been.</p>' +
+        '<div class="card" style="padding:4px 0;overflow-x:auto"><table class="otable"><tbody>' + P.teams.map(x => '<tr class="' + (x.t === P.me ? "me" : "") + '"><td><b>' + x.rk + "</b></td><td><b>" + esc(x.t.name) + "</b><small>" + ordinal(x.rrk) + " as scored · " + ordinal(x.erk) + " easiest defenses</small></td>" +
+          '<td class="obar"><span style="width:' + Math.round(x.adj / mx * 100) + '%"></span></td><td class="onum">' + r1(x.adj) + "</td></tr>").join("") + "</tbody></table></div>";
+    }
+    h += '<p class="small muted" style="margin:10px 4px 0">Each game is judged by what its defense gave up to that position in every other game this season, so a big day can’t make its own defense look soft. A defense that gives up 20% more than average counts as 12% easier, since a season of defense numbers is part luck; no game counts more than 30% easier or 25% harder. Players need four games and are matched to their current NFL team (games from before a trade to a team that was off that week are left out). Ranks compare every NFL player at his position per game. “Better than his numbers” and “padded” = adjusted points at least 4% (and 0.6 a game) off what he scored, about the tenth of starters with the easiest and the toughest schedules. Kickers and defenses are left out.</p>';
+    h += '<button type="button" class="btn ghost" data-dfxpm="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Playoff matchups: who has the easy weeks ahead</button>' +
+      '<button type="button" class="btn ghost" data-dfxwk="1" style="width:100%;margin-top:8px"><i class=ic-pulse aria-hidden=true></i> Workload: who’s earning his points</button>';
+    body.innerHTML = h;
+    wireRows(body);
+    body.querySelectorAll("[data-dfxpm]").forEach(b => b.addEventListener("click", () => openPoSched(L)));
+    body.querySelectorAll("[data-dfxwk]").forEach(b => b.addEventListener("click", () => openWorkload(L)));
+    body.querySelectorAll("[data-dfxbuy]").forEach(b => b.addEventListener("click", () => {
+      const [tid, pid] = b.dataset.dfxbuy.split("|");
+      closeSheet(); const li = leagues.indexOf(L); if (tr.league !== li) { tr.ppr = null; tr.dyn = null; tr.keep = null; tr.hide = null; tr.target = null; } const tm = L.detail.teams.find(x => String(x.id) === tid), pl = tm && (tm.roster || []).find(x => String(x.id) === pid); tr.league = li; tr.mode = "grade"; tr.other = tm ? tm.id : tid; tr.give.clear(); tr.get = new Set([pl ? pl.id : pid]); tr.side = "get"; setTab("trade");
+    }));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t line up the defenses faced: ' + esc(e.message) + "</div>"; }
 }
 
 /* ===================== Price vs production: who the trade market has wrong ===================== */
