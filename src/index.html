@@ -375,6 +375,13 @@ form.add{display:flex;flex-direction:column;gap:10px}
 .dfxez{background:var(--ok)}.dfxhd{background:var(--bad)}.dfxav{background:color-mix(in srgb,var(--muted) 45%,var(--surface))}
 .dfxnx{height:26px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}.dfxnx.dfxez{box-shadow:inset 0 0 0 1.5px var(--ok);background:var(--ok-soft)}.dfxnx.dfxhd{box-shadow:inset 0 0 0 1.5px var(--bad);background:var(--bad-soft)}
 .dfxnext{font-size:12px;color:var(--muted);margin-left:6px;vertical-align:middle}
+.spxg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:6px;max-width:320px}
+.spxc{background:var(--surface2);border-radius:8px;padding:4px 8px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink);display:flex;flex-direction:column;line-height:1.3}
+.spxc small{font-size:10.5px;color:var(--muted);font-weight:600}
+.spxc.spxf{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.spxv{font-style:normal}.spxv.spxup{font-weight:800;color:var(--ok)}.spxv.spxnow{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.spxkey{display:inline-block;width:14px;height:11px;border-radius:3px}.spxkf{box-shadow:inset 0 0 0 1.5px var(--accent)}.spxku{text-decoration-thickness:2px;text-underline-offset:3px;color:var(--ink);font-variant-numeric:tabular-nums}
+.spxt th{font-size:11.5px;color:var(--muted);font-weight:600;padding:8px 6px 2px;text-align:right}.spxt th:first-child{text-align:left;padding-left:14px}.spxt .spxpos{color:var(--ok);font-weight:700}.spxt .spxneg{color:var(--bad);font-weight:700}
 .otable .obar{width:28%}
 .otable .obar span{display:block;height:7px;border-radius:999px;background:var(--accent);min-width:3px}
 .otable .onum{text-align:right;font-weight:800;white-space:nowrap;padding-right:14px}
@@ -2459,6 +2466,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="wfBtn"><i class=ic-bars aria-hidden=true></i>Weekly finishes: who you can count on</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="gbgBtn"><i class=ic-calendar aria-hidden=true></i>Game by game: where it’s won</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="fcBtn"><i class=ic-target aria-hidden=true></i>Floor or ceiling: lineup that wins</button>');
+    if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="splBtn"><i class=ic-compass aria-hidden=true></i>Splits and game script: home, road, night, lines</button>');
     if (d.teams.some(t => t.mine) && d.games.length) tiles.push('<button type="button" class="btn ghost" id="sxhBtn"><i class=ic-pulse aria-hidden=true></i>Stacks and hedges: who scores together</button>');
     if (d.teams.some(t => t.mine) && (kdHasDst(d) || kdHasK(d))) tiles.push('<button type="button" class="btn ghost" id="kdBtn"><i class=ic-target aria-hidden=true></i>Kickers and defenses</button>');
     if (d.teams.some(t => t.mine) && m.platform === "flea") tiles.push('<button type="button" class="btn ghost" id="rcBtn"><i class=ic-scale aria-hidden=true></i>Your report card</button>');
@@ -2477,7 +2485,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "pvpBtn", "tdlBtn", "wkldBtn", "dfxBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "splBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "pvpBtn", "tdlBtn", "wkldBtn", "dfxBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2557,6 +2565,7 @@ function renderLeague(v, L){
   const wkb = v.querySelector("#wkldBtn"); if (wkb) wkb.addEventListener("click", () => openWorkload(L));
   const pvb = v.querySelector("#pvpBtn"); if (pvb) pvb.addEventListener("click", () => openPriceProd(L));
   const dfb = v.querySelector("#dfxBtn"); if (dfb) dfb.addEventListener("click", () => openDefFaced(L));
+  const spb = v.querySelector("#splBtn"); if (spb) spb.addEventListener("click", () => openSplits(L));
   const rwb2 = v.querySelector("#rwBtn2"); if (rwb2) rwb2.addEventListener("click", () => openRestWatch(L));
   const kdb = v.querySelector("#kdBtn"); if (kdb) kdb.addEventListener("click", () => openKD(L));
   const pmb = v.querySelector("#pmBtn"); if (pmb) pmb.addEventListener("click", () => openPoSched(L));
@@ -7094,6 +7103,7 @@ async function edgeWeek(L, el){
   if (!/data-luopen/.test(h)) h += '<button type="button" class="btn ghost" data-luopen="1" style="width:100%;margin-top:10px"><i class=ic-pencil aria-hidden=true></i> Set your lineup</button>';
   if (g) h += '<button type="button" class="btn ghost" data-fcopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Floor or ceiling: the lineup that wins most often</button>';
   if (g) h += '<button type="button" class="btn ghost" data-sxhopen="1" style="width:100%;margin-top:10px"><i class=ic-pulse aria-hidden=true></i> Stacks and hedges: players who score together</button>';
+  h += '<button type="button" class="btn ghost" data-splopen="1" style="width:100%;margin-top:10px"><i class=ic-compass aria-hidden=true></i> Splits and game script: who the lines and the setting favor</button>';
   h += '<button type="button" class="btn ghost" data-wfopen="1" style="width:100%;margin-top:10px"><i class=ic-bars aria-hidden=true></i> Weekly finishes: which starters you can count on</button>';
   if (g) h += '<button type="button" class="btn ghost" data-gbgopen="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Game by game: which NFL games decide your matchup</button>';
   if (g) h += '<button type="button" class="btn ghost" data-blkopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Block your opponent: free agents they need</button>';
@@ -7108,6 +7118,7 @@ async function edgeWeek(L, el){
   el.querySelectorAll("[data-sxhopen]").forEach(b => b.addEventListener("click", () => openStacks(L)));
   el.querySelectorAll("[data-gbgopen]").forEach(b => b.addEventListener("click", () => openGameByGame(L)));
   el.querySelectorAll("[data-wfopen]").forEach(b => b.addEventListener("click", () => openWeeklyFinishes(L)));
+  el.querySelectorAll("[data-splopen]").forEach(b => b.addEventListener("click", () => openSplits(L)));
   el.querySelectorAll("[data-blkopen]").forEach(b => b.addEventListener("click", () => openBlock(L)));
   el.querySelectorAll("[data-gtdopen]").forEach(b => b.addEventListener("click", () => openGameTime(L)));
   el.querySelectorAll("[data-wxopen]").forEach(b => b.addEventListener("click", openWeather));
@@ -11214,16 +11225,289 @@ async function openDefFaced(L){
     }
     h += '<p class="small muted" style="margin:10px 4px 0">Each game is judged by what its defense gave up to that position in every other game this season, so a big day can’t make its own defense look soft. A defense that gives up 20% more than average counts as 12% easier, since a season of defense numbers is part luck; no game counts more than 30% easier or 25% harder. Players need four games and are matched to their current NFL team (games from before a trade to a team that was off that week are left out). Ranks compare every NFL player at his position per game. “Better than his numbers” and “padded” = adjusted points at least 4% (and 0.6 a game) off what he scored, about the tenth of starters with the easiest and the toughest schedules. Kickers and defenses are left out.</p>';
     h += '<button type="button" class="btn ghost" data-dfxpm="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Playoff matchups: who has the easy weeks ahead</button>' +
-      '<button type="button" class="btn ghost" data-dfxwk="1" style="width:100%;margin-top:8px"><i class=ic-pulse aria-hidden=true></i> Workload: who’s earning his points</button>';
+      '<button type="button" class="btn ghost" data-dfxwk="1" style="width:100%;margin-top:8px"><i class=ic-pulse aria-hidden=true></i> Workload: who’s earning his points</button>' +
+      '<button type="button" class="btn ghost" data-dfxspl="1" style="width:100%;margin-top:8px"><i class=ic-compass aria-hidden=true></i> Splits and game script: home, road, night and this week’s lines</button>';
     body.innerHTML = h;
     wireRows(body);
     body.querySelectorAll("[data-dfxpm]").forEach(b => b.addEventListener("click", () => openPoSched(L)));
     body.querySelectorAll("[data-dfxwk]").forEach(b => b.addEventListener("click", () => openWorkload(L)));
+    body.querySelectorAll("[data-dfxspl]").forEach(b => b.addEventListener("click", () => openSplits(L)));
     body.querySelectorAll("[data-dfxbuy]").forEach(b => b.addEventListener("click", () => {
       const [tid, pid] = b.dataset.dfxbuy.split("|");
       closeSheet(); const li = leagues.indexOf(L); if (tr.league !== li) { tr.ppr = null; tr.dyn = null; tr.keep = null; tr.hide = null; tr.target = null; } const tm = L.detail.teams.find(x => String(x.id) === tid), pl = tm && (tm.roster || []).find(x => String(x.id) === pid); tr.league = li; tr.mode = "grade"; tr.other = tm ? tm.id : tid; tr.give.clear(); tr.get = new Set([pl ? pl.id : pid]); tr.side = "get"; setTab("trade");
     }));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t line up the defenses faced: ' + esc(e.message) + "</div>"; }
+}
+
+/* ===================== Splits and game script: home and road, indoors, night games, wins and losses, and this week's lines ===================== */
+// Every QB/RB/WR/TE game this season (/api/wstats, 4+ games) joined with that week's NFL result (/api/scoreboard?week=N):
+// home or road, a fixed dome or open air (retractable roofs and neutral sites are left out), a night kickoff (7 PM ET or
+// later), and whether his team won. Each split is pulled toward his position's split across the league, harder the fewer
+// games sit on either side, so three big home games can't make a "home player". How much a player rides his offense is
+// his points per point his NFL team scores, also pulled toward his position; this week's Vegas team total against his
+// team's usual score turns that into a nudge in points. Players are matched to their current NFL team.
+const SPL_DOME = {DET: 1, LV: 1, LAC: 1, LAR: 1, MIN: 1, NO: 1}, SPL_RETRACT = {ARI: 1, ATL: 1, DAL: 1, HOU: 1, IND: 1};
+const SPL_KEYS = [["home", "Home", "Road"], ["dome", "Indoors", "Outdoors"], ["night", "Night", "Day"], ["win", "Wins", "Losses"]];
+const SPL_SHORT = {home: "Home / Road", dome: "Dome / Open", night: "Night / Day", win: "Win / Loss"};
+const SPL_LAB = {home: ["Better at home", "Better on the road"], dome: ["Better indoors", "Better outdoors"], night: ["Better at night", "Better in daytime"], win: ["Needs his team winning", "Holds up when his team loses"]};
+const SPL_N = {home: ["home games", "road games"], dome: ["dome games", "open-air games"], night: ["night games", "day games"], win: ["wins", "losses"]};
+function splEtHour(iso){
+  try { const h = Number(new Date(iso).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", hourCycle: "h23"})); return isNaN(h) ? null : h; } catch(e){ return null; }
+}
+// One game's setting for one NFL team.
+function splCtx(g, team){
+  const t = tnorm(team), H = tnorm(g.home), h = splEtHour(g.date);
+  return {home: H === t, dome: g.neutral ? null : SPL_DOME[H] ? true : SPL_RETRACT[H] ? null : false, night: h == null || !g.date ? null : h >= 19};
+}
+// This week's win chance from the point spread (a 13.5-point spread is about one standard deviation of NFL margins).
+function splWinP(team){
+  const g = nflGames[tnorm(team)]; if (!g || !g.line) return null;
+  if (/^(EVEN|PK|PICK)/i.test(g.line)) return 0.5;
+  const m = String(g.line).match(/^([A-Z]{2,3})\s*(-?[\d.]+)/); if (!m) return null;
+  const p = normCdf((Math.abs(Number(m[2])) || 0) / 13.5);
+  return tnorm(m[1]) === tnorm(team) ? p : 1 - p;
+}
+async function splPlan(L){
+  const d = L.detail, me = d.teams.find(t => t.mine), st = await getState();
+  const season = L.meta.season || st.league_season || st.season;
+  const last = Math.min(18, (st.season_type === "post" ? 19 : st.week || 1) - 1);
+  if (st.season_type === "pre" || last < 4) return {last, few: true};
+  const ws = []; for (let w = 1; w <= last; w++) ws.push(w);
+  const [weeks, boards] = await Promise.all([
+    Promise.all(ws.map(w => weekStats(season, w, w >= last - 1))),
+    Promise.all(ws.map(w => api("/api/scoreboard?week=" + w).catch(() => null))),
+    getPlayers(),
+    gamesAt && Date.now() - gamesAt < 600000 ? null : loadScoreboard()
+  ]);
+  await Promise.all(d.teams.map(t => rosterFor(L, t).catch(() => null)));
+  ensureSidIndex();
+  const col = ({ppr: 0, half: 1, std: 2})[d.scoring] ?? scoringCol(L), tep = Number(d.tep) || 0, SKILL = ["QB", "RB", "WR", "TE"];
+  const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
+  // Every finished NFL game, by week and team: its setting, the team's points and the margin.
+  const G = {}, TP = {};
+  boards.forEach((b, i) => {
+    if (!b || !b.games) return;
+    const m = G[ws[i]] = {};
+    b.games.forEach(g => {
+      if (g.state !== "post") return;
+      const as = Number(g.awayScore) || 0, hs = Number(g.homeScore) || 0;
+      [[g.away, g.home, as, hs], [g.home, g.away, hs, as]].forEach(([t, o, pf, pa]) => {
+        m[tnorm(t)] = Object.assign(splCtx(g, t), {pts: pf, opp: tnorm(o), margin: pf - pa});
+        (TP[tnorm(t)] = TP[tnorm(t)] || []).push(pf);
+      });
+    });
+    if (!Object.keys(m).length) delete G[ws[i]];
+  });
+  if (Object.keys(G).length < 4) throw new Error("the NFL results didn’t load");
+  const TA = {}; for (const t in TP) TA[t] = mean(TP[t]);
+  const games = {}, got = new Set();
+  weeks.forEach((wk, i) => {
+    const w = ws[i], m = G[w]; if (!wk || !wk.players || !m) return;
+    for (const id in wk.players) {
+      const r = wk.players[id], q = players && players[id]; if (!r || !r[3] || !q || !SKILL.includes(q[1]) || !q[2]) continue;
+      if (!(r[4] > 0) && !r[9] && !r[5] && !r[13]) continue;
+      const g = m[tnorm(q[2])]; if (!g) continue; // his team was off that week: he must have played for another team
+      let v = r[col] || 0; if (q[1] === "TE" && tep) v += tep * (r[6] || 0);
+      got.add(w);
+      (games[id] = games[id] || []).push({w, v, tp: g.pts, opp: g.opp, home: g.home, dome: g.dome, night: g.night, win: g.margin > 0 ? true : g.margin < 0 ? false : null});
+    }
+  });
+  if (got.size < 4) return {last, few: true};
+  const lastW = Math.max(...got);
+  const sides = (gs, k) => { const A = gs.filter(g => g[k] === true), B = gs.filter(g => g[k] === false); return {nA: A.length, nB: B.length, mA: mean(A.map(g => g.v)), mB: mean(B.map(g => g.v))}; };
+  // The league-wide pattern at each position, from players who average 4+ points: points per team point (within each
+  // player's own games) and each split as a share of the player's average, weighted by games on both sides.
+  const base = {}; SKILL.forEach(pos => { base[pos] = {sxy: 0, sxx: 0, df: 0, sp: {}, n: 0}; });
+  const ids = Object.keys(games).filter(id => games[id].length >= 4);
+  ids.forEach(id => {
+    const gs = games[id], B = base[players[id][1]], a = mean(gs.map(g => g.v)), t = mean(gs.map(g => g.tp));
+    if (a < 4) return;
+    B.n++;
+    gs.forEach(g => { B.sxy += (g.v - a) * (g.tp - t); B.sxx += (g.tp - t) ** 2; }); B.df += gs.length - 1;
+    SPL_KEYS.forEach(([k]) => { const s = sides(gs, k); if (s.nA < 2 || s.nB < 2) return; const nh = s.nA * s.nB / (s.nA + s.nB), o = B.sp[k] = B.sp[k] || {sw: 0, w: 0}; o.sw += nh * (s.mA - s.mB) / a; o.w += nh; });
+  });
+  SKILL.forEach(pos => { const B = base[pos]; B.b = B.sxx ? B.sxy / B.sxx : 0; B.var = B.df ? B.sxx / B.df : 100; B.rel = {}; SPL_KEYS.forEach(([k]) => { const o = B.sp[k]; B.rel[k] = o && o.w ? o.sw / o.w : 0; }); });
+  const KS = 5, R = {};
+  ids.forEach(id => {
+    const gs = games[id], q = players[id], pos = q[1], B = base[pos];
+    const a = mean(gs.map(g => g.v)), t = mean(gs.map(g => g.tp));
+    let sxy = 0, sxx = 0, ss = 0; gs.forEach(g => { sxy += (g.v - a) * (g.tp - t); sxx += (g.tp - t) ** 2; ss += (g.v - a) ** 2; });
+    const sd = Math.sqrt(ss / Math.max(1, gs.length - 1)) || 1, K = 10 * B.var, b = (sxy + K * B.b) / (sxx + K);
+    const sp = {};
+    SPL_KEYS.forEach(([k]) => {
+      const s = sides(gs, k); if (s.nA < 2 || s.nB < 2) return;
+      const nh = s.nA * s.nB / (s.nA + s.nB), raw = (s.mA - s.mB) / Math.max(a, 4), rel = (nh * raw + KS * B.rel[k]) / (nh + KS);
+      // What sets him apart is the gap beyond his position's usual split (most backs score more in wins, so that alone says little).
+      const dev = rel - B.rel[k], tt = Math.abs(s.mA - s.mB - B.rel[k] * Math.max(a, 4)) / (sd * Math.sqrt(1 / s.nA + 1 / s.nB));
+      sp[k] = Object.assign(s, {rel, dev, up: k === "win" ? dev > 0 : rel > 0, flag: a >= 5 && s.nA >= 3 && s.nB >= 3 && Math.abs(dev) >= 0.15 && tt >= 1.2 && Math.sign(dev) === Math.sign(raw - B.rel[k]) && (k === "win" || Math.sign(rel) === Math.sign(dev))});
+    });
+    const team = tnorm(q[2]), lw = gs[gs.length - 1].w;
+    const o = {pos, g: gs.length, a, sd, b, sp, gs, team, ta: TA[team] || t, lastW: lw, fresh: lw >= lastW - 1, fx: 0, match: []};
+    const ng = nflGames[team];
+    if (ng) {
+      const c = splCtx(ng, team), it = impliedTotal(team), wp = splWinP(team);
+      o.now = Object.assign(c, {opp: tnorm(c.home ? ng.away : ng.home), it, wp, pre: ng.state === "pre"});
+      if (it != null && o.ta) o.fx = clamp(b * (it - o.ta), -0.3 * a, 0.3 * a);
+      SPL_KEYS.forEach(([k]) => {
+        const s = sp[k]; if (!s || !s.flag) return;
+        const side = k === "win" ? (wp == null ? null : wp >= 0.6 ? true : wp <= 0.4 ? false : null) : c[k];
+        if (side != null) o.match.push({k, side, good: s.up === side, s});
+      });
+    } else if (nflList.length) o.bye = true;
+    o.wk = o.bye ? 0 : a + o.fx;
+    R[id] = o;
+  });
+  // Ranks at each position: season average and this week's line-adjusted number.
+  const avgs = {QB: [], RB: [], WR: [], TE: []};
+  SKILL.forEach(pos => {
+    const list = Object.keys(R).filter(id => R[id].pos === pos);
+    list.slice().sort((x, y) => R[y].a - R[x].a).forEach((id, i) => { R[id].ar = i + 1; });
+    list.filter(id => R[id].fresh && !R[id].bye).sort((x, y) => R[y].wk - R[x].wk).forEach((id, i) => { R[id].wr = i + 1; });
+    avgs[pos] = list.map(id => R[id].a);
+  });
+  const C = wfCuts(L, avgs);
+  const sig = o => Math.max(1, 0.08 * o.a);
+  for (const id in R) {
+    const o = R[id], v = [];
+    if (o.bye) v.push(["Bye this week", ""]);
+    else if (o.now && o.now.it != null && o.now.pre) { if (o.fx >= sig(o)) v.push(["Lines favor him", "ok"]); else if (o.fx <= -sig(o)) v.push(["Lines against him", "warn"]); }
+    SPL_KEYS.forEach(([k]) => {
+      const s = o.sp[k]; if (!s || !s.flag) return;
+      const mt = o.match.find(x => x.k === k), lab = SPL_LAB[k][s.up ? 0 : 1];
+      v.push([lab + (mt && o.now && o.now.pre ? (mt.good ? ": helps this week" : ": not this week") : ""), mt && o.now && o.now.pre ? (mt.good ? "ok" : "warn") : ""]);
+    });
+    o.v = v;
+  }
+  const hurt = p => /^(ir|injured reserve|pup|sus|suspended|out|o)$/i.test(String(p.inj || "")) || p.slot === "ir";
+  const rowOf = (p, t) => { if (!p.name || !SKILL.includes(p.pos)) return null; const sid = sleeperKey(L, p); if (!sid || !R[sid] || R[sid].pos !== p.pos) return null; return {p, t, sid, o: R[sid]}; };
+  const hasSlots = d.teams.some(t => (t.roster || []).some(p => p.slot === "start"));
+  const slots = leagueSlots(L);
+  const teams = d.teams.map(t => {
+    const rows = (t.roster || []).map(p => rowOf(p, t)).filter(Boolean), by = new Map(rows.map(r => [r.p, r]));
+    const pool = (t.roster || []).filter(p => by.has(p) && !hurt(p));
+    const lu = (hasSlots && t === me ? rows.filter(r => r.p.slot === "start") : bestLineup(pool, slots, p => by.get(p).o.a).list.filter(x => x.p).map(x => by.get(x.p)));
+    return {t, rows, lu, fx: lu.reduce((s, r) => s + (r.o.now && r.o.now.pre ? r.o.fx : 0), 0)};
+  });
+  const mineT = teams.find(x => x.t === me);
+  const mine = mineT ? mineT.rows.slice().sort((x, y) => (hasSlots ? (y.p.slot === "start") - (x.p.slot === "start") : 0) || y.o.wk - x.o.wk) : [];
+  // The league's sharpest splits: rostered players with a split that holds up, strongest first.
+  const big = [];
+  // Players who matter (7+ a game), ranked by the gap in points beyond the position's usual split; one split each.
+  teams.forEach(x => x.rows.forEach(r => {
+    if (!r.o.fresh || r.o.a < 7) return;
+    const best = SPL_KEYS.map(([k]) => ({r, k, s: r.o.sp[k]})).filter(z => z.s && z.s.flag).sort((u, v) => Math.abs(v.s.dev) - Math.abs(u.s.dev))[0];
+    if (best) big.push(best);
+  }));
+  big.sort((x, y) => Math.abs(y.s.dev) * y.r.o.a - Math.abs(x.s.dev) * x.r.o.a);
+  // Free agents the lines put at starter level this week.
+  const taken = rosteredSet(L), fa = [];
+  for (const id in R) {
+    const q = players[id], o = R[id]; if (!q[2] || !o.fresh || !o.now || !o.now.pre || o.now.it == null || !o.wr) continue;
+    if (L.meta.platform === "sleeper" ? taken.has("id:" + id) : taken.has(norm(q[0]) + "|" + q[1])) continue;
+    if (/^(O|OUT|IR|PUP|SUS|D)$/i.test(String(q[3] || "").trim())) continue;
+    if (o.wr > Math.round(C[o.pos].start * 1.2) || o.fx < 0.5) continue;
+    fa.push({p: {id, name: q[0], pos: q[1], team: q[2], inj: q[3], injPart: q[4]}, sid: id, o});
+  }
+  fa.sort((x, y) => x.o.wr / C[x.o.pos].start - y.o.wr / C[y.o.pos].start);
+  const lines = Object.values(nflGames).some(g => g.ou != null && g.state === "pre");
+  return {last: lastW, season, base, C, me, hasSlots, teams, mineT, mine, big: big.slice(0, 10), fa: fa.slice(0, 6), lines, week: nflWeek};
+}
+function splGrid(o){
+  // Two numbers per split (points a game on each side); the outlined pair is a split that holds up, the underlined
+  // number is this week's side.
+  const r1 = x => (Math.round(x * 10) / 10).toFixed(1);
+  const cells = SPL_KEYS.map(([k, la, lb]) => {
+    const s = o.sp[k]; if (!s) return "";
+    let now = null;
+    if (o.now && !o.bye) now = k === "win" ? (o.now.wp == null ? null : o.now.wp >= 0.6 ? true : o.now.wp <= 0.4 ? false : null) : o.now[k];
+    const n = (side, val) => '<em class="spxv' + (now === side ? " spxnow" : "") + (s.flag && (k === "win" ? s.rel > 0 : s.up) === side ? " spxup" : "") + '">' + r1(val) + "</em>";
+    return '<span class="spxc' + (s.flag ? " spxf" : "") + '" title="' + la + ": " + r1(s.mA) + " a game in " + s.nA + " · " + lb + ": " + r1(s.mB) + " in " + s.nB + '"><small>' + SPL_SHORT[k] + "</small><span>" + n(true, s.mA) + " / " + n(false, s.mB) + "</span></span>";
+  }).join("");
+  return cells ? '<span class="spxg">' + cells + "</span>" : "";
+}
+async function openSplits(L){
+  const body = openSheetShell("Splits and game script");
+  body.innerHTML = '<p class="spin">Sorting every game by home and road, roof, kickoff and result…</p>';
+  try {
+    const P = await splPlan(L);
+    if (P.few) { body.innerHTML = '<div class="card"><p style="margin:0">Splits need at least four weeks of games. Check back after week 4.</p></div>'; return; }
+    const r1 = x => (Math.round(x * 10) / 10).toFixed(1), sg = x => (x >= 0.05 ? "+" : x <= -0.05 ? "−" : "") + r1(Math.abs(x));
+    const pc = x => (x >= 0.005 ? "+" : x <= -0.005 ? "−" : "") + Math.abs(Math.round(x * 100)) + "%";
+    const tag = (txt, t) => '<span class="chip' + (t ? " " + t : "") + '" style="padding:4px 8px;white-space:normal">' + txt + "</span>";
+    const row = (p, right, sub) => miniRow(p, right, sub).replace("<small>", '<small style="white-space:normal">');
+    const right = o => o.bye ? '<span class="avg">–<small>bye</small></span>' : o.now && o.now.pre && o.now.it != null ? '<span class="avg">' + r1(o.wk) + "<small>this week</small></span>" : '<span class="avg">' + r1(o.a) + "<small>a game</small></span>";
+    const wpTxt = wp => wp == null ? "" : Math.round(wp * 100) + "% to win";
+    const ctx = o => {
+      if (o.bye) return "bye this week";
+      const n = o.now; if (!n) return "";
+      const bits = [(n.home ? "home vs " : "at ") + esc(n.opp)];
+      if (n.dome === true) bits.push("indoors"); else if (n.dome === false) bits.push("outdoors");
+      if (n.night) bits.push("night game");
+      return bits.join(", ");
+    };
+    const line = (r, extra) => {
+      const o = r.o, n = o.now;
+      let lineTxt = "";
+      if (o.bye) lineTxt = "Bye this week";
+      else if (n && !n.pre) lineTxt = "This week: " + ctx(o) + " (already under way or played)";
+      else if (n && n.it != null) lineTxt = "This week: " + ctx(o) + " · " + esc(o.team) + " expected to score <b>" + r1(n.it) + "</b> (usually " + r1(o.ta) + ")" + (n.wp != null ? ", " + wpTxt(n.wp) : "") + " · <b>" + sg(o.fx) + "</b> from the line";
+      else if (n) lineTxt = "This week: " + ctx(o) + " · lines not posted yet";
+      return posTag(r.p) + "Averages <b>" + r1(o.a) + "</b> in " + o.g + " games · " + r1(o.b * 10) + " points per 10 " + esc(o.team) + " points" + (o.fresh ? "" : " · last played week " + o.lastW) +
+        '<span style="display:block;margin-top:4px">' + lineTxt + "</span>" + splGrid(o) +
+        (o.v.length ? '<span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + o.v.map(v => tag(esc(v[0]), v[1])).join("") + "</span>" : "") + (extra || "");
+    };
+    const owner = r => '<span style="display:block;margin-top:4px">' + (r.t === P.me ? "<b>Yours</b>" : "On " + esc(r.t.name)) + "</span>";
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Every game this season sorted by where and when it was played and how it went: home or road, indoors or out, night or day, and whether the player’s NFL team won. Next to it, what this week’s betting lines say about his offense. Points are in your league’s scoring.</p>';
+    const M = P.mineT;
+    h += '<div class="card heroCard">';
+    if (!M || !M.rows.length) h += '<p style="margin:0"><b>Your players don’t have four games yet.</b></p>';
+    else {
+      const lu = M.lu.filter(r => r.o.now && r.o.now.pre && !r.o.bye);
+      if (!P.lines || !lu.some(r => r.o.now.it != null)) h += '<p style="margin:0"><b>' + (lu.length ? "This week’s betting lines aren’t posted for your starters yet." : "Your starters’ games are under way or done for this week.") + "</b> The splits below still hold; the line nudge appears once lines are up, usually by Wednesday.</p>";
+      else {
+        const fx = M.fx, up = lu.filter(r => r.o.fx >= Math.max(1, 0.08 * r.o.a)).sort((x, y) => y.o.fx - x.o.fx), dn = lu.filter(r => r.o.fx <= -Math.max(1, 0.08 * r.o.a)).sort((x, y) => x.o.fx - y.o.fx);
+        h += '<p style="margin:0"><b>This week’s lines ' + (fx >= 1 ? "add about " + r1(fx) + " points to" : fx <= -1 ? "take about " + r1(-fx) + " points off" : "barely move") + " your " + (P.hasSlots ? "starters" : "best lineup") + " compared with their averages.</b></p>";
+        const bits = [];
+        if (up.length) bits.push(up.slice(0, 3).map(r => esc(r.p.name) + " (" + sg(r.o.fx) + ")").join(", ") + (up.length > 1 ? " are" : " is") + " in a game expected to go his offense’s way.");
+        if (dn.length) bits.push(dn.slice(0, 3).map(r => esc(r.p.name) + " (" + sg(r.o.fx) + ")").join(", ") + (dn.length > 1 ? " face" : " faces") + " a lower team total than usual.");
+        if (bits.length) h += '<p class="small" style="margin:6px 0 0">' + bits.join(" ") + "</p>";
+      }
+      const fit = M.lu.flatMap(r => r.o.now && r.o.now.pre ? r.o.match.map(m => ({r, m})) : []);
+      const good = fit.filter(x => x.m.good), bad = fit.filter(x => !x.m.good);
+      if (good.length || bad.length) h += '<p class="small" style="margin:6px 0 0">' + (good.length ? "Splits on your side: " + good.slice(0, 3).map(x => esc(x.r.p.name) + " (" + SPL_LAB[x.m.k][x.m.s.up ? 0 : 1].toLowerCase() + ")").join(", ") + ". " : "") + (bad.length ? "Working against you: " + bad.slice(0, 3).map(x => esc(x.r.p.name) + " (" + SPL_LAB[x.m.k][x.m.s.up ? 0 : 1].toLowerCase() + ")").join(", ") + "." : "") + "</p>";
+      h += '<p class="small muted" style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)">' + P.season + " season through week " + P.last + (P.week ? " · lines for week " + P.week : "") + ".</p>";
+    }
+    h += "</div>";
+    h += '<p class="small wfkey" style="margin:10px 2px 0"><span><i class="spxkey spxkf"></i>Split that holds up</span><span><u class="spxku">0.0</u>This week’s side</span></p><p class="small muted" style="margin:4px 2px 0">Points a game on each side of every split. Tap a player for his full game log.</p>';
+    if (P.mine.length) {
+      const stt = P.hasSlots ? P.mine.filter(r => r.p.slot === "start") : P.mine, bn = P.hasSlots ? P.mine.filter(r => r.p.slot !== "start") : [];
+      h += "<h3>" + (P.hasSlots ? "Your starters" : "Your team") + '</h3><ul class="plist">' + stt.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>";
+      if (bn.length) h += '<details style="margin-top:8px"><summary class="small" style="cursor:pointer;padding:6px 2px">Show your bench (' + bn.length + ")</summary>" + '<ul class="plist">' + bn.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul></details>";
+    }
+    h += "<h3>Free agents the lines like</h3>" + (P.fa.length ? '<p class="small" style="margin:-2px 2px 8px">Still free in your league and at starter level this week once their team total is counted.</p><ul class="plist">' +
+      P.fa.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>" + '<div class="actions" style="margin-top:8px">' + extBtn(waiverUrl(L), "Add players in " + siteName(L)) + "</div>"
+      : '<div class="card"><p class="small" style="margin:0">' + (P.lines ? "No free agent gets to starter level from this week’s lines." : "Free agents show up here once this week’s lines are posted.") + "</p></div>");
+    if (P.big.length) h += "<h3>Sharpest splits in your league</h3>" + '<p class="small" style="margin:-2px 2px 8px">Rostered players averaging 7+ points whose split stands out from their position’s usual one after allowing for luck, biggest first.</p><ul class="plist">' +
+      P.big.map(x => { const m = x.r.o.match.find(m => m.k === x.k);
+        return row(x.r.p, '<span class="avg">' + r1(x.s.mA) + " / " + r1(x.s.mB) + "<small>" + esc(SPL_SHORT[x.k].toLowerCase()) + "</small></span>",
+          posTag(x.r.p) + "<b>" + esc(SPL_LAB[x.k][x.s.up ? 0 : 1]) + "</b>: " + r1(x.s.mA) + " a game in " + x.s.nA + " " + SPL_N[x.k][0] + ", " + r1(x.s.mB) + " in " + x.s.nB + " " + SPL_N[x.k][1] +
+          (x.k === "win" ? " (" + esc(x.r.o.pos) + "s usually " + pc(P.base[x.r.o.pos].rel[x.k]) + " in wins)" : "") +
+          (m && x.r.o.now && x.r.o.now.pre ? " · " + (m.good ? "on his side this week" : "against him this week") : "") + owner(x.r)); }).join("") + "</ul>";
+    // How each position splits across the league.
+    const POS = ["QB", "RB", "WR", "TE"].filter(p => P.base[p].n >= 5);
+    if (POS.length) {
+      h += '<h3>How each position splits</h3><p class="small" style="margin:-2px 2px 8px">Across every player in the league averaging 4+ points: how much more (or less) each position scores at home, indoors, at night and in wins, and how many fantasy points 10 more team points bring.</p>' +
+        '<div class="card" style="padding:4px 0;overflow-x:auto"><table class="otable spxt"><thead><tr><th scope="col">Pos</th><th scope="col">Home</th><th scope="col">Indoors</th><th scope="col">Night</th><th scope="col">Wins</th><th scope="col">Per 10</th></tr></thead><tbody>' +
+        POS.map(pos => { const B = P.base[pos]; return "<tr><td><b>" + pos + "</b></td>" + ["home", "dome", "night", "win"].map(k => '<td class="onum' + (B.rel[k] >= 0.1 ? " spxpos" : B.rel[k] <= -0.1 ? " spxneg" : "") + '">' + pc(B.rel[k]) + "</td>").join("") + '<td class="onum">' + r1(B.b * 10) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    }
+    h += '<p class="small muted" style="margin:10px 4px 0">Splits are points a game on each side, from every game this season (players need four). Each split is pulled toward the position’s usual split, harder when one side has few games, and a tag only shows when at least three games sit on each side and the gap beyond the position’s usual split is 15% or more and big next to his week-to-week swings. Most backs and quarterbacks score more when their team wins, partly because their big days help win; “Needs his team winning” means more than usual for his position, and the win side counts this week when his team is favored by about 3.5 or more. Indoors means a fixed dome; retractable roofs and neutral sites are left out. Night games kick off at 7 PM ET or later. The line nudge is how many points he usually adds per point his NFL team scores (pulled toward his position) times the gap between this week’s Vegas team total and his team’s average, capped at 30% of his average. Players are matched to their current NFL team.</p>';
+    h += (L.detail.games && L.detail.games.length ? '<button type="button" class="btn ghost" data-splfc="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Floor or ceiling: the lineup that wins most often</button>' : "") +
+      '<button type="button" class="btn ghost" data-spldf="1" style="width:100%;margin-top:8px"><i class=ic-shield aria-hidden=true></i> Defenses faced: who had it easy</button>';
+    body.innerHTML = h;
+    wireRows(body);
+    body.querySelectorAll("[data-splfc]").forEach(b => b.addEventListener("click", () => openFloorCeiling(L)));
+    body.querySelectorAll("[data-spldf]").forEach(b => b.addEventListener("click", () => openDefFaced(L)));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t sort the splits: ' + esc(e.message) + "</div>"; }
 }
 
 /* ===================== Price vs production: who the trade market has wrong ===================== */
