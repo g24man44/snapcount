@@ -17,6 +17,7 @@
 .ic-calendar{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223.5%22%20y%3D%225%22%20width%3D%2217%22%20height%3D%2215.5%22%20rx%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M3.5%2010h17M8%203v4M16%203v4%22%2F%3E%3C%2Fsvg%3E")}
 .ic-pencil{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020h4L19.5%208.5a2.1%202.1%200%200%200-3-3L5%2017v3z%22%2F%3E%3C%2Fsvg%3E")}
 .ic-spark{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203.5l1.9%205.6%205.6%201.9-5.6%201.9L12%2018.5l-1.9-5.6L4.5%2011l5.6-1.9z%22%20fill%3D%22black%22%2F%3E%3Cpath%20d%3D%22M19%203v4M17%205h4%22%2F%3E%3C%2Fsvg%3E")}
+.ic-twins{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%228.5%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M2.5%2020a6%206%200%200%201%2012%200%22%2F%3E%3Ccircle%20cx%3D%2216.5%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M15.8%2014.1A6%206%200%200%201%2021.5%2020%22%2F%3E%3C%2Fsvg%3E")}
 .ic-bars{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2020V11M12%2020V4M19%2020v-6%22%2F%3E%3C%2Fsvg%3E")}
 .ic-trophy{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%204h8v5.5a4%204%200%200%201-8%200V4zM8%206.5H5.2A3%203%200%200%200%208%2010.5M16%206.5h2.8a3%203%200%200%201-2.8%204M12%2013.5V17M8.5%2020h7%22%2F%3E%3C%2Fsvg%3E")}
 .ic-compass{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%2F%3E%3Cpath%20d%3D%22M15.5%208.5l-2%205-5%202%202-5z%22%2F%3E%3C%2Fsvg%3E")}
@@ -2462,6 +2463,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="wkldBtn"><i class=ic-pulse aria-hidden=true></i>Workload: who’s earning his points</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="dfxBtn"><i class=ic-shield aria-hidden=true></i>Defenses faced: who had it easy</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="nxsBtn"><i class=ic-calendar aria-hidden=true></i>Next season’s schedule: who gets the easy defenses</button>');
+    if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="lalBtn"><i class=ic-twins aria-hidden=true></i>Look-alikes: what players like yours did the next season</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="pvpBtn"><i class=ic-scale aria-hidden=true></i>Price vs production: who the market has wrong</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hncBtn"><i class=ic-flame aria-hidden=true></i>Hot and cold: who’s trending</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="wfBtn"><i class=ic-bars aria-hidden=true></i>Weekly finishes: who you can count on</button>');
@@ -2486,7 +2488,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "splBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "pvpBtn", "tdlBtn", "wkldBtn", "dfxBtn", "nxsBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "splBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "pvpBtn", "tdlBtn", "wkldBtn", "dfxBtn", "nxsBtn", "lalBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2567,6 +2569,7 @@ function renderLeague(v, L){
   const pvb = v.querySelector("#pvpBtn"); if (pvb) pvb.addEventListener("click", () => openPriceProd(L));
   const dfb = v.querySelector("#dfxBtn"); if (dfb) dfb.addEventListener("click", () => openDefFaced(L));
   const nxb = v.querySelector("#nxsBtn"); if (nxb) nxb.addEventListener("click", () => openNextSched(L));
+  const lab = v.querySelector("#lalBtn"); if (lab) lab.addEventListener("click", () => openLookAlikes(L));
   const spb = v.querySelector("#splBtn"); if (spb) spb.addEventListener("click", () => openSplits(L));
   const rwb2 = v.querySelector("#rwBtn2"); if (rwb2) rwb2.addEventListener("click", () => openRestWatch(L));
   const kdb = v.querySelector("#kdBtn"); if (kdb) kdb.addEventListener("click", () => openKD(L));
@@ -11511,16 +11514,223 @@ async function openNextSched(L){
       (P.unsure ? "This season isn’t over, so those three games come from playing out the rest of it 2,000 times (division places by wins, then head-to-head, division record, common games, conference record and point differential); dashed chips show the most likely opponent and how often. " : "") +
       "Each defense is judged on what it gave up a game to every player at that position this season. Defenses change a lot between seasons, so the points estimate counts only about a third of each defense’s gap (" + Math.round(NXS_K * 100) + "%), over 17 games at the player’s points a game this year. Players are matched to their current NFL team; free agents and trades will move some. Dates and home games come out in May.</p>";
     h += '<button type="button" class="btn ghost" data-nxsdfx="1" style="width:100%;margin-top:10px"><i class=ic-shield aria-hidden=true></i> Defenses faced: who had it easy this year</button>' +
-      '<button type="button" class="btn ghost" data-nxspvp="1" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Price vs production: who the market has wrong</button>';
+      '<button type="button" class="btn ghost" data-nxspvp="1" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Price vs production: who the market has wrong</button>' +
+      '<button type="button" class="btn ghost" data-nxslal="1" style="width:100%;margin-top:8px"><i class=ic-twins aria-hidden=true></i> Look-alikes: what players like yours did the next season</button>';
     body.innerHTML = h;
     wireRows(body);
     body.querySelectorAll("[data-nxsdfx]").forEach(b => b.addEventListener("click", () => openDefFaced(L)));
     body.querySelectorAll("[data-nxspvp]").forEach(b => b.addEventListener("click", () => openPriceProd(L)));
+    body.querySelectorAll("[data-nxslal]").forEach(b => b.addEventListener("click", () => openLookAlikes(L)));
     body.querySelectorAll("[data-nxsbuy]").forEach(b => b.addEventListener("click", () => {
       const [tid, pid] = b.dataset.nxsbuy.split("|");
       closeSheet(); const li = leagues.indexOf(L); if (tr.league !== li) { tr.ppr = null; tr.dyn = null; tr.keep = null; tr.hide = null; tr.target = null; } const tm = L.detail.teams.find(x => String(x.id) === tid), pl = tm && (tm.roster || []).find(x => String(x.id) === pid); tr.league = li; tr.mode = "grade"; tr.other = tm ? tm.id : tid; tr.give.clear(); tr.get = new Set([pl ? pl.id : pid]); tr.side = "get"; setTab("trade");
     }));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t build next season’s schedule: ' + esc(e.message) + "</div>"; }
+}
+
+/* ===================== Look-alikes: what players like yours did the next season ===================== */
+// Every QB/RB/WR/TE season since 2013 with 6+ games (Sleeper season totals, /api/cstats, re-scored in this league's
+// scoring: TE catch bonus, points per carry and passing TD points included) becomes a "look-alike" with what that player
+// scored a game the season after. For each of your players this season, the 25 closest past seasons at his position are
+// picked by age, points a game and the change from the season before (lalDist), and their next-season change is averaged,
+// closer look-alikes counting more (a doubling at most). Ages and positions of retired players come from /api/agebook.
+// The forecast is points a game when he plays; how many look-alikes played under four games the next season is shown
+// separately. Tested every time on the last three finished seasons against "he repeats his season" (lalPlan → test).
+const LAL_K = 25, LAL_FIRST = 2013, LAL_POS = ["QB", "RB", "WR", "TE"], LAL_RISE = 1.08, LAL_SLIDE = 0.88; // vs the usual change for starter-level players at his position
+let lalBookP = null;
+function lalBook(){ if (!lalBookP) lalBookP = api("/api/agebook?v=1").catch(() => { lalBookP = null; return null; }); return lalBookP; }
+function lalDist(a, b){
+  const s = Math.max(6, (a.g + b.g) / 2) * 0.12;
+  let d = ((a.age - b.age) / 1.1) ** 2 + ((a.g - b.g) / s) ** 2;
+  if (a.prev != null && b.prev != null) d += 0.5 * (((a.prev - a.g) - (b.prev - b.g)) / (s * 1.6)) ** 2;
+  else if ((a.prev == null) !== (b.prev == null)) d += 0.8;
+  return d;
+}
+function lalProject(f, pool){
+  const near = [];
+  for (const x of pool[f.pos] || []) { if (x.id === f.id) continue; near.push([lalDist(f, x), x]); }
+  near.sort((a, b) => a[0] - b[0]);
+  const c = near.slice(0, LAL_K), played = c.filter(x => x[1].next != null);
+  let a = 0, w = 0; played.forEach(x => { const wt = 1 / (1 + x[0]); a += wt * Math.min(2, x[1].next / x[1].g); w += wt; });
+  const ratio = w ? a / w : 1, rs = played.map(x => x[1].next / x[1].g).sort((p, q) => p - q);
+  const q = k => rs.length ? rs[Math.min(rs.length - 1, Math.floor(k * rs.length))] : 1;
+  return {ratio, proj: f.g * ratio, lo: f.g * q(0.2), hi: f.g * q(0.8), miss: c.length ? 1 - played.length / c.length : 0,
+    up: c.length ? played.filter(x => x[1].next / x[1].g >= 1.15).length / c.length : 0,
+    down: c.length ? (c.length - played.length + played.filter(x => x[1].next / x[1].g <= 0.75).length) / c.length : 0, c};
+}
+async function lalPlan(L){
+  const d = L.detail, me = d.teams.find(t => t.mine), st = await getState();
+  const cur = Number(st.league_season || st.season) || new Date().getFullYear();
+  const preseason = st.season_type === "pre" || st.season_type === "off" && !st.season_has_scores;
+  const base = preseason ? cur - 1 : cur, next = base + 1;
+  if (!preseason && st.season_type === "regular" && (st.week || 0) < 7) return {few: true};
+  const full = preseason || st.season_type !== "regular" || (st.week || 0) >= 16; // this season counts as a next season for last year's look-alikes
+  const yrs = []; for (let y = LAL_FIRST - 1; y <= base; y++) yrs.push(y);
+  const [book, tabs] = await Promise.all([lalBook(), Promise.all(yrs.map(careerSeasonStats)), getPlayers()]);
+  if (!book) throw new Error("the player ages didn’t load");
+  const T = {}; yrs.forEach((y, i) => { if (tabs[i]) T[y] = tabs[i]; });
+  if (!T[base]) throw new Error("this season’s stats didn’t load");
+  await Promise.all(d.teams.map(t => rosterFor(L, t).catch(() => null)));
+  ensureSidIndex();
+  const col = ({ppr: 0, half: 1, std: 2})[d.scoring] ?? scoringCol(L), tep = +d.tep || 0, ppc = +d.ppc || 0, ptd = d.ptd != null ? +d.ptd : 4;
+  const pts = (r, pos) => r[col] + (pos === "TE" ? tep * (r[13] || 0) : 0) + ppc * (r[10] || 0) + (pos === "QB" ? (ptd - 4) * (r[8] || 0) : 0);
+  const ppgOf = (y, id, pos, min) => { const r = T[y] && T[y][id]; return r && r[3] >= min ? pts(r, pos) / r[3] : null; };
+  const feat = (y, id) => {
+    const b = book[id], r = T[y] && T[y][id]; if (!b || !r || r[3] < 6 || !LAL_POS.includes(b[1])) return null;
+    const g = pts(r, b[1]) / r[3]; if (!(g >= 4)) return null;
+    return {id, y, pos: b[1], age: y + 0.67 - b[2], g, prev: ppgOf(y - 1, id, b[1], 6), gp: r[3]};
+  };
+  // Past seasons with what came next. lastOut = the latest next season allowed (for the test, earlier ones only).
+  const lastPair = full ? base - 1 : base - 2, all = [];
+  for (let y = LAL_FIRST; y <= lastPair; y++) { if (!T[y] || !T[y + 1]) continue; for (const id in T[y]) { const f = feat(y, id); if (!f) continue; f.next = ppgOf(y + 1, id, f.pos, 4); all.push(f); } }
+  const poolOf = maxY => { const p = {}; LAL_POS.forEach(x => { p[x] = []; }); all.forEach(f => { if (f.y <= maxY) p[f.pos].push(f); }); return p; };
+  const pool = poolOf(lastPair);
+  if (pool.WR.length < 200) throw new Error("not enough past seasons loaded");
+  // Test: the last three finished next seasons, each forecast only from look-alikes before it.
+  const test = {n: 0, same: 0, lal: 0, from: lastPair - 1, to: lastPair + 1};
+  for (let y = lastPair - 2; y <= lastPair; y++) {
+    const pp = poolOf(y - 1);
+    all.forEach(f => { if (f.y !== y || f.next == null || f.g < 8) return; const pr = lalProject(f, pp); test.n++; test.same += Math.abs(f.next - f.g); test.lal += Math.abs(f.next - pr.proj); });
+  }
+  // How each position's scoring changes from one season to the next at each age (look-alike pool, players who played on).
+  const curve = {}; LAL_POS.forEach(pos => {
+    const by = {}; pool[pos].forEach(f => { if (f.next == null) return; const a = Math.round(f.age); (by[a] = by[a] || []).push(f.next / f.g); });
+    curve[pos] = []; for (let a = 21; a <= 36; a++) { const xs = (by[a] || []).sort((p, q) => p - q); if (xs.length >= 20) curve[pos].push({a, ch: (xs[Math.floor(xs.length / 2)] - 1) * 100, n: xs.length}); }
+  });
+  // Starter level from this season's points a game in this league.
+  const avgs = {QB: [], RB: [], WR: [], TE: []};
+  for (const id in T[base]) { const b = book[id] || (players[id] && [0, players[id][1]]), r = T[base][id]; if (b && avgs[b[1]] && r[3] >= 4) avgs[b[1]].push(pts(r, b[1]) / r[3]); }
+  const C = wfCuts(L, avgs), posRank = (pos, v) => avgs[pos].filter(x => x > v).length + 1;
+  // Every player's forecast this season, so next year's level is ranked against everyone's next year (big seasons even out
+  // for most players), and "the usual" change for starter-level players at each position to judge a rise or a slide by.
+  const prOf = {}, nextAll = {QB: [], RB: [], WR: [], TE: []}, usualR = {QB: [], RB: [], WR: [], TE: []};
+  for (const id in T[base]) { const f = feat(base, id); if (!f) continue; const pr = lalProject(f, pool); prOf[id] = {f, pr}; nextAll[f.pos].push(pr.proj); if (posRank(f.pos, f.g) <= Math.round(C[f.pos].start * 1.25)) usualR[f.pos].push(pr.ratio); }
+  const usual = {}; LAL_POS.forEach(pos => { const xs = usualR[pos].sort((a, b) => a - b); usual[pos] = xs.length ? xs[Math.floor(xs.length / 2)] : 1; });
+  const nextRank = (pos, v) => nextAll[pos].filter(x => x > v).length + 1;
+  const outNow = p => OUTISH_C.test(String(p.inj || "")) || p.slot === "ir";
+  const rowOf = (p, t) => {
+    if (!p.name || !LAL_POS.includes(p.pos)) return null;
+    const sid = sleeperKey(L, p), b = sid && book[sid], r = sid && T[base][sid];
+    const row = {p, t, sid, few: false, age: b ? base + 0.67 - b[2] : null, gp: r ? r[3] : 0, g: r && r[3] ? pts(r, p.pos) / r[3] : null};
+    const x = sid && prOf[sid];
+    if (!x || x.f.pos !== p.pos) return Object.assign(row, {few: true});
+    const f = x.f, pr = x.pr;
+    return Object.assign(row, {f, pr, proj: pr.proj, chg: pr.ratio - 1, rel: pr.ratio / usual[p.pos], pr0: posRank(p.pos, f.g), pr1: nextRank(p.pos, pr.proj)});
+  };
+  const slots = leagueSlots(L);
+  const lineup = (rows, val) => { const xs = rows.map(r => ({pos: r.p.pos, inj: null, r})); return bestLineup(xs, slots, x => val(x.r)).list.filter(x => x.p).map(x => x.p.r); };
+  const teams = d.teams.map(t => {
+    const rows = (t.roster || []).map(p => rowOf(p, t)).filter(Boolean), ok = rows.filter(r => !r.few);
+    const luNow = lineup(ok, r => r.f.g), luNext = lineup(ok, r => r.proj);
+    return {t, rows, ok, luNext, now: luNow.reduce((s, r) => s + r.f.g, 0), next: luNext.reduce((s, r) => s + r.proj, 0), age: luNext.length ? luNext.reduce((s, r) => s + r.age, 0) / luNext.length : 0};
+  });
+  teams.forEach(x => { x.chg = x.next - x.now; });
+  teams.slice().sort((a, b) => b.next - a.next).forEach((x, i) => { x.rk = i + 1; });
+  teams.slice().sort((a, b) => b.now - a.now).forEach((x, i) => { x.rk0 = i + 1; });
+  teams.sort((a, b) => a.rk - b.rk);
+  const mineT = teams.find(x => x.t === me);
+  const hasSlots = d.teams.some(t => (t.roster || []).some(p => p.slot === "start"));
+  const mine = mineT ? mineT.rows.slice().sort((a, b) => (a.few - b.few) || (hasSlots ? (b.p.slot === "start") - (a.p.slot === "start") : 0) || (b.proj || 0) - (a.proj || 0)) : [];
+  const starterNow = r => !r.few && r.pr0 <= Math.round(C[r.p.pos].start * 1.25), starterNext = r => !r.few && r.pr1 <= C[r.p.pos].start;
+  const buy = [], sell = [], up = [], down = [];
+  teams.forEach(x => x.ok.forEach(r => {
+    r.edge = r.proj - r.f.g * usual[r.p.pos]; // points a game beyond the usual change for his position
+    if (x.t !== me && !outNow(r.p) && starterNext(r) && r.rel >= LAL_RISE && r.edge >= 0.8) buy.push(r);
+    if (x.t === me && starterNow(r) && r.rel <= LAL_SLIDE) sell.push(r);
+    if (starterNext(r) && r.rel >= LAL_RISE) up.push(r);
+    if (starterNow(r) && r.rel <= LAL_SLIDE) down.push(r);
+  }));
+  buy.sort((a, b) => b.edge - a.edge); sell.sort((a, b) => a.edge - b.edge);
+  up.sort((a, b) => b.rel - a.rel); down.sort((a, b) => a.rel - b.rel);
+  const keep = teams.filter(x => x.now > 0).map(x => x.next / x.now), keepAvg = keep.length ? keep.reduce((a, b) => a + b, 0) / keep.length : 1;
+  return {base, next, book, teams, mineT, mine, buy: buy.slice(0, 8), sell: sell.slice(0, 6), up: up.slice(0, 8), down: down.slice(0, 8), curve, test, C, me, hasSlots, pool, n: all.length, usual, keepAvg};
+}
+async function openLookAlikes(L){
+  const body = openSheetShell("Look-alikes");
+  body.innerHTML = '<p class="spin">Finding the past players most like yours…</p>';
+  try {
+    const P = await lalPlan(L);
+    if (P.few) { body.innerHTML = '<div class="card"><p style="margin:0">Look-alikes need six games of this season to compare players fairly. Check back after week 7.</p></div>'; return; }
+    const r1 = x => (Math.round(x * 10) / 10).toFixed(1), pc = x => (x >= 0.005 ? "+" : x <= -0.005 ? "−" : "") + Math.abs(Math.round(x * 100)) + "%";
+    const sg = x => (x >= 0.05 ? "+" : x <= -0.05 ? "−" : "") + r1(Math.abs(x));
+    const ordinal = k => k + ((k % 100 >= 11 && k % 100 <= 13) ? "th" : ({1: "st", 2: "nd", 3: "rd"})[k % 10] || "th");
+    const tag = (txt, t) => '<span class="chip' + (t ? " " + t : "") + '" style="padding:4px 8px;white-space:normal">' + txt + "</span>";
+    const row = (p, right, sub) => miniRow(p, right, sub).replace("<small>", '<small style="white-space:normal">');
+    const yy = y => "’" + String(y).slice(2);
+    const right = r => r.few ? '<span class="avg muted">–</span>' : '<span class="avg">' + r1(r.proj) + "<small>" + P.next + "</small></span>";
+    const comps = r => r.pr.c.slice(0, 3).map(x => { const f = x[1], b = P.book[f.id];
+      return "<b>" + esc(b ? b[0] : "?") + "</b> " + yy(f.y) + " (" + Math.floor(f.age) + ", " + r1(f.g) + " → " + (f.next == null ? "hardly played" : r1(f.next)) + ")"; }).join(" · ");
+    const line = (r, extra) => {
+      if (r.few) return posTag(r.p) + (r.age ? "Age " + Math.floor(r.age) + " · " : "") + (r.gp ? r.gp + " game" + (r.gp === 1 ? "" : "s") + " this season, too few to compare" : "No games this season to compare") + (extra || "");
+      const v = [];
+      if (r.rel <= LAL_SLIDE) v.push(["Likely to slide", "warn"]); else if (r.rel >= LAL_RISE) v.push(["Likely to rise", "ok"]); else v.push(["About the usual", ""]);
+      if (r.pr.down >= 0.5) v.push([Math.round(r.pr.down * 100) + "% of look-alikes fell off", "warn"]);
+      else if (r.pr.up >= 0.4) v.push([Math.round(r.pr.up * 100) + "% of look-alikes jumped", "ok"]);
+      if (r.pr.miss >= 0.2) v.push([Math.round(r.pr.miss * 100) + "% barely played the next year", "warn"]);
+      return posTag(r.p) + "Age " + Math.floor(r.age) + " · " + r1(r.f.g) + " a game this year (" + r.p.pos + r.pr0 + ") → <b>" + r1(r.proj) + " in " + P.next + "</b> (" + pc(r.chg) + "; starter-level " + r.p.pos + "s usually " + pc(P.usual[r.p.pos] - 1) + "). Most land " + r1(r.pr.lo) + "–" + r1(r.pr.hi) + ", " + r.p.pos + r.pr1 + " among next year’s forecasts." +
+        '<span style="display:block;margin-top:4px">Looks like: ' + comps(r) + "</span>" +
+        '<span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + v.map(x => tag(esc(x[0]), x[1])).join("") + "</span>" + (extra || "");
+    };
+    const owner = r => '<span style="display:block;margin-top:4px">' + (r.t === P.me ? "<b>Yours</b>" : "On " + esc(r.t.name)) + "</span>";
+    let h = '<p class="muted" style="margin:-6px 2px 12px">For each player, the 25 past seasons most like his this year: same position, about the same age, scoring and direction. What those players did the next season, in your league’s scoring, is the best guide to his ' + P.next + ".</p>";
+    const M = P.mineT, n = P.teams.length;
+    h += '<div class="card heroCard">';
+    if (!M || !M.luNext.length) h += '<p style="margin:0"><b>None of your players has six games this season to compare yet.</b></p>';
+    else {
+      const kp = M.now > 0 ? M.next / M.now : 1;
+      h += '<p style="margin:0"><b>From what players like yours did the next season, your best lineup projects to ' + r1(M.next) + " a week in " + P.next + (n > 1 ? ", " + ordinal(M.rk) + " of " + n + " in your league (" + ordinal(M.rk0) + " this year)" : "") + ".</b></p>" +
+        '<p class="small" style="margin:6px 0 0">Big seasons tend to even out, so most lineups give some back: yours keeps ' + Math.round(kp * 100) + "% of this year’s " + r1(M.now) + (n > 1 ? ", against " + Math.round(P.keepAvg * 100) + "% for the average team in your league" : "") + ".</p>";
+      const bits = [], ok = M.ok.filter(r => r.pr0 <= Math.round(P.C[r.p.pos].start * 1.25)).sort((a, b) => a.chg - b.chg);
+      ok.sort((a, b) => a.rel - b.rel);
+      if (ok[0] && ok[0].rel <= LAL_SLIDE) bits.push(esc(ok[0].p.name) + " has the steepest slide among your starters: " + r1(ok[0].f.g) + " to about " + r1(ok[0].proj) + ", more than the usual for his position.");
+      const best = ok[ok.length - 1]; if (best && best.rel >= LAL_RISE) bits.push(esc(best.p.name) + " holds up best among your starters: " + r1(best.f.g) + " to about " + r1(best.proj) + ", better than the usual for his position.");
+      if (bits.length) h += '<p class="small" style="margin:6px 0 0">' + bits.join(" ") + "</p>";
+      h += '<p class="small muted" style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)">' + P.n.toLocaleString() + " past seasons from " + LAL_FIRST + " on · your lineup’s average age " + M.age.toFixed(1) + "</p>";
+    }
+    h += "</div>";
+    if (P.mine.length) {
+      const ok = P.mine.filter(r => !r.few), few = P.mine.filter(r => r.few);
+      const stt = P.hasSlots ? ok.filter(r => r.p.slot === "start") : ok, bn = P.hasSlots ? ok.filter(r => r.p.slot !== "start") : [];
+      h += "<h3>" + (P.hasSlots ? "Your starters" : "Your team") + '</h3><ul class="plist">' + stt.map(r => row(r.p, right(r), line(r))).join("") + "</ul>";
+      if (bn.length || few.length) h += '<details style="margin-top:8px"><summary class="small" style="cursor:pointer;padding:6px 2px">Show your bench (' + (bn.length + few.length) + ")</summary>" + '<ul class="plist">' + bn.concat(few).map(r => row(r.p, right(r), line(r))).join("") + "</ul></details>";
+    }
+    if (P.sell.length) h += "<h3>Sell before the slide</h3>" + '<p class="small" style="margin:-2px 2px 8px">Your starters whose look-alikes lost clearly more than usual for their position the next season. Their trade price usually holds until the drop shows up.</p><ul class="plist">' +
+      P.sell.map(r => row(r.p, right(r), line(r))).join("") + "</ul>";
+    h += "<h3>Buy before the rise</h3>" + (P.buy.length ? '<p class="small" style="margin:-2px 2px 8px">Players on other teams whose look-alikes held up clearly better than usual the next season, and who project as starters in your league.</p><ul class="plist">' +
+      P.buy.map(r => row(r.p, right(r), line(r, owner(r)))).join("") + "</ul>" +
+      '<div class="tlist" style="margin-top:8px">' + P.buy.slice(0, 3).map(r => '<button type="button" class="btn ghost" data-lalbuy="' + esc(String(r.t.id)) + "|" + esc(String(r.p.id)) + '"><i class=ic-swap aria-hidden=true></i>Trade for ' + esc(r.p.name) + "</button>").join("") + "</div>"
+      : '<div class="card"><p class="small" style="margin:0">No starter-level player on another team has look-alikes who clearly beat the usual change.</p></div>');
+    const mini = (r, cls) => row(r.p, right(r), posTag(r.p) + "Age " + Math.floor(r.age) + " · " + r1(r.f.g) + " → " + r1(r.proj) + ' <b style="color:var(--' + cls + ')">' + pc(r.chg) + "</b> (usual " + pc(P.usual[r.p.pos] - 1) + ")" + owner(r));
+    if (P.up.length || P.down.length) {
+      h += "<h3>Around your league</h3>";
+      if (P.up.length) h += '<p class="small" style="margin:-2px 2px 8px"><b>Best outlooks</b>: rostered players whose look-alikes did best against the usual change, starter-level next year.</p><ul class="plist">' + P.up.map(r => mini(r, "ok")).join("") + "</ul>";
+      if (P.down.length) h += '<p class="small" style="margin:10px 2px 8px"><b>Biggest slides</b>: starter-level players this year whose look-alikes fell the most against the usual change.</p><ul class="plist">' + P.down.map(r => mini(r, "bad")).join("") + "</ul>";
+    }
+    // When each position slides: typical change in scoring from one season to the next, by age.
+    h += '<h3>When players slide</h3><p class="small" style="margin:-2px 2px 8px">The usual change in points a game from one season to the next at each age, for players with six or more games who kept playing. Includes the pull back toward average after big years.</p><div class="card">' +
+      LAL_POS.map((pos, k) => '<p class="small" style="margin:' + (k ? "12px" : "0") + ' 0 0"><b>' + pos + "</b></p>" + '<div class="sosw">' + P.curve[pos].map(x =>
+        '<span class="sosx ' + (x.ch >= 2 ? "easy" : x.ch <= -8 ? "hard" : "") + '" style="min-width:46px" title="Age ' + x.a + ": " + Math.round(x.ch) + "% the next season (" + x.n + ' seasons)"><small>Age</small>' + x.a + "<small>" + (x.ch >= 0.5 ? "+" : x.ch <= -0.5 ? "−" : "") + Math.abs(Math.round(x.ch)) + "%</small></span>").join("") + "</div>").join("") + "</div>";
+    if (n > 1) {
+      const vs = x => x.next - x.now * P.keepAvg, mx = Math.max(1, ...P.teams.map(x => Math.abs(vs(x))));
+      h += '<h3>Every team in your league</h3><p class="small" style="margin:-2px 2px 8px">Each team’s best lineup from today’s roster, scored the way its players’ look-alikes did the next season. The bar is points a week kept beyond (green) or short of (red) the league’s usual give-back of ' + Math.round((1 - P.keepAvg) * 100) + "%.</p>" +
+        '<div class="card" style="padding:4px 0;overflow-x:auto"><table class="otable"><tbody>' + P.teams.map(x => '<tr class="' + (x.t === P.me ? "me" : "") + '"><td><b>' + x.rk + "</b></td><td><b>" + esc(x.t.name) + "</b><small>" + r1(x.next) + " a week in " + P.next + " · " + r1(x.now) + " now (" + ordinal(x.rk0) + ") · age " + x.age.toFixed(1) + "</small></td>" +
+          '<td class="obar"><span style="width:' + Math.round(Math.abs(vs(x)) / mx * 100) + "%;background:" + (vs(x) >= 0 ? "var(--ok)" : "var(--bad)") + '"></span></td><td class="onum">' + sg(vs(x)) + "</td></tr>").join("") + "</tbody></table></div>";
+    }
+    const T = P.test;
+    h += '<p class="small muted" style="margin:10px 4px 0">Look-alikes are the 25 closest QB/RB/WR/TE seasons at the same position since ' + LAL_FIRST + " with six or more games, matched on age, points a game and the change from the season before; closer ones count more. The forecast is points a game when he plays, in your league’s scoring; the range covers the middle 60% of look-alikes. “Barely played” counts look-alikes with under four games the next season (injury, release or retirement)." +
+      (T.n ? " Tested on " + T.from + "–" + T.to + " (" + T.n + " players at 8+ a game, each forecast only from earlier seasons): look-alike forecasts missed by " + r1(T.lal / T.n) + " points a game on average, against " + r1(T.same / T.n) + " for assuming he repeats his season." : "") +
+      " Rookies are matched with other first-year players. Doesn’t know about coaching changes, new teammates or contracts. Stats: Sleeper.</p>";
+    h += '<button type="button" class="btn ghost" data-lalnxs="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Next season’s schedule: who gets the easy defenses</button>' +
+      '<button type="button" class="btn ghost" data-lalpvp="1" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Price vs production: who the market has wrong</button>';
+    body.innerHTML = h;
+    wireRows(body);
+    body.querySelectorAll("[data-lalnxs]").forEach(b => b.addEventListener("click", () => openNextSched(L)));
+    body.querySelectorAll("[data-lalpvp]").forEach(b => b.addEventListener("click", () => openPriceProd(L)));
+    body.querySelectorAll("[data-lalbuy]").forEach(b => b.addEventListener("click", () => {
+      const [tid, pid] = b.dataset.lalbuy.split("|");
+      closeSheet(); const li = leagues.indexOf(L); if (tr.league !== li) { tr.ppr = null; tr.dyn = null; tr.keep = null; tr.hide = null; tr.target = null; } const tm = L.detail.teams.find(x => String(x.id) === tid), pl = tm && (tm.roster || []).find(x => String(x.id) === pid); tr.league = li; tr.mode = "grade"; tr.other = tm ? tm.id : tid; tr.give.clear(); tr.get = new Set([pl ? pl.id : pid]); tr.side = "get"; setTab("trade");
+    }));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t find the look-alikes: ' + esc(e.message) + "</div>"; }
 }
 
 /* ===================== Splits and game script: home and road, indoors, night games, wins and losses, and this week's lines ===================== */
@@ -13959,6 +14169,7 @@ async function edgeDynasty(L, el){
     '<button type="button" class="btn ghost" data-vmopen="1" style="width:100%;margin-top:10px"><i class=ic-bars aria-hidden=true></i> Value movers: every team’s month, buy-low targets</button>' +
     '<button type="button" class="btn ghost" data-pvpopen="1" style="width:100%;margin-top:10px"><i class=ic-scale aria-hidden=true></i> Price vs production: bargains and players priced on hope</button>' +
     '<button type="button" class="btn ghost" data-nxsopen="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Next season’s schedule: who gets the easy defenses</button>' +
+    '<button type="button" class="btn ghost" data-lalopen="1" style="width:100%;margin-top:10px"><i class=ic-twins aria-hidden=true></i> Look-alikes: what players like yours did the next season</button>' +
     '<button type="button" class="btn ghost" data-tdlopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Touchdown luck: buy the unlucky, sell the lucky</button>' +
     '<button type="button" class="btn ghost" data-wkldopen="1" style="width:100%;margin-top:10px"><i class=ic-pulse aria-hidden=true></i> Workload: buy the work, sell the big plays</button>' +
     '<button type="button" class="btn ghost" data-rwopen="1" style="width:100%;margin-top:10px"><i class=ic-star aria-hidden=true></i> Rookie watch: this year’s class in your league</button>' +
@@ -13979,6 +14190,7 @@ async function edgeDynasty(L, el){
   el.querySelectorAll("[data-vmopen]").forEach(b => b.addEventListener("click", () => openValueMovers(L)));
   el.querySelectorAll("[data-pvpopen]").forEach(b => b.addEventListener("click", () => openPriceProd(L)));
   el.querySelectorAll("[data-nxsopen]").forEach(b => b.addEventListener("click", () => openNextSched(L)));
+  el.querySelectorAll("[data-lalopen]").forEach(b => b.addEventListener("click", () => openLookAlikes(L)));
   el.querySelectorAll("[data-tdlopen]").forEach(b => b.addEventListener("click", () => openTdLuck(L)));
   el.querySelectorAll("[data-wkldopen]").forEach(b => b.addEventListener("click", () => openWorkload(L)));
   el.querySelectorAll("[data-rwopen]").forEach(b => b.addEventListener("click", () => openRookieWatch(L)));

@@ -90,6 +90,23 @@ async function slimPlayers() {
   return json(out, 200, 21600);
 }
 
+// Every QB/RB/WR/TE Sleeper has ever listed with a birth date, retired players included: { sleeperId: [name, pos, birth year as a decimal] }.
+// Look-alikes needs ages and positions for past seasons, and the slim player list above keeps only active players.
+async function ageBook() {
+  const r = await fetch("https://api.sleeper.app/v1/players/nfl", { headers: UA });
+  if (!r.ok) return json({ error: "Sleeper player list unavailable (" + r.status + ")" }, 502, 0);
+  const all = await r.json(), out = {};
+  for (const id in all) {
+    const p = all[id] || {}, pos = p.position || (p.fantasy_positions || [])[0];
+    if (!["QB", "RB", "WR", "TE"].includes(pos)) continue;
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(p.birth_date || "");
+    if (!m || +m[1] < 1960) continue;
+    const name = p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ");
+    out[id] = [name, pos, Math.round((+m[1] + (+m[2] - 1) / 12 + (+m[3] - 1) / 365) * 100) / 100];
+  }
+  return json(out, 200, 86400);
+}
+
 function decode(s) {
   return String(s || "")
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
@@ -968,6 +985,7 @@ export default {
         return cached(ctx, "s/" + rest + url.search, ttl, () => upstream(target, ttl));
       }
       if (p === "/api/players") return cached(ctx, "players-v4", 21600, slimPlayers);
+      if (p === "/api/agebook") return cached(ctx, "agebook1", 86400, ageBook);
       if (p.startsWith("/api/flea/")) {
         const ep = p.slice("/api/flea/".length);
         if (!FLEA_OK.has(ep)) return json({ error: "Unsupported Fleaflicker request" }, 400, 0);
