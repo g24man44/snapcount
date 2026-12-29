@@ -673,7 +673,9 @@ async function careerSeason(season, ttl) {
 }
 
 // One week of box scores for every offensive player, kicker and defense: { season, week, players: { sleeperId: [
-//   ppr, half, std, played, snap%, targets, rec, recYd, recTd, rushAtt, rushYd, rushTd, cmp, att, passYd, passTd, int, rank ppr, rank half, rank std ] } }.
+//   ppr, half, std, played, snap%, targets, rec, recYd, recTd, rushAtt, rushYd, rushTd, cmp, att, passYd, passTd, int, rank ppr, rank half, rank std,
+//   team offensive snaps ] } }. Everyone on one NFL team shares the same team snap count that week, so [20] tells which team he played for
+//   (With and without uses it to find the games a player's teammates missed, even for players traded mid-season).
 async function weekStats(season, week) {
   const r = await fetch("https://api.sleeper.app/v1/stats/nfl/regular/" + season + "/" + week, { headers: UA });
   if (!r.ok) return json({ error: "Stats unavailable for week " + week + " (" + r.status + ")" }, 502, 0);
@@ -687,7 +689,7 @@ async function weekStats(season, week) {
       s.tm_off_snp && s.off_snp ? Math.round(s.off_snp / s.tm_off_snp * 100) : null,
       s.rec_tgt || 0, s.rec || 0, s.rec_yd || 0, s.rec_td || 0, s.rush_att || 0, s.rush_yd || 0, s.rush_td || 0,
       s.pass_cmp || 0, s.pass_att || 0, s.pass_yd || 0, s.pass_td || 0, s.pass_int || 0,
-      rk(s.pos_rank_ppr), rk(s.pos_rank_half_ppr), rk(s.pos_rank_std)];
+      rk(s.pos_rank_ppr), rk(s.pos_rank_half_ppr), rk(s.pos_rank_std), s.tm_off_snp && s.off_snp ? s.tm_off_snp : null];
   }
   return json({ season: Number(season), week: Number(week), players: out }, 200, 1800);
 }
@@ -1078,7 +1080,7 @@ export default {
       if (p === "/api/wstats") {
         const season = url.searchParams.get("season") || "", week = Number(url.searchParams.get("week") || 0), fresh = url.searchParams.get("fresh") === "1";
         if (!/^\d{4}$/.test(season) || !(week >= 1 && week <= 18)) return json({ error: "Bad season or week" }, 400, 0);
-        return cached(ctx, "wstats/" + season + "/" + week + "/" + (fresh ? 1 : 0), fresh ? 600 : 43200, () => weekStats(season, week));
+        return cached(ctx, "wstats2/" + season + "/" + week + "/" + (fresh ? 1 : 0), fresh ? 600 : 43200, () => weekStats(season, week));
       }
       if (p === "/api/proj") {
         const season = url.searchParams.get("season") || "", week = url.searchParams.get("week") || "";
