@@ -694,6 +694,30 @@ async function weekStats(season, week) {
   return json({ season: Number(season), week: Number(week), players: out }, 200, 1800);
 }
 
+// One week's raw scoring stats for every offensive player, so the app can score them under any league's rules (bonuses
+// and long touchdowns included): { keys: [statName, ...], players: { sleeperId: [keyIndex, value, keyIndex, value, ...] } }.
+const RSTAT_SKIP = /_lng$|_ypa$|_ypc$|_ypr$|_ypt$|_rtg$|_pct$|_air_yd$|_yar$|^bonus_(def|sack|tkl)|^rec_drop$|^rush_btkl$|^rush_yac$|^rush_tkl_loss/;
+const RSTAT_EXTRA = new Set(["rec", "fum", "fum_lost", "fum_rec_td", "kr_td", "pr_td", "kr_yd", "pr_yd", "gp", "off_snp", "pts_ppr", "pass_td_lng", "rush_td_lng", "rec_td_lng"]);
+async function rawWeekStats(season, week) {
+  const r = await fetch("https://api.sleeper.app/v1/stats/nfl/regular/" + season + "/" + week, { headers: UA });
+  if (!r.ok) return json({ error: "Stats unavailable for week " + week + " (" + r.status + ")" }, 502, 0);
+  const all = await r.json(), keys = [], idx = {}, out = {};
+  const ok = k => RSTAT_EXTRA.has(k) || (/^(pass|rush|rec|bonus)_/.test(k) && !RSTAT_SKIP.test(k));
+  for (const id in all) {
+    const s = all[id] || {}, row = [];
+    let real = false;
+    for (const k in s) {
+      const v = Number(s[k]);
+      if (!v || !ok(k)) continue;
+      if (idx[k] == null) { idx[k] = keys.length; keys.push(k); }
+      row.push(idx[k], Math.round(v * 100) / 100);
+      if (k !== "gp" && k !== "off_snp" && k !== "pts_ppr") real = true;
+    }
+    if (real || s.off_snp) out[id] = row;
+  }
+  return json({ season: Number(season), week: Number(week), keys, players: out }, 200, 1800);
+}
+
 // This week's projected points for every skill player: { sleeperId: [ppr, half, std] }.
 async function weekProjections(season, week) {
   const out = {};
@@ -1081,6 +1105,11 @@ export default {
         const season = url.searchParams.get("season") || "", week = Number(url.searchParams.get("week") || 0), fresh = url.searchParams.get("fresh") === "1";
         if (!/^\d{4}$/.test(season) || !(week >= 1 && week <= 18)) return json({ error: "Bad season or week" }, 400, 0);
         return cached(ctx, "wstats2/" + season + "/" + week + "/" + (fresh ? 1 : 0), fresh ? 600 : 43200, () => weekStats(season, week));
+      }
+      if (p === "/api/rstats") {
+        const season = url.searchParams.get("season") || "", week = Number(url.searchParams.get("week") || 0), fresh = url.searchParams.get("fresh") === "1";
+        if (!/^\d{4}$/.test(season) || !(week >= 1 && week <= 18)) return json({ error: "Bad season or week" }, 400, 0);
+        return cached(ctx, "rstats1/" + season + "/" + week + "/" + (fresh ? 1 : 0), fresh ? 600 : 43200, () => rawWeekStats(season, week));
       }
       if (p === "/api/proj") {
         const season = url.searchParams.get("season") || "", week = url.searchParams.get("week") || "";

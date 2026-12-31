@@ -2464,6 +2464,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="dfxBtn"><i class=ic-shield aria-hidden=true></i>Defenses faced: who had it easy</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="nxsBtn"><i class=ic-calendar aria-hidden=true></i>Next season’s schedule: who gets the easy defenses</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="lalBtn"><i class=ic-twins aria-hidden=true></i>Look-alikes: what players like yours did the next season</button>');
+    if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="sreBtn"><i class=ic-scale aria-hidden=true></i>Scoring rules: who your league’s settings help</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="pvpBtn"><i class=ic-scale aria-hidden=true></i>Price vs production: who the market has wrong</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hncBtn"><i class=ic-flame aria-hidden=true></i>Hot and cold: who’s trending</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="wfBtn"><i class=ic-bars aria-hidden=true></i>Weekly finishes: who you can count on</button>');
@@ -2489,7 +2490,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "splBtn", "wwoBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "pvpBtn", "tdlBtn", "wkldBtn", "dfxBtn", "nxsBtn", "lalBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "splBtn", "wwoBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "pvpBtn", "sreBtn", "tdlBtn", "wkldBtn", "dfxBtn", "nxsBtn", "lalBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2568,6 +2569,7 @@ function renderLeague(v, L){
   const tdb = v.querySelector("#tdlBtn"); if (tdb) tdb.addEventListener("click", () => openTdLuck(L));
   const wkb = v.querySelector("#wkldBtn"); if (wkb) wkb.addEventListener("click", () => openWorkload(L));
   const pvb = v.querySelector("#pvpBtn"); if (pvb) pvb.addEventListener("click", () => openPriceProd(L));
+  const srb = v.querySelector("#sreBtn"); if (srb) srb.addEventListener("click", () => openScoringRules(L));
   const dfb = v.querySelector("#dfxBtn"); if (dfb) dfb.addEventListener("click", () => openDefFaced(L));
   const nxb = v.querySelector("#nxsBtn"); if (nxb) nxb.addEventListener("click", () => openNextSched(L));
   const lab = v.querySelector("#lalBtn"); if (lab) lab.addEventListener("click", () => openLookAlikes(L));
@@ -12206,6 +12208,276 @@ async function openWithWithout(L){
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t compare games with and without: ' + esc(e.message) + "</div>"; }
 }
 
+/* ===================== Scoring rules: who your league's settings help ===================== */
+// Every QB/RB/WR/TE game this season scored twice from the raw box score (/api/rstats): once with your league's own rules
+// (Sleeper: every scoring setting; Fleaflicker: every passing, rushing, receiving and fumble rule, bonuses and long
+// touchdowns included; ESPN and MyFantasyLeague: catches, TE catch bonus, carries and passing TDs) and once in standard PPR,
+// the format trade calculators and most rankings assume. A player's rules edge is how much more (or less) he beats a
+// replacement starter per game under your rules than under standard PPR, with the same lineup counts in both, so it
+// isolates the scoring rules. Players need four games.
+const rstatsP = {};
+function rawStatsWeek(season, w, fresh){
+  const k = season + "/" + w;
+  if (!rstatsP[k]) rstatsP[k] = api("/api/rstats?season=" + season + "&week=" + w + (fresh ? "&fresh=1" : "")).catch(() => { delete rstatsP[k]; return null; });
+  return rstatsP[k];
+}
+const SRE_FLEA = {Passing: {Att: "pass_att", Cmp: "pass_cmp", Inc: "pass_inc", Yd: "pass_yd", TD: "pass_td", "2PC": "pass_2pt", INT: "pass_int", Sack: "pass_sack"},
+  Rushing: {Att: "rush_att", Yd: "rush_yd", TD: "rush_td", "2PC": "rush_2pt"}, Receiving: {Tgt: "rec_tgt", Rec: "rec", Yd: "rec_yd", TD: "rec_td", "2PC": "rec_2pt"}, Misc: {Fum: "fum", Lost: "fum_lost"}};
+const SRE_FLEA_ID = {118: "fum_rec_td", 63: "kr_td", 67: "pr_td"};
+const SRE_LONG = {Passing: "pass", Rushing: "rush", Receiving: "rec"};
+// Touchdowns of at least x yards from Sleeper's counts (all, 40+, 50+) and the week's longest one.
+function sreLongTd(s, pre, x){
+  const n = s[pre + "_td"] || 0, n40 = s[pre + "_td_40p"] || 0, n50 = s[pre + "_td_50p"], lng = s[pre + "_td_lng"] || 0;
+  if (x <= 1) return n;
+  if (x < 40) return Math.max(n40, lng >= x ? 1 : 0);
+  if (x === 40) return n40;
+  if (x === 50 && n50 != null) return n50;
+  return Math.min(n40, lng >= x ? 1 : 0);
+}
+async function sreScorer(L){
+  const d = L.detail, plat = L.meta.platform, SK = ["QB", "RB", "WR", "TE"];
+  if (plat === "sleeper") {
+    const lg = await api("/api/sleeper/league/" + encodeURIComponent(L.meta.id));
+    const ss = {}; Object.entries((lg && lg.scoring_settings) || {}).forEach(([k, v]) => { if (+v && !/^(def_|idp_|pts_allow|yds_allow|fg|xp|blk_kick|st_|tkl|sack$|int$|ff$|fum_rec$|safe$)/.test(k)) ss[k] = +v; });
+    if (!Object.keys(ss).length) return null;
+    return {kind: "exact", missed: [], score: (s) => { let v = 0; for (const k in ss) if (s[k]) v += ss[k] * s[k]; return v; }};
+  }
+  if (plat === "flea") {
+    const rules = await api(fq("FetchLeagueRules", {league_id: L.meta.id}));
+    const fns = [], missed = [];
+    ((rules && rules.groups) || []).forEach(g => (g.scoringRules || []).forEach(r => {
+      const pos = (r.applyTo && r.applyTo.length ? r.applyTo : SK).filter(p => SK.includes(p));
+      if (!pos.length) return;
+      const c = r.category || {}, pts = r.points ? +r.points.value || 0 : 0, lo = r.boundLower, hi = r.boundUpper;
+      const longPre = (c.multiValue || c.abbreviation === "TY") ? SRE_LONG[g.label] : null;
+      if (!longPre && (c.multiValue || c.abbreviation === "TY")) return;
+      if (longPre) { fns.push({pos, f: s => pts * (sreLongTd(s, longPre, lo != null ? lo : 0) - (hi != null ? sreLongTd(s, longPre, hi + 1) : 0))}); return; }
+      const key = SRE_FLEA_ID[c.id] || (SRE_FLEA[g.label] || {})[c.abbreviation];
+      if (!key) { if (SRE_FLEA[g.label] || g.label === "Returning") missed.push(r.description || c.namePlural || "a rule"); return; }
+      if (r.isBonus) fns.push({pos, f: s => { const t = s[key] || 0; return (lo == null || t >= lo) && (hi == null || t <= hi) ? pts : 0; }});
+      else {
+        const per = r.pointsPer ? +r.pointsPer.value || 0 : pts / (r.forEvery || 1);
+        fns.push({pos, f: s => { const t = s[key] || 0; return per * (lo != null || hi != null ? Math.max(0, Math.min(t, hi != null ? hi : Infinity) - (lo || 0)) : t); }});
+      }
+    }));
+    if (!fns.length) return null;
+    return {kind: "exact", missed, score: (s, p) => { let v = 0; for (const x of fns) if (x.pos.includes(p)) v += x.f(s); return v; }};
+  }
+  const recV = {ppr: 1, half: 0.5, std: 0}[d.scoring] ?? 1, tep = +d.tep || 0, ppc = +d.ppc || 0, ptd = d.ptd != null ? +d.ptd : 4;
+  return {kind: "basic", missed: [], score: (s, p) => (s.pts_ppr || 0) - (1 - recV) * (s.rec || 0) + (p === "TE" ? tep * (s.rec || 0) : 0) + ppc * (s.rush_att || 0) + (ptd - 4) * (s.pass_td || 0)};
+}
+// What one play is worth under your rules and in standard PPR, by scoring a made-up week with just that play.
+function sreProbe(S){
+  const z = (s, p) => S.score(s, p) - S.score({}, p);
+  const cv = {}; ["QB", "RB", "WR", "TE"].forEach(p => { cv[p] = z({rec: 1, ["bonus_rec_" + p.toLowerCase()]: 1}, p); });
+  const py = z({pass_yd: 250}, "QB") / 250, ry = z({rush_yd: 90}, "RB") / 90, wy = z({rec_yd: 90}, "WR") / 90;
+  const fdv = {RB: z({rush_fd: 1, bonus_fd_rb: 1}, "RB"), WR: z({rec_fd: 1, bonus_fd_wr: 1}, "WR"), QB: z({pass_fd: 1, bonus_fd_qb: 1}, "QB"), TE: z({rec_fd: 1, bonus_fd_te: 1}, "TE")};
+  return {cv, carry: z({rush_att: 1}, "RB"), ptd: z({pass_td: 1}, "QB"), int: z({pass_int: 1}, "QB"), py, ry, wy, cmp: z({pass_cmp: 1, pass_att: 1}, "QB"), inc: z({pass_att: 1, pass_inc: 1}, "QB"), fd: fdv,
+    fum: z({fum: 1, fum_lost: 1}, "RB"),
+    b100r: z({rush_yd: 100, bonus_rush_yd_100: 1, bonus_rush_rec_yd_100: 1}, "RB") - 100 * ry, b100w: z({rec_yd: 100, bonus_rec_yd_100: 1, bonus_rush_rec_yd_100: 1}, "WR") - 100 * wy,
+    b300: z({pass_yd: 300, bonus_pass_yd_300: 1}, "QB") - 300 * py, b10: z({rec: 10, bonus_rec_wr: 10}, "WR") - 10 * z({rec: 1, bonus_rec_wr: 1}, "WR"),
+    b25: z({pass_cmp: 25, pass_att: 25, bonus_pass_cmp_25: 1}, "QB") - 25 * z({pass_cmp: 1, pass_att: 1}, "QB"), b30: z({rush_att: 30, bonus_rush_att_20: 1}, "RB") - 30 * z({rush_att: 1}, "RB"),
+    longW: S.score({rec_td: 1, rec_td_40p: 1, rec_td_50p: 1, rec_td_lng: 50}, "WR") - S.score({rec_td: 1, rec_td_lng: 5}, "WR"),
+    longR: S.score({rush_td: 1, rush_td_40p: 1, rush_td_50p: 1, rush_td_lng: 50}, "RB") - S.score({rush_td: 1, rush_td_lng: 5}, "RB"),
+    longP: S.score({pass_td: 1, pass_td_40p: 1, pass_td_50p: 1, pass_td_lng: 50}, "QB") - S.score({pass_td: 1, pass_td_lng: 5}, "QB")};
+}
+// Plain-words list of where your rules differ from standard PPR.
+function sreRuleLines(R){
+  const n2 = x => { const r = Math.round(x * 100) / 100; return (r < 0 ? "−" : "") + String(Math.abs(r)); }, pl = x => (x > 0 ? "+" : "") + n2(x), near = (a, b) => Math.abs(a - b) < 0.01, out = [];
+  const grp = {}; ["RB", "WR", "TE"].forEach(p => { const k = n2(R.cv[p]); (grp[k] = grp[k] || []).push(p + "s"); });
+  const gk = Object.keys(grp), and = a => a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0];
+  if (gk.length > 1 || !near(R.cv.WR, 1)) out.push({t: "Catches", v: gk.length === 1 ? gk[0] + " each" : gk.sort((a, b) => grp[b].length - grp[a].length).map(k => k + " for " + and(grp[k])).join(", "), b: "1 for everyone"});
+  if (!near(R.carry, 0)) out.push({t: "Carries", v: pl(R.carry) + " each", b: "nothing"});
+  if (!near(R.ptd, 4)) out.push({t: "Passing touchdowns", v: n2(R.ptd), b: "4"});
+  if (!near(R.int, -1)) out.push({t: "Interceptions", v: n2(R.int), b: "−1"});
+  if (!near(R.py * 100, 4)) out.push({t: "100 passing yards", v: n2(R.py * 100), b: "4"});
+  if (!near(R.ry * 100, 10)) out.push({t: "100 rushing yards", v: n2(R.ry * 100), b: "10"});
+  if (!near(R.wy * 100, 10)) out.push({t: "100 receiving yards", v: n2(R.wy * 100), b: "10"});
+  if (!near(R.cmp, 0)) out.push({t: "Completions", v: pl(R.cmp) + " each", b: "nothing"});
+  if (!near(R.inc, 0)) out.push({t: "Incompletions", v: pl(R.inc) + " each", b: "nothing"});
+  const fds = ["RB", "WR", "TE", "QB"].filter(p => !near(R.fd[p], 0));
+  if (fds.length) out.push({t: "First downs", v: fds.map(p => pl(R.fd[p]) + " " + p).join(", "), b: "nothing"});
+  if (!near(R.fum, -2)) out.push({t: "Lost fumbles", v: n2(R.fum), b: "−2"});
+  const bon = [];
+  if (!near(R.b100r, 0)) bon.push(pl(R.b100r) + " for a 100-yard rushing game");
+  if (!near(R.b100w, 0)) bon.push(pl(R.b100w) + " for a 100-yard receiving game");
+  if (!near(R.b300, 0)) bon.push(pl(R.b300) + " for a 300-yard passing game");
+  if (!near(R.b10, 0)) bon.push(pl(R.b10) + " for a 10-catch game");
+  if (!near(R.b25, 0)) bon.push(pl(R.b25) + " for 25 completions");
+  if (!near(R.b30, 0)) bon.push(pl(R.b30) + " for a 30-carry game");
+  if (!near(R.longW, 0) || !near(R.longR, 0) || !near(R.longP, 0)) {
+    const vals = [R.longW, R.longR, R.longP].filter(x => !near(x, 0));
+    bon.push(vals.every(x => near(x, vals[0])) ? pl(vals[0]) + " for a 50-yard touchdown" : "extra points for long touchdowns (" + [["catch", R.longW], ["run", R.longR], ["pass", R.longP]].filter(x => !near(x[1], 0)).map(x => pl(x[1]) + " a 50-yard " + x[0]).join(", ") + ")");
+  }
+  if (bon.length) out.push({t: "Bonuses", v: bon.join("; "), b: "none"});
+  return out;
+}
+async function srePlan(L){
+  const d = L.detail, me = d.teams.find(t => t.mine), st = await getState();
+  const season = L.meta.season || st.league_season || st.season;
+  const last = Math.min(18, (st.season_type === "post" ? 19 : st.week || 1) - 1);
+  if (st.season_type === "pre" || last < 4) return {few: true};
+  const ws = []; for (let w = 1; w <= last; w++) ws.push(w);
+  const [weeks, S] = await Promise.all([Promise.all(ws.map(w => rawStatsWeek(season, w, w >= last - 1))), sreScorer(L), getPlayers()]);
+  if (!S) throw new Error("Couldn’t read your league’s scoring settings");
+  await Promise.all(d.teams.map(t => rosterFor(L, t).catch(() => null)));
+  ensureSidIndex();
+  const SK = ["QB", "RB", "WR", "TE"], R = sreProbe(S);
+  // Season totals per player, scored a week at a time (bonuses depend on each game).
+  const acc = {};
+  let got = 0;
+  weeks.forEach(wk => {
+    if (!wk || !wk.players || !wk.keys) return;
+    let any = false;
+    for (const id in wk.players) {
+      const q = players[id]; if (!q || !SK.includes(q[1])) continue;
+      const a = wk.players[id], s = {}; for (let i = 0; i < a.length; i += 2) s[wk.keys[a[i]]] = a[i + 1];
+      if (!s.gp && !s.off_snp) continue;
+      any = true;
+      const x = acc[id] = acc[id] || {id, q, pos: q[1], g: 0, lp: 0, pp: 0, rec: 0, ra: 0, ptd: 0, int: 0, py: 0, ry: 0, wy: 0, cmp: 0, inc: 0, fd: 0};
+      x.g++; x.lp += S.score(s, q[1]); x.pp += s.pts_ppr || 0;
+      x.rec += s.rec || 0; x.ra += s.rush_att || 0; x.ptd += s.pass_td || 0; x.int += s.pass_int || 0; x.py += s.pass_yd || 0; x.ry += s.rush_yd || 0; x.wy += s.rec_yd || 0;
+      x.cmp += s.pass_cmp || 0; x.inc += s.pass_inc || Math.max(0, (s.pass_att || 0) - (s.pass_cmp || 0)); x.fd += (q[1] === "QB" ? s.pass_fd || 0 : 0) + (s.rush_fd || 0) + (s.rec_fd || 0);
+    }
+    if (any) got++;
+  });
+  if (got < 4) return {few: true};
+  const all = Object.values(acc).filter(x => x.g >= 4);
+  all.forEach(x => {
+    x.l = x.lp / x.g; x.p = x.pp / x.g;
+    // Where the difference comes from: each rule's share, per game; whatever's left is bonuses, long TDs and the rest.
+    const fdV = R.fd[x.pos] || 0;
+    const parts = [["Catches", x.rec * (R.cv[x.pos] - 1)], ["Carries", x.ra * R.carry], ["Passing TDs", x.ptd * (R.ptd - 4)], ["Interceptions", x.int * (R.int + 1)],
+      ["Yards", x.py * (R.py - 0.04) + x.ry * (R.ry - 0.1) + x.wy * (R.wy - 0.1)], ["Completions", x.cmp * R.cmp + x.inc * R.inc], ["First downs", x.fd * fdV]].map(([k, v]) => [k, v / x.g]);
+    const known = parts.reduce((s, y) => s + y[1], 0);
+    parts.push(["Bonuses", x.l - x.p - known]);
+    x.parts = parts.filter(y => Math.abs(y[1]) >= 0.25).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  });
+  // Replacement starter in each scoring, with the same lineup counts.
+  const avL = {}, avP = {}; SK.forEach(p => { avL[p] = all.filter(x => x.pos === p).map(x => x.l); avP[p] = all.filter(x => x.pos === p).map(x => x.p); });
+  const cutL = wfCuts(L, avL), cutP = wfCuts(L, avP), repL = {}, repP = {}, posInfo = {};
+  SK.forEach(p => {
+    const n = cutL[p].start, sl = avL[p].slice().sort((a, b) => b - a), sp = avP[p].slice().sort((a, b) => b - a);
+    repL[p] = sl[Math.min(sl.length - 1, n)] || 0; repP[p] = sp[Math.min(sp.length - 1, n)] || 0;
+    const top = Math.max(3, Math.round(n / 2.5)), avg = a => a.slice(0, top).reduce((s, v) => s + v, 0) / Math.max(1, Math.min(top, a.length));
+    posInfo[p] = {n, top, lTop: avg(sl), pTop: avg(sp), lRep: repL[p], pRep: repP[p]};
+  });
+  all.forEach(x => { x.edge = (x.l - repL[x.pos]) - (x.p - repP[x.pos]); });
+  SK.forEach(p => {
+    all.filter(x => x.pos === p).sort((a, b) => b.l - a.l).forEach((x, i) => { x.lr = i + 1; });
+    all.filter(x => x.pos === p).sort((a, b) => b.p - a.p).forEach((x, i) => { x.pr = i + 1; });
+  });
+  const by = {}; all.forEach(x => { by[x.id] = x; });
+  // Who owns whom, and each team's best lineup by points a game under your rules.
+  const own = {};
+  d.teams.forEach(t => (t.roster || []).forEach(p => { if (!SK.includes(p.pos)) return; const sid = sleeperKey(L, p); if (sid && !own[sid]) own[sid] = {t, p}; }));
+  const pOf = id => own[id] ? own[id].p : (q => ({id, name: q[0], pos: q[1], team: q[2], inj: q[3], injPart: q[4]}))(players[id]);
+  const slots = leagueSlots(L);
+  const teams = d.teams.map(t => {
+    const pool = (t.roster || []).filter(p => SK.includes(p.pos)).map(p => ({id: p.id, pos: p.pos, x: by[sleeperKey(L, p)] || null, p}));
+    const lu = bestLineup(pool.filter(y => y.x), slots, y => y.x.l);
+    const starters = lu.list.filter(s => s.p).map(s => s.p.x);
+    const edge = starters.reduce((s, x) => s + x.edge, 0), pts = starters.reduce((s, x) => s + x.l, 0);
+    const xs = pool.filter(y => y.x).map(y => y.x);
+    return {t, edge, pts, starters, xs};
+  }).sort((a, b) => b.edge - a.edge);
+  teams.forEach((o, i) => { o.rank = i + 1; });
+  return {season, last: got, S, R, lines: sreRuleLines(R), all, by, own, pOf, me, teams, posInfo, cutL};
+}
+async function openScoringRules(L){
+  const body = openSheetShell("Scoring rules");
+  body.innerHTML = '<p class="spin">Scoring every game this season under your league’s rules and under standard PPR…</p>';
+  try {
+    const P = await srePlan(L);
+    if (P.few) { body.innerHTML = '<div class="card"><p style="margin:0">Scoring rules needs at least four weeks of games. Check back after week 4.</p></div>'; return; }
+    const r1 = x => (Math.round(x * 10) / 10).toFixed(1), sg = x => (x >= 0.05 ? "+" : x <= -0.05 ? "−" : "") + r1(Math.abs(x));
+    const ordinal = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ({1: "st", 2: "nd", 3: "rd"})[n % 10] || "th");
+    const N = P.teams.length, mine = P.me ? P.teams.find(o => o.t === P.me) : null;
+    const row = (x, sub) => miniRow(P.pOf(x.id), '<span class="avg"' + (x.edge >= 0.5 ? ' style="color:var(--ok)"' : x.edge <= -0.5 ? ' style="color:var(--bad)"' : "") + ">" + sg(x.edge) + "<small>a game</small></span>", sub).replace("<small>", '<small style="white-space:normal">');
+    const why = x => x.parts.length ? '<span style="display:block;margin-top:4px">' + x.parts.slice(0, 2).map(y => esc(y[0]) + " " + sg(y[1])).join(" · ") + "</span>" : "";
+    const facts = x => posTag({pos: x.pos}) + "<b>" + r1(x.l) + "</b> a game here, " + x.pos + x.lr + " · " + r1(x.p) + " in PPR, " + x.pos + x.pr + why(x);
+    const who = x => { const o = P.own[x.id]; return '<span style="display:block;margin-top:4px">' + (o ? (o.t === P.me ? "<b>Yours</b>" : "On " + esc(o.t.name)) : '<span class="okt">Free agent</span>') + "</span>"; };
+    const starterish = x => x.lr <= Math.round(P.posInfo[x.pos].n * 1.25), relevant = x => x.lr <= Math.round(P.posInfo[x.pos].n * 1.5);
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Trade calculators, rankings and most of your leaguemates think in standard PPR. Your league doesn’t score that way. Every game this season scored both ways shows who your rules make better or worse than everyone assumes. The number on each player is how many more points a game he beats a replacement starter by under your rules.</p>';
+    // Headline.
+    h += '<div class="card heroCard">';
+    if (mine) {
+      const rel = mine.xs.filter(relevant), best = rel.slice().sort((a, b) => b.edge - a.edge)[0], worst = rel.slice().sort((a, b) => a.edge - b.edge)[0];
+      h += '<p style="margin:0"><b>' + (Math.abs(mine.edge) < 0.5 ? "Your rules barely change your lineup’s value: " + sg(mine.edge) + " a week against standard PPR." : "Your rules are worth " + sg(mine.edge) + " a week to your lineup against standard PPR, " + ordinal(mine.rank) + " of " + N + ".") + "</b></p>";
+      const bits = [];
+      if (best && best.edge >= 0.5) bits.push("Biggest winner: " + esc(best.q[0]) + " (" + sg(best.edge) + " a game)");
+      if (worst && worst.edge <= -0.5) bits.push("biggest loser: " + esc(worst.q[0]) + " (" + sg(worst.edge) + ")");
+      if (bits.length) h += '<p class="small" style="margin:6px 0 0">' + bits.join("; ") + ".</p>";
+    } else h += '<p style="margin:0"><b>How your league’s scoring changes every player’s value.</b></p>';
+    h += '<p class="small muted" style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)">' + P.season + " season, " + P.last + " weeks · " + P.all.length + " players with 4+ games." + (P.S.kind === "basic" ? " This site only shares catch, TE, carry and passing touchdown rules, so bonuses aren’t counted." : "") + "</p></div>";
+    // The rules themselves.
+    h += "<h3>How your scoring differs</h3>";
+    h += P.lines.length ? '<div class="card"><ul class="reasons" style="margin:0">' + P.lines.map(x => "<li><b>" + esc(x.t) + ":</b> " + esc(x.v) + ' <span class="muted">(standard PPR: ' + esc(x.b) + ")</span></li>").join("") + "</ul></div>"
+      : '<div class="card"><p class="small" style="margin:0">Your league scores like standard PPR, so trade calculators and rankings fit it as they are.</p></div>';
+    if (P.S.missed.length) h += '<p class="small muted" style="margin:6px 4px 0">Not counted here: ' + esc(P.S.missed.slice(0, 4).join("; ")) + (P.S.missed.length > 4 ? " and " + (P.S.missed.length - 4) + " more" : "") + ".</p>";
+    // What that does to each position.
+    const PI = P.posInfo;
+    h += '<h3>What it does to each position</h3><p class="small" style="margin:-2px 2px 8px">Points a game for the top starters at each position, and how far they score above a replacement starter. A bigger gap means the stars at that position matter more in your league.</p>' +
+      '<div class="card" style="padding:4px 0;overflow-x:auto"><table class="otable"><tbody>' + ["QB", "RB", "WR", "TE"].map(p => { const g = PI[p].lTop - PI[p].lRep, gp = PI[p].pTop - PI[p].pRep, dd = g - gp;
+        return "<tr><td>" + posTag({pos: p}) + "</td><td><b>Top " + PI[p].top + ": " + r1(PI[p].lTop) + " a game</b><small style='display:block;color:var(--muted)'>" + r1(PI[p].pTop) + " in PPR · " + r1(g) + " over a replacement (PPR " + r1(gp) + ")</small></td>" +
+          "<td style='text-align:right;padding-right:14px;white-space:nowrap'><span class='chip" + (dd >= 0.5 ? " ok" : dd <= -0.5 ? " warn" : "") + "' style='padding:4px 8px'>" + (dd >= 0.5 ? "Stars matter more" : dd <= -0.5 ? "Stars matter less" : "About the same") + "</span></td></tr>"; }).join("") + "</tbody></table></div>";
+    // Your roster.
+    if (mine) {
+      const yours = mine.xs.filter(relevant).sort((a, b) => b.edge - a.edge), depth = mine.xs.filter(x => !relevant(x)).sort((a, b) => b.l - a.l);
+      h += "<h3>Your players</h3>" + (yours.length ? '<p class="small" style="margin:-2px 2px 8px">Your starters and the bench players close to them, best fits for your rules first. Rank is at his position by points a game, here and in PPR.</p><ul class="plist">' + yours.map(x => row(x, facts(x))).join("") + "</ul>"
+        : '<div class="card"><p class="small" style="margin:0">None of your players with four games scores like a starter yet.</p></div>') +
+        (depth.length ? '<details style="margin-top:8px"><summary class="small" style="cursor:pointer;padding:6px 2px">Bench depth: ' + depth.length + " more</summary><ul class=\"plist\">" + depth.map(x => row(x, facts(x))).join("") + "</ul></details>" : "");
+      // Sell: yours hurt by the rules, priced by the market in PPR.
+      const sells = yours.filter(x => x.edge <= -0.8 && starterish(x)).sort((a, b) => a.edge - b.edge).slice(0, 4);
+      if (sells.length) h += '<h3>Worth more to a calculator than to you</h3><p class="small" style="margin:-2px 2px 8px">Your rules shrink these players’ edge, but trade calculators price them in PPR. Shop them to a manager who goes by the calculator.</p><ul class="plist">' +
+        sells.map(x => row(x, facts(x))).join("") + '</ul><div class="tlist" style="margin-top:8px">' + sells.slice(0, 2).map(x => P.own[x.id] ? '<button type="button" class="btn ghost" data-sresell="' + esc(String(P.own[x.id].p.id)) + '"><i class=ic-swap aria-hidden=true></i>Sell ' + esc(x.q[0]) + "</button>" : "").join("") + "</div>";
+    }
+    // Buy: other teams' players your rules boost.
+    const perPos = {}, buys = P.all.filter(x => P.own[x.id] && P.own[x.id].t !== P.me && x.edge >= 0.8 && starterish(x) && !OUTISH_C.test(String(x.q[3] || ""))).sort((a, b) => b.edge - a.edge).filter(x => (perPos[x.pos] = (perPos[x.pos] || 0) + 1) <= 3).slice(0, 8);
+    h += "<h3>Worth more here than the calculators say</h3>" + (buys.length ? '<p class="small" style="margin:-2px 2px 8px">Starters on other teams whose edge grows under your rules. Their price comes from PPR, so you pay less than they’re worth in your league.</p><ul class="plist">' +
+      buys.map(x => row(x, facts(x) + who(x))).join("") + "</ul>" +
+      (P.me ? '<div class="tlist" style="margin-top:8px">' + buys.slice(0, 3).map(x => '<button type="button" class="btn ghost" data-srebuy="' + esc(String(P.own[x.id].t.id)) + "|" + esc(String(P.own[x.id].p.id)) + '"><i class=ic-swap aria-hidden=true></i>Trade for ' + esc(x.q[0]) + "</button>").join("") + "</div>" : "")
+      : '<div class="card"><p class="small" style="margin:0">No healthy starter on another team gains much from your rules.</p></div>');
+    // Free agents.
+    const fa = P.all.filter(x => !P.own[x.id] && x.edge >= 0.5 && x.lr <= Math.round(P.posInfo[x.pos].n * 1.6) && !OUTISH_C.test(String(x.q[3] || ""))).sort((a, b) => (b.l - P.posInfo[b.pos].lRep + b.edge) - (a.l - P.posInfo[a.pos].lRep + a.edge)).slice(0, 6);
+    if (fa.length) h += '<h3>Free agents your rules help</h3><p class="small" style="margin:-2px 2px 8px">Still free in your league and better under your scoring than their PPR numbers suggest.</p><ul class="plist">' + fa.map(x => row(x, facts(x))).join("") + "</ul>" +
+      '<div class="actions" style="margin-top:8px">' + extBtn(waiverUrl(L), "Add players in " + siteName(L)) + "</div>";
+    // Rank moves by position.
+    h += '<h3>Rankings in your scoring</h3><p class="small" style="margin:-2px 2px 8px">Every starter-level player by points a game under your rules, with his rank in PPR. Arrows show who moves.</p>' +
+      '<div class="chips posf" style="margin:0 0 6px">' + ["QB", "RB", "WR", "TE"].map((x, i) => '<button type="button" class="chip' + (i === 0 ? " on" : "") + '" data-srepos="' + x + '">' + x + "</button>").join("") + '</div><div id="sreRank"></div>';
+    // Every team.
+    if (N > 1) {
+      const mx = Math.max(0.5, ...P.teams.map(o => Math.abs(o.edge)));
+      h += '<h3>Every team</h3><p class="small" style="margin:-2px 2px 8px">What your rules are worth to each team’s best lineup each week, compared with standard PPR. Teams at the top were built, by luck or design, for your scoring.</p>' +
+        '<div class="card" style="padding:4px 0;overflow-x:auto"><table class="otable"><tbody>' + P.teams.map(o => '<tr class="' + (o.t === P.me ? "me" : "") + '"><td><b>' + o.rank + "</b></td><td><b>" + esc(o.t.name) + "</b><small>" + r1(o.pts) + " a game from the best lineup</small></td>" +
+          '<td class="obar" style="width:30%"><span style="width:' + Math.round(Math.abs(o.edge) / mx * 100) + "%;background:" + (o.edge >= 0 ? "var(--ok)" : "var(--bad)") + '"></span></td><td style="text-align:right;padding-right:14px;white-space:nowrap"><b>' + sg(o.edge) + "</b></td></tr>").join("") + "</tbody></table></div>";
+    }
+    h += '<p class="small muted" style="margin:10px 4px 0">Every game this season through week ' + P.last + " scored from the box score twice: with your league’s rules" + (P.S.kind === "exact" ? (L.meta.platform === "flea" ? " as Fleaflicker lists them (long-touchdown bonuses use each week’s touchdowns of 40+ yards and the longest one, so a rare week with two very long scores can be off)" : "") : " that this site shares") + ", and in standard PPR (a point a catch, 4 per passing TD, −1 per interception), which trade calculators and most rankings use. " +
+      "A replacement starter is the player just outside the number your league starts at each position (flex spots included), worked out separately in each scoring, so the number is how much more or less a player helps you than everyone assumes. “Bonuses” is whatever isn’t catches, carries, passing TDs, interceptions, yards, completions or first downs: yardage and catch bonuses, long touchdowns and fumbles. Players need four games. Kickers and defenses are left out.</p>";
+    h += '<button type="button" class="btn ghost" data-srepvp="1" style="width:100%;margin-top:10px"><i class=ic-scale aria-hidden=true></i> Price vs production: who the market has wrong</button>';
+    body.innerHTML = h;
+    wireRows(body);
+    const out = body.querySelector("#sreRank");
+    const drawPos = p => {
+      body.querySelectorAll("[data-srepos]").forEach(b => b.classList.toggle("on", b.dataset.srepos === p));
+      const list = P.all.filter(x => x.pos === p).sort((a, b) => a.lr - b.lr).slice(0, Math.max(12, Math.round(P.posInfo[p].n * 1.25)));
+      out.innerHTML = '<div class="card" style="padding:4px 0;overflow-x:auto"><table class="otable"><tbody>' + list.map(x => { const mv = x.pr - x.lr, o = P.own[x.id];
+        return '<tr class="' + (o && o.t === P.me ? "me" : "") + '"><td><b>' + x.lr + "</b></td><td><b>" + esc(x.q[0]) + "</b><small>" + r1(x.l) + " a game · PPR " + r1(x.p) + " · " + (o ? (o.t === P.me ? "yours" : esc(o.t.name)) : "free agent") + "</small></td>" +
+          '<td style="text-align:right;padding-right:14px;white-space:nowrap">' + (mv ? '<span style="color:' + (mv > 0 ? "var(--ok)" : "var(--bad)") + ';font-weight:700">' + (mv > 0 ? "▲" : "▼") + Math.abs(mv) + "</span>" : '<span class="muted">–</span>') + '<small style="display:block;color:var(--muted)">PPR ' + p + x.pr + "</small></td></tr>"; }).join("") + "</tbody></table></div>";
+    };
+    body.querySelectorAll("[data-srepos]").forEach(b => b.addEventListener("click", () => drawPos(b.dataset.srepos)));
+    if (out) drawPos("QB");
+    body.querySelectorAll("[data-srepvp]").forEach(b => b.addEventListener("click", () => openPriceProd(L)));
+    body.querySelectorAll("[data-srebuy]").forEach(b => b.addEventListener("click", () => {
+      const [tid, pid] = b.dataset.srebuy.split("|");
+      closeSheet(); const li = leagues.indexOf(L); if (tr.league !== li) { tr.ppr = null; tr.dyn = null; tr.keep = null; tr.hide = null; tr.target = null; } const tm = L.detail.teams.find(x => String(x.id) === tid), pl = tm && (tm.roster || []).find(x => String(x.id) === pid); tr.league = li; tr.mode = "grade"; tr.other = tm ? tm.id : tid; tr.give.clear(); tr.get = new Set([pl ? pl.id : pid]); tr.side = "get"; setTab("trade"); window.scrollTo(0, 0);
+    }));
+    body.querySelectorAll("[data-sresell]").forEach(b => b.addEventListener("click", () => {
+      closeSheet(); const li = leagues.indexOf(L); if (tr.league !== li) { tr.ppr = null; tr.dyn = null; tr.keep = null; tr.hide = null; tr.target = null; } tr.league = li; tr.mode = "sell"; tr.sellId = b.dataset.sresell; setTab("trade"); window.scrollTo(0, 0);
+    }));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t compare scoring rules: ' + esc(e.message) + "</div>"; }
+}
+
 /* ===================== Price vs production: who the trade market has wrong ===================== */
 // Each rostered QB/RB/WR/TE's trade price (row[8], FantasyCalc's market in this league's format) next to his
 // production value (row[10]): this season's points a game over a replacement starter, weighted to recent games
@@ -12309,11 +12581,13 @@ async function openPriceProd(L){
     }
     h += '<p class="small muted" style="margin:10px 4px 0">Price is what managers pay in real trades for this league’s format (FantasyCalc), the same market behind Snap Count values. Scoring is this season’s points a game above a replacement starter in a league this size, weighted to recent games' + (P.dyn ? " and adjusted for age" : "") + ", turned into a price by rank: the Nth best scorer gets the Nth highest price. Players need four games; kickers and defenses are left out. A bargain scores at least 30% above his price; priced on hope costs at least 60% more than he scores.</p>";
     h += '<button type="button" class="btn ghost" data-pvpvm="1" style="width:100%;margin-top:10px"><i class=ic-bars aria-hidden=true></i> Value movers: how prices moved this month</button>' +
-      '<button type="button" class="btn ghost" data-pvpwk="1" style="width:100%;margin-top:8px"><i class=ic-pulse aria-hidden=true></i> Workload: who’s earning his points</button>';
+      '<button type="button" class="btn ghost" data-pvpwk="1" style="width:100%;margin-top:8px"><i class=ic-pulse aria-hidden=true></i> Workload: who’s earning his points</button>' +
+      '<button type="button" class="btn ghost" data-pvpsre="1" style="width:100%;margin-top:8px"><i class=ic-scale aria-hidden=true></i> Scoring rules: who your league’s settings help</button>';
     body.innerHTML = h;
     wireRows(body);
     body.querySelectorAll("[data-pvpvm]").forEach(b => b.addEventListener("click", () => openValueMovers(L)));
     body.querySelectorAll("[data-pvpwk]").forEach(b => b.addEventListener("click", () => openWorkload(L)));
+    body.querySelectorAll("[data-pvpsre]").forEach(b => b.addEventListener("click", () => openScoringRules(L)));
     body.querySelectorAll("[data-pvpbuy]").forEach(b => b.addEventListener("click", () => {
       const [tid, pid] = b.dataset.pvpbuy.split("|");
       closeSheet(); const li = leagues.indexOf(L); if (tr.league !== li) { tr.ppr = null; tr.dyn = null; tr.keep = null; tr.hide = null; tr.target = null; } const tm = L.detail.teams.find(x => String(x.id) === tid), pl = tm && (tm.roster || []).find(x => String(x.id) === pid); tr.league = li; tr.mode = "grade"; tr.other = tm ? tm.id : tid; tr.give.clear(); tr.get = new Set([pl ? pl.id : pid]); tr.side = "get"; setTab("trade");
@@ -14370,6 +14644,7 @@ async function edgeDynasty(L, el){
     '<p class="small muted" style="margin:8px 4px 0">Change in FantasyCalc dynasty value over 30 days. Older players spiking in value are your best sell-high chances.</p>' +
     '<button type="button" class="btn ghost" data-vmopen="1" style="width:100%;margin-top:10px"><i class=ic-bars aria-hidden=true></i> Value movers: every team’s month, buy-low targets</button>' +
     '<button type="button" class="btn ghost" data-pvpopen="1" style="width:100%;margin-top:10px"><i class=ic-scale aria-hidden=true></i> Price vs production: bargains and players priced on hope</button>' +
+    '<button type="button" class="btn ghost" data-sreopen="1" style="width:100%;margin-top:10px"><i class=ic-scale aria-hidden=true></i> Scoring rules: who your league’s settings help</button>' +
     '<button type="button" class="btn ghost" data-nxsopen="1" style="width:100%;margin-top:10px"><i class=ic-calendar aria-hidden=true></i> Next season’s schedule: who gets the easy defenses</button>' +
     '<button type="button" class="btn ghost" data-lalopen="1" style="width:100%;margin-top:10px"><i class=ic-twins aria-hidden=true></i> Look-alikes: what players like yours did the next season</button>' +
     '<button type="button" class="btn ghost" data-tdlopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Touchdown luck: buy the unlucky, sell the lucky</button>' +
@@ -14391,6 +14666,7 @@ async function edgeDynasty(L, el){
   const dcb = el.querySelector("#dcBtn"); if (dcb) dcb.addEventListener("click", () => openDraftCenter(L));
   el.querySelectorAll("[data-vmopen]").forEach(b => b.addEventListener("click", () => openValueMovers(L)));
   el.querySelectorAll("[data-pvpopen]").forEach(b => b.addEventListener("click", () => openPriceProd(L)));
+  el.querySelectorAll("[data-sreopen]").forEach(b => b.addEventListener("click", () => openScoringRules(L)));
   el.querySelectorAll("[data-nxsopen]").forEach(b => b.addEventListener("click", () => openNextSched(L)));
   el.querySelectorAll("[data-lalopen]").forEach(b => b.addEventListener("click", () => openLookAlikes(L)));
   el.querySelectorAll("[data-tdlopen]").forEach(b => b.addEventListener("click", () => openTdLuck(L)));
