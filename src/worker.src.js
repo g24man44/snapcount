@@ -694,6 +694,26 @@ async function weekStats(season, week) {
   return json({ season: Number(season), week: Number(week), players: out }, 200, 1800);
 }
 
+// One week of per-look efficiency and opportunity for every RB/WR/TE (Skill and role): { season, week, players: { sleeperId: row },
+//   teams: { KC: row } } where row = [offSnaps, teamOffSnaps, targets, catches, recYd, recFirstDowns, yardsAfterCatch, redZoneTargets,
+//   drops, carries, rushYd, rushFirstDowns, rushYdAfterContact, brokenTackles, redZoneCarries, recTd, rushTd]. Team rows come from
+//   Sleeper's TEAM_XX totals (no snaps), so a player's share of his team's targets and carries is exact for the weeks he played.
+async function effStats(season, week) {
+  const r = await fetch("https://api.sleeper.app/v1/stats/nfl/regular/" + season + "/" + week, { headers: UA });
+  if (!r.ok) return json({ error: "Stats unavailable for week " + week + " (" + r.status + ")" }, 502, 0);
+  const all = await r.json(), players = {}, teams = {};
+  const n = v => Math.round((Number(v) || 0) * 10) / 10;
+  const row = s => [n(s.off_snp), n(s.tm_off_snp), n(s.rec_tgt), n(s.rec), n(s.rec_yd), n(s.rec_fd), n(s.rec_yar), n(s.rec_rz_tgt), n(s.rec_drop),
+    n(s.rush_att), n(s.rush_yd), n(s.rush_fd), n(s.rush_yac), n(s.rush_btkl), n(s.rush_rz_att), n(s.rec_td), n(s.rush_td)];
+  for (const id in all) {
+    const s = all[id] || {};
+    if (id.startsWith("TEAM_")) { if (s.rec_tgt || s.rush_att) teams[id.slice(5)] = row(s); continue; }
+    if (!/^\d+$/.test(id) || !(s.rec_tgt || s.rush_att)) continue;
+    players[id] = row(s);
+  }
+  return json({ season: Number(season), week: Number(week), players, teams }, 200, 1800);
+}
+
 // One week's raw scoring stats for every offensive player, so the app can score them under any league's rules (bonuses
 // and long touchdowns included): { keys: [statName, ...], players: { sleeperId: [keyIndex, value, keyIndex, value, ...] } }.
 const RSTAT_SKIP = /_lng$|_ypa$|_ypc$|_ypr$|_ypt$|_rtg$|_pct$|_air_yd$|_yar$|^bonus_(def|sack|tkl)|^rec_drop$|^rush_btkl$|^rush_yac$|^rush_tkl_loss/;
@@ -1105,6 +1125,11 @@ export default {
         const season = url.searchParams.get("season") || "", week = Number(url.searchParams.get("week") || 0), fresh = url.searchParams.get("fresh") === "1";
         if (!/^\d{4}$/.test(season) || !(week >= 1 && week <= 18)) return json({ error: "Bad season or week" }, 400, 0);
         return cached(ctx, "wstats2/" + season + "/" + week + "/" + (fresh ? 1 : 0), fresh ? 600 : 43200, () => weekStats(season, week));
+      }
+      if (p === "/api/estats") {
+        const season = url.searchParams.get("season") || "", week = Number(url.searchParams.get("week") || 0), fresh = url.searchParams.get("fresh") === "1";
+        if (!/^\d{4}$/.test(season) || !(week >= 1 && week <= 18)) return json({ error: "Bad season or week" }, 400, 0);
+        return cached(ctx, "estats1/" + season + "/" + week + "/" + (fresh ? 1 : 0), fresh ? 600 : 43200, () => effStats(season, week));
       }
       if (p === "/api/rstats") {
         const season = url.searchParams.get("season") || "", week = Number(url.searchParams.get("week") || 0), fresh = url.searchParams.get("fresh") === "1";

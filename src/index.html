@@ -367,6 +367,10 @@ form.add{display:flex;flex-direction:column;gap:10px}
 .pvptick,.pvpnote{fill:var(--muted);font-size:9px}.pvpnote{font-style:italic}.pvplab{fill:var(--ink);font-size:10px;font-weight:700}
 .pvpo{fill:var(--muted);opacity:.45}.pvpm{fill:var(--accent);stroke:var(--surface);stroke-width:2}
 .pvpkm{background:var(--accent)}.pvpko{background:var(--muted);opacity:.6}.pvpkf{background:none;border-top:2px dashed var(--muted);border-radius:0!important;height:0!important}
+.skrmeters{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:center;margin-top:6px}
+.skrlab{font-weight:700;color:var(--ink)}.skrnum{font-variant-numeric:tabular-nums;color:var(--muted)}
+.skrbar{position:relative;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.skrbar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}.skrbar .skrsk{background:var(--accent)}.skrbar .skrro{background:color-mix(in srgb,var(--muted) 70%,var(--surface))}
 .wklddn{background:color-mix(in srgb,var(--muted) 45%,var(--surface))}
 .wkldna{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .wkldbars .wkldna{height:3px;box-shadow:none;background:var(--line)}
@@ -2464,6 +2468,7 @@ function renderLeague(v, L){
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="dfxBtn"><i class=ic-shield aria-hidden=true></i>Defenses faced: who had it easy</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="nxsBtn"><i class=ic-calendar aria-hidden=true></i>Next season’s schedule: who gets the easy defenses</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="lalBtn"><i class=ic-twins aria-hidden=true></i>Look-alikes: what players like yours did the next season</button>');
+    if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="skrBtn"><i class=ic-star aria-hidden=true></i>Skill and role: who earns more work</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="sreBtn"><i class=ic-scale aria-hidden=true></i>Scoring rules: who your league’s settings help</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="pvpBtn"><i class=ic-scale aria-hidden=true></i>Price vs production: who the market has wrong</button>');
     if (d.teams.some(t => t.mine)) tiles.push('<button type="button" class="btn ghost" id="hncBtn"><i class=ic-flame aria-hidden=true></i>Hot and cold: who’s trending</button>');
@@ -2490,7 +2495,7 @@ function renderLeague(v, L){
     if (kcApplies(L)) tiles.push('<button type="button" class="btn ghost" id="kcBtn"><i class=ic-lock aria-hidden=true></i>Keeper crunch: who every team must cut</button>');
     if (["flea", "sleeper"].includes(m.platform)) tiles.push('<button type="button" class="btn ghost" id="dcBtn"><i class=ic-pencil aria-hidden=true></i>Draft grades and write-up</button>');
     // Grouped by what you're trying to do, as compact rows instead of a wall of identical tiles.
-    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "splBtn", "wwoBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "pvpBtn", "sreBtn", "tdlBtn", "wkldBtn", "dfxBtn", "nxsBtn", "lalBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
+    const GROUPS = [["This week", ["mrBtn", "pwBtn", "gbgBtn", "fcBtn", "sxhBtn", "splBtn", "wwoBtn", "pkBtn", "cutBtn", "hcBtn", "nmuBtn", "hncBtn", "wfBtn", "gtdBtn", "blkBtn", "kdBtn", "rwBtn2"]], ["Trades", ["pmBtn", "vmBtn", "pvpBtn", "sreBtn", "tdlBtn", "wkldBtn", "dfxBtn", "nxsBtn", "lalBtn", "skrBtn", "trsBtn", "hbtBtn", "rwBtn", "lsBtn", "scoutBtn", "mktBtn"]], ["Season", ["picBtn", "ppBtn", "pmxBtn", "frmBtn", "swapBtn", "histBtn", "rcBtn", "plsBtn", "cgBtn", "itlBtn", "warBtn", "ptsBtn", "wvBtn", "winBtn", "wrapBtn"]], ["Draft", ["doBtn", "rdfBtn", "pbBtn", "phrBtn", "kcBtn", "dcBtn"]]];
     const idOf = t => (t.match(/id="(\w+)"/) || [])[1], used = new Set();
     // Four everyday tools up top; everything else waits behind "More tools", grouped by what you're doing.
     const TOP = ["mrBtn", "pwBtn", "mktBtn", "showBtn"];
@@ -2568,6 +2573,7 @@ function renderLeague(v, L){
   const wfb = v.querySelector("#wfBtn"); if (wfb) wfb.addEventListener("click", () => openWeeklyFinishes(L));
   const tdb = v.querySelector("#tdlBtn"); if (tdb) tdb.addEventListener("click", () => openTdLuck(L));
   const wkb = v.querySelector("#wkldBtn"); if (wkb) wkb.addEventListener("click", () => openWorkload(L));
+  const skb = v.querySelector("#skrBtn"); if (skb) skb.addEventListener("click", () => openSkillRole(L));
   const pvb = v.querySelector("#pvpBtn"); if (pvb) pvb.addEventListener("click", () => openPriceProd(L));
   const srb = v.querySelector("#sreBtn"); if (srb) srb.addEventListener("click", () => openScoringRules(L));
   const dfb = v.querySelector("#dfxBtn"); if (dfb) dfb.addEventListener("click", () => openDefFaced(L));
@@ -11012,11 +11018,13 @@ async function openWorkload(L){
     h += '<p class="small muted" style="margin:10px 4px 0">Worked out fresh from every game this season' + (Number(L.detail.tep) ? ", TE catch bonus included" : "") + ". What work is worth in your league right now: QBs " + wt("QB") + "; RBs " + wt("RB") + "; WRs " + wt("WR") + "; TEs " + wt("TE") +
       ". Rates are scaled so expected points add up to the points really scored at each position. Players need four games. “By work” and “by points” rank every NFL player at his position per game. Due for more = 20% and 2.5 points a game below his work with near-starter work; big plays = 20% and 2.5 above; a role change = his last four games 20% and 2.5 points off his season. Kickers and defenses are left out.</p>";
     h += '<button type="button" class="btn ghost" data-wkldtdl="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Touchdown luck: who’s due for more scores</button>' +
-      '<button type="button" class="btn ghost" data-wklddfx="1" style="width:100%;margin-top:8px"><i class=ic-shield aria-hidden=true></i> Defenses faced: who had it easy</button>';
+      '<button type="button" class="btn ghost" data-wklddfx="1" style="width:100%;margin-top:8px"><i class=ic-shield aria-hidden=true></i> Defenses faced: who had it easy</button>' +
+      '<button type="button" class="btn ghost" data-wkldskr="1" style="width:100%;margin-top:8px"><i class=ic-star aria-hidden=true></i> Skill and role: who earns more work</button>';
     body.innerHTML = h;
     wireRows(body);
     body.querySelectorAll("[data-wkldtdl]").forEach(b => b.addEventListener("click", () => openTdLuck(L)));
     body.querySelectorAll("[data-wklddfx]").forEach(b => b.addEventListener("click", () => openDefFaced(L)));
+    body.querySelectorAll("[data-wkldskr]").forEach(b => b.addEventListener("click", () => openSkillRole(L)));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t add up the workloads: ' + esc(e.message) + "</div>"; }
 }
 
@@ -12010,6 +12018,245 @@ async function openSplits(L){
     body.querySelectorAll("[data-splfc]").forEach(b => b.addEventListener("click", () => openFloorCeiling(L)));
     body.querySelectorAll("[data-spldf]").forEach(b => b.addEventListener("click", () => openDefFaced(L)));
   } catch(e){ body.innerHTML = '<div class="err">Couldn’t sort the splits: ' + esc(e.message) + "</div>"; }
+}
+
+/* ===================== Skill and role: who earns more work, whose work is hiding a weak player ===================== */
+// Every RB/WR/TE game this season (/api/wstats for who played and in league scoring, /api/estats for the per-look detail).
+// A player counts for his current NFL team in the weeks his team-snap number matches the team's mark (same trick as With
+// and without), and his team's totals those weeks come from Sleeper's TEAM_XX rows, so his share of the offense covers
+// only the games he played. Role = share of his team's targets (RBs: carries and targets). Skill = what he does with each
+// look against every other player at his position: receivers and tight ends by yards and first downs a target; backs by
+// yards after contact a carry, broken tackles a touch and first downs a carry or target. Each rate is pulled toward the
+// position's average by SKR_K looks, so a few big plays can't make a star. Both are ranked among players with enough
+// looks (SKR_MIN) as percentiles. Skill a look holds up from season to season better than touchdowns do, and coaches
+// tend to give more work to players who earn it, so high skill on a small role is a buy, a big role with little skill a sell.
+const SKR_POS = ["RB", "WR", "TE"], SKR_MIN = {RB: 50, WR: 30, TE: 25}, SKR_K = {RB: 60, WR: 40, TE: 40};
+const estatsP = {};
+function effWeek(season, w, fresh){
+  const k = season + "/" + w;
+  if (!estatsP[k]) estatsP[k] = api("/api/estats?season=" + season + "&week=" + w + "&v=1" + (fresh ? "&fresh=1" : "")).catch(() => { delete estatsP[k]; return null; });
+  return estatsP[k];
+}
+function skrPct(arr, v){ if (!arr.length) return 50; let lo = 0, eq = 0; arr.forEach(x => { if (x < v) lo++; else if (x === v) eq++; }); return Math.round((lo + eq / 2) / arr.length * 100); }
+async function skrPlan(L){
+  const d = L.detail, me = d.teams.find(t => t.mine), st = await getState();
+  const season = L.meta.season || st.league_season || st.season;
+  const last = Math.min(18, (st.season_type === "post" ? 19 : st.week || 1) - 1);
+  if (st.season_type === "pre" || last < 4) return {last, few: true};
+  const ws = []; for (let w = 1; w <= last; w++) ws.push(w);
+  const [eff, box] = await Promise.all([Promise.all(ws.map(w => effWeek(season, w, w >= last - 1))), Promise.all(ws.map(w => weekStats(season, w, w >= last - 1))), getPlayers()]);
+  await Promise.all(d.teams.map(t => rosterFor(L, t).catch(() => null)));
+  ensureSidIndex();
+  const got = [];
+  ws.forEach((w, i) => { const B = box[i], E = eff[i]; if (B && B.players && Object.keys(B.players).length && E && E.players && E.teams && Object.keys(E.teams).length) got.push({w, P: B.players, E: E.players, T: E.teams}); });
+  if (got.length < 4) return {last, few: true};
+  if (!got.some(x => Object.values(x.P).some(r => r && r[20]))) throw new Error("This season’s box scores are still updating. Try again in a few minutes");
+  // Each NFL team's snap mark for every week, from its current players (the most common team-snap number).
+  const byTeam = {};
+  for (const id in players) { const q = players[id]; if (!q || !["QB", "RB", "WR", "TE"].includes(q[1]) || !q[2]) continue; (byTeam[q[2]] = byTeam[q[2]] || []).push(id); }
+  const mark = {};
+  for (const T in byTeam) {
+    mark[T] = {};
+    got.forEach(({w, P}) => {
+      const c = {}; byTeam[T].forEach(id => { const r = P[id]; if (r && r[20]) c[r[20]] = (c[r[20]] || 0) + 1; });
+      let best = null, n = 0; for (const k in c) if (c[k] > n) { n = c[k]; best = +k; }
+      if (best != null && n >= 3) mark[T][w] = best;
+    });
+  }
+  // Every RB/WR/TE's games for his current team: his looks and his team's looks those weeks.
+  const Z = new Array(17).fill(0), R = {};
+  for (const T in byTeam) byTeam[T].forEach(id => {
+    const q = players[id]; if (!SKR_POS.includes(q[1])) return;
+    const s = new Array(17).fill(0), tm = new Array(17).fill(0), gl = []; let pts = 0, snaps = [];
+    got.forEach(({w, P, E, T: TT}) => {
+      const r = P[id]; if (mark[T][w] == null || !r || !r[3] || !r[20] || Math.abs(r[20] - mark[T][w]) > 1 || !TT[T]) return;
+      const e = E[id] || Z, t = TT[T];
+      for (let k = 0; k < 17; k++) { s[k] += e[k] || 0; tm[k] += t[k] || 0; }
+      pts += wwoPts(L, q, r); if (r[4] != null) snaps.push(r[4]);
+      gl.push({w, tg: e[2] || 0, at: e[9] || 0, Ttg: t[2] || 0, Tat: t[9] || 0});
+    });
+    if (gl.length < 4) return;
+    const pos = q[1], rb = pos === "RB";
+    const looks = rb ? s[9] + s[2] : s[2];
+    const role = rb ? (s[9] + s[2]) / Math.max(1, tm[9] + tm[2]) : s[2] / Math.max(1, tm[2]);
+    const rz = rb ? (s[14] + s[7]) / Math.max(1, tm[14] + tm[7]) : s[7] / Math.max(1, tm[7]);
+    const rec = gl.slice(-4), rrole = rb ? rec.reduce((a, g) => a + g.at + g.tg, 0) / Math.max(1, rec.reduce((a, g) => a + g.Tat + g.Ttg, 0)) : rec.reduce((a, g) => a + g.tg, 0) / Math.max(1, rec.reduce((a, g) => a + g.Ttg, 0));
+    // Raw sums for the rates: [numerator, looks] per skill measure.
+    const parts = rb ? [[s[12], s[9]], [s[13], s[9] + s[3]], [s[11] + s[5], s[9] + s[2]]] : [[s[4], s[2]], [s[5], s[2]]];
+    R[id] = {id, q, pos, T, g: gl.length, lastW: gl[gl.length - 1].w, s, tm, looks, role, rz, rrole, rg: rec.length, parts, ppg: pts / gl.length, snap: snaps.length ? Math.round(snaps.reduce((a, b) => a + b, 0) / snaps.length) : null};
+  });
+  const lastW = got[got.length - 1].w;
+  // League-wide rates per position (volume-weighted), each player's rates pulled toward them, then a combined skill score.
+  const base = {};
+  SKR_POS.forEach(pos => {
+    const list = Object.values(R).filter(o => o.pos === pos), nP = list.length ? list[0].parts.length : (pos === "RB" ? 3 : 2);
+    const mu = []; for (let k = 0; k < nP; k++) { const num = list.reduce((a, o) => a + o.parts[k][0], 0), den = list.reduce((a, o) => a + o.parts[k][1], 0); mu.push(den ? num / den : 0); }
+    const qual = list.filter(o => o.looks >= SKR_MIN[pos]);
+    qual.concat(list.filter(o => o.looks < SKR_MIN[pos])).forEach(o => { o.rate = o.parts.map((p, k) => (p[0] + SKR_K[pos] * mu[k]) / (p[1] + SKR_K[pos])); o.raw = o.parts.map(p => p[1] ? p[0] / p[1] : 0); o.qual = o.looks >= SKR_MIN[pos]; });
+    const sd = mu.map((m, k) => { const v = qual.map(o => o.rate[k]); const a = v.reduce((x, y) => x + y, 0) / Math.max(1, v.length); return Math.sqrt(v.reduce((x, y) => x + (y - a) * (y - a), 0) / Math.max(1, v.length - 1)) || 1; });
+    list.forEach(o => { o.z = o.rate.reduce((a, r, k) => a + (r - mu[k]) / sd[k], 0) / o.rate.length; });
+    const zs = qual.map(o => o.z), rs = qual.map(o => o.role);
+    list.forEach(o => { o.ep = skrPct(zs, o.z); o.rp = skrPct(rs, o.role); });
+    qual.slice().sort((a, b) => b.role - a.role).forEach((o, i) => o.rrk = i + 1);
+    qual.slice().sort((a, b) => b.z - a.z).forEach((o, i) => o.erk = i + 1);
+    base[pos] = {mu, n: qual.length, role: qual.length ? qual.reduce((a, o) => a + o.role, 0) / qual.length : 0};
+  });
+  const tagOf = o => {
+    const out = [];
+    if (!o.qual) return [["Not enough looks yet", ""]];
+    if (o.ep >= 70 && o.rp <= 45) out.push(["Skill waiting for a bigger role", "ok"]);
+    else if (o.ep >= 70 && o.rp >= 70) out.push(["Does it all", "ok"]);
+    else if (o.rp >= 60 && o.ep <= 25) out.push(["Volume over skill", "warn"]);
+    else out.push(["Fits his role", ""]);
+    if (o.lastW >= lastW - 1 && o.rg >= 3 && o.rrole >= o.role * 1.25 && o.rrole - o.role >= 0.04) out.push(["Role growing", "ok"]);
+    else if (o.lastW >= lastW - 1 && o.rg >= 3 && o.rrole <= o.role * 0.75 && o.role - o.rrole >= 0.04) out.push(["Role shrinking", "warn"]);
+    return out;
+  };
+  for (const id in R) R[id].v = tagOf(R[id]);
+  const VV = await leagueVals(L).catch(() => null);
+  const ageOf = p => { try { const r = VV && VV.row(p); return r && r[6] ? r[6] : null; } catch(e){ return null; } };
+  const valOf = p => { try { return VV ? VV.val(p) : 0; } catch(e){ return 0; } };
+  const out = p => /^(ir|injured reserve|pup|sus|suspended|out|o)$/i.test(String(p.inj || "")) || p.slot === "ir";
+  const rowOf = (p, t) => { if (!p.name || !SKR_POS.includes(p.pos)) return null; const sid = sleeperKey(L, p); if (!sid || !R[sid] || R[sid].pos !== p.pos) return null; return {p, t, sid, o: R[sid], age: ageOf(p), val: valOf(p)}; };
+  const hasSlots = d.teams.some(t => (t.roster || []).some(p => p.slot === "start"));
+  const has = (r, k) => r.o.v.some(v => v[0] === k);
+  const teams = d.teams.map(t => {
+    const rows = (t.roster || []).map(p => rowOf(p, t)).filter(Boolean);
+    const core = rows.filter(r => r.o.qual).sort((a, b) => b.o.looks - a.o.looks).slice(0, 6);
+    return {t, rows, core, ep: core.length ? core.reduce((a, r) => a + r.o.ep, 0) / core.length : 0, rp: core.length ? core.reduce((a, r) => a + r.o.rp, 0) / core.length : 0};
+  }).sort((a, b) => b.ep - a.ep);
+  teams.forEach((x, i) => { x.rk = i + 1; });
+  const mineT = teams.find(x => x.t === me);
+  const mine = mineT ? mineT.rows.slice().sort((a, b) => (hasSlots ? (b.p.slot === "start") - (a.p.slot === "start") : 0) || (b.o.qual - a.o.qual) || b.o.looks - a.o.looks) : [];
+  const all = []; teams.forEach(x => x.rows.forEach(r => all.push(r)));
+  const fresh = r => r.o.lastW >= lastW - 2;
+  const youth = r => r.age == null ? 0 : r.age <= 24 ? 15 : r.age <= 26 ? 8 : r.age >= 29 ? -10 : 0;
+  const buy = all.filter(r => r.t !== me && has(r, "Skill waiting for a bigger role") && !out(r.p)).sort((a, b) => (b.o.ep - b.o.rp / 2 + youth(b)) - (a.o.ep - a.o.rp / 2 + youth(a))).slice(0, 8);
+  const sell = mine.filter(r => has(r, "Volume over skill")).sort((a, b) => a.o.ep - b.o.ep);
+  const alpha = all.filter(r => has(r, "Does it all")).sort((a, b) => (b.o.ep + b.o.rp) - (a.o.ep + a.o.rp)).slice(0, 6);
+  const grow = all.filter(r => has(r, "Role growing") && r.o.ep >= 50 && !out(r.p)).sort((a, b) => (b.o.rrole - b.o.role) - (a.o.rrole - a.o.role)).slice(0, 6);
+  const taken = rosteredSet(L), fa = [];
+  for (const id in R) {
+    const o = R[id], q = o.q; if (!o.qual || o.ep < 70 || o.lastW < lastW - 2) continue;
+    if (L.meta.platform === "sleeper" ? taken.has("id:" + id) : taken.has(norm(q[0]) + "|" + q[1])) continue;
+    const p = {id, name: q[0], pos: q[1], team: q[2], inj: q[3], injPart: q[4]};
+    fa.push({p, sid: id, o, age: null});
+  }
+  fa.sort((a, b) => (b.o.ep + b.o.rp / 2) - (a.o.ep + a.o.rp / 2));
+  // Biggest roles in the NFL at each position, with the skill behind them.
+  const own = {}; all.forEach(r => { own[r.sid] = r; });
+  const lead = {}; SKR_POS.forEach(pos => { lead[pos] = Object.values(R).filter(o => o.pos === pos && o.qual && o.lastW >= lastW - 2).sort((a, b) => b.role - a.role).slice(0, 8); });
+  return {last: lastW, got, season, base, hasSlots, me, teams, mineT, mine, buy, sell, alpha, grow, fa: fa.slice(0, 8), lead, own, all};
+}
+// Scatter: role across (percentile), skill up (percentile), rostered players who have enough looks. Yours in the accent color.
+function skrChart(P){
+  const pts = P.all.filter(r => r.o.qual); if (pts.length < 8) return "";
+  const W = 320, H = 240, padL = 30, padB = 26, padT = 10, padR = 10;
+  const X = v => padL + v / 100 * (W - padL - padR), Y = v => H - padB - v / 100 * (H - padB - padT);
+  const tip = r => esc(r.p.name) + " (" + (r.t === P.me ? "yours" : esc(r.t.name)) + "): role " + r.o.rp + ", skill " + r.o.ep;
+  const mine = pts.filter(r => r.t === P.me), others = pts.filter(r => r.t !== P.me);
+  const lab = mine.slice().sort((a, b) => Math.abs(b.o.ep - b.o.rp) - Math.abs(a.o.ep - a.o.rp)).slice(0, 3);
+  let g = '<line class="pvpaxis" x1="' + padL + '" y1="' + (H - padB) + '" x2="' + (W - padR) + '" y2="' + (H - padB) + '"/><line class="pvpaxis" x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (H - padB) + '"/>';
+  g += '<line class="pvpgrid" x1="' + X(50) + '" x2="' + X(50) + '" y1="' + padT + '" y2="' + (H - padB) + '"/><line class="pvpgrid" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + Y(50) + '" y2="' + Y(50) + '"/>';
+  [0, 50, 100].forEach(v => { g += '<text class="pvptick" x="' + (padL - 4) + '" y="' + (Y(v) + 3).toFixed(1) + '" text-anchor="end">' + v + '</text><text class="pvptick" x="' + X(v).toFixed(1) + '" y="' + (H - padB + 12) + '" text-anchor="middle">' + v + "</text>"; });
+  g += '<text class="pvpnote" x="' + (padL + 6) + '" y="' + (padT + 10) + '">Skill waiting for a role</text><text class="pvpnote" x="' + (W - padR - 4) + '" y="' + (padT + 10) + '" text-anchor="end">Does it all</text>' +
+    '<text class="pvpnote" x="' + (W - padR - 4) + '" y="' + (H - padB - 6) + '" text-anchor="end">Volume over skill</text>';
+  others.forEach(r => { g += '<circle class="pvpo" cx="' + X(r.o.rp).toFixed(1) + '" cy="' + Y(r.o.ep).toFixed(1) + '" r="3"><title>' + tip(r) + "</title></circle>"; });
+  mine.forEach(r => { g += '<circle class="pvpm" cx="' + X(r.o.rp).toFixed(1) + '" cy="' + Y(r.o.ep).toFixed(1) + '" r="5"><title>' + tip(r) + "</title></circle>"; });
+  lab.forEach(r => { const cx = X(r.o.rp), right = cx < W * 0.62; g += '<text class="pvplab" x="' + (cx + (right ? 8 : -8)).toFixed(1) + '" y="' + (Y(r.o.ep) + 4).toFixed(1) + '" text-anchor="' + (right ? "start" : "end") + '">' + esc(r.p.name.split(" ").slice(-1)[0]) + "</text>"; });
+  g += '<text class="pvptick" x="' + ((padL + W - padR) / 2) + '" y="' + (H - 2) + '" text-anchor="middle">Share of his team’s work →</text>';
+  return '<div class="card pvpcard"><svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Every rostered back, receiver and tight end: share of his team’s work against what he does with each look. ' + mine.length + ' of your players are highlighted.">' + g + "</svg>" +
+    '<p class="small wfkey" style="margin:6px 2px 0"><span><i class="pvpkm"></i>Your players</span><span><i class="pvpko"></i>Rest of the league</span></p>' +
+    '<p class="small muted" style="margin:6px 2px 0">Both scales rank him against every NFL player at his position (100 = best). Up = more done with each look. Tap and hold a dot to see who it is.</p></div>';
+}
+async function openSkillRole(L){
+  const body = openSheetShell("Skill and role");
+  body.innerHTML = '<p class="spin">Going through every target and carry this season…</p>';
+  try {
+    const P = await skrPlan(L);
+    if (P.few) { body.innerHTML = '<div class="card"><p style="margin:0">Skill and role needs at least four weeks of games. Check back after week 4.</p></div>'; return; }
+    const r1 = x => (Math.round(x * 10) / 10).toFixed(1), pc = x => Math.round(x * 100) + "%";
+    const ordinal = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ({1: "st", 2: "nd", 3: "rd"})[n % 10] || "th");
+    const tag = (txt, t) => '<span class="chip' + (t ? " " + t : "") + '" style="padding:4px 8px;white-space:normal">' + txt + "</span>";
+    const row = (p, right, sub) => miniRow(p, right, sub).replace("<small>", '<small style="white-space:normal">');
+    const right = o => '<span class="avg">' + pc(o.role) + "<small>" + (o.pos === "RB" ? "of work" : "of targets") + "</small></span>";
+    const top = v => v >= 50 ? "top " + Math.max(1, 100 - v) + "%" : "bottom " + Math.max(1, v) + "%";
+    const skillTxt = o => o.pos === "RB" ? r1(o.raw[0]) + " yards after contact a carry, a broken tackle every " + (o.raw[1] > 0 ? r1(1 / o.raw[1]) : "–") + " touches, a first down on " + pc(o.raw[2]) + " of carries and targets"
+      : r1(o.raw[0]) + " yards a target, a first down on " + pc(o.raw[1]) + " of targets";
+    const roleTxt = o => o.pos === "RB" ? pc(o.role) + " of his team’s carries and targets (" + r1(o.s[9] / o.g) + " carries, " + r1(o.s[2] / o.g) + " targets a game)" : pc(o.role) + " of his team’s targets (" + r1(o.s[2] / o.g) + " a game)";
+    const meter = (lab, v, cls) => '<span class="skrlab">' + lab + '</span><span class="skrbar"><i class="' + cls + '" style="width:' + Math.max(2, v) + '%"></i></span><span class="skrnum">' + (v >= 50 ? "Top " + Math.max(1, 100 - v) + "%" : "Bottom " + Math.max(1, v) + "%") + "</span>";
+    const line = (r, extra) => {
+      const o = r.o;
+      return posTag(r.p) + (o.qual ? "" : "Only " + Math.round(o.looks) + (o.pos === "RB" ? " carries and targets" : " targets") + " so far · ") + roleTxt(o) + " · " + skillTxt(o) +
+        " · red zone " + pc(o.rz) + (o.snap != null ? " · " + o.snap + "% of snaps" : "") + " · " + r1(o.ppg) + " points a game" + (r.age ? " · age " + Math.floor(r.age) : "") +
+        (o.rg >= 3 && Math.abs(o.rrole - o.role) >= 0.03 ? " · last " + o.rg + " games: " + pc(o.rrole) : "") + (o.lastW < P.last - 1 ? " · last played week " + o.lastW : "") +
+        (o.qual ? '<span class="skrmeters">' + meter("Skill", o.ep, "skrsk") + meter("Role", o.rp, "skrro") + "</span>" : "") +
+        '<span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + o.v.map(v => tag(esc(v[0]), v[1])).join("") + "</span>" + (extra || "");
+    };
+    const owner = r => '<span style="display:block;margin-top:4px">' + (r.t === P.me ? "<b>Yours</b>" : "On " + esc(r.t.name)) + "</span>";
+    let h = '<p class="muted" style="margin:-6px 2px 12px">Two things decide a player’s points: how much of his team’s work he gets (his role) and what he does with each look (his skill). Skill per look holds up from year to year better than touchdowns do, and coaches tend to hand more work to players who earn it. High skill on a small role is a player to buy before the role grows; a big role with little skill is a job that can be lost.</p>';
+    const M = P.mineT, n = P.teams.length;
+    h += '<div class="card heroCard">';
+    if (!M || !M.rows.some(r => r.o.qual)) h += '<p style="margin:0"><b>Your backs and receivers don’t have enough looks yet.</b></p>';
+    else {
+      const q = M.rows.filter(r => r.o.qual), cnt = k => q.filter(r => r.o.v[0][0] === k).length;
+      h += '<p style="margin:0"><b>' + (n > 1 ? ordinal(M.rk) + " of " + n + " in your league for what your backs and receivers do with each look" : "What your backs and receivers do with each look") + ": " + (M.ep >= 60 ? "better than most" : M.ep >= 40 ? "about average" : "below average") + " at their positions.</b></p>";
+      const bits = [], best = q.slice().sort((a, b) => b.o.ep - a.o.ep)[0], waiting = q.filter(r => r.o.v[0][0] === "Skill waiting for a bigger role").sort((a, b) => b.o.ep - a.o.ep)[0];
+      if (best) bits.push(esc(best.p.name) + " is your most skilled (" + top(best.o.ep) + " of " + best.o.pos + "s per look).");
+      if (waiting) bits.push(esc(waiting.p.name) + " is earning more work than he gets: hold him through the off-season.");
+      if (P.sell[0]) bits.push(esc(P.sell[0].p.name) + " gets a big share but does little with it (" + top(P.sell[0].o.ep) + "): his role is the first one a team upgrades.");
+      if (P.buy[0]) bits.push("Best buy: " + esc(P.buy[0].p.name) + " on " + esc(P.buy[0].t.name) + ".");
+      h += '<p class="small" style="margin:6px 0 0">' + bits.join(" ") + "</p>";
+      h += '<div class="chips" style="margin-top:8px">' + [["Does it all", "ok"], ["Skill waiting for a bigger role", "ok"], ["Fits his role", ""], ["Volume over skill", "warn"]].map(([k, t]) => tag(cnt(k) + " " + k.toLowerCase(), t)).join("") + "</div>";
+      h += '<p class="small muted" style="margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)">' + P.season + " season through week " + P.last + ". Skill ranks every NFL player at his position with " + SKR_MIN.WR + "+ targets (TEs " + SKR_MIN.TE + "+, RBs " + SKR_MIN.RB + "+ carries and targets).</p>";
+    }
+    h += "</div>";
+    h += skrChart(P);
+    if (P.mine.length) {
+      const stt = P.hasSlots ? P.mine.filter(r => r.p.slot === "start") : P.mine.filter(r => r.o.qual), bn = P.hasSlots ? P.mine.filter(r => r.p.slot !== "start") : P.mine.filter(r => !r.o.qual);
+      h += "<h3>" + (P.hasSlots ? "Your starters" : "Your team") + '</h3><ul class="plist">' + stt.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>";
+      if (bn.length) h += '<details style="margin-top:8px"><summary class="small" style="cursor:pointer;padding:6px 2px">Show your ' + (P.hasSlots ? "bench" : "other players") + " (" + bn.length + ")</summary>" + '<ul class="plist">' + bn.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul></details>";
+    }
+    h += "<h3>Skill waiting for a bigger role: buy</h3>" + (P.buy.length ? '<p class="small" style="margin:-2px 2px 8px">On other teams: in the top 30% at their position for what they do with each look, but getting less work than most. Younger players first. Their owners see small point totals and may sell cheap.</p><ul class="plist">' +
+      P.buy.map(r => row(r.p, right(r.o), line(r, owner(r)))).join("") + "</ul>" +
+      (P.me ? '<div class="tlist" style="margin-top:8px">' + P.buy.slice(0, 3).map(r => '<button type="button" class="btn ghost" data-skrbuy="' + esc(String(r.t.id)) + "|" + esc(String(r.p.id)) + '"><i class=ic-swap aria-hidden=true></i>Trade for ' + esc(r.p.name) + "</button>").join("") + "</div>" : "")
+      : '<div class="card"><p class="small" style="margin:0">No player on another team pairs top skill with a small role right now.</p></div>');
+    if (P.sell.length) h += "<h3>Volume over skill: sell</h3>" + '<p class="small" style="margin:-2px 2px 8px">Yours: a big share of the work, but in the bottom quarter at their position for what they do with it. The points are real while the role lasts; a new coach, a draft pick or a free agent can take it.</p><ul class="plist">' +
+      P.sell.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>";
+    h += "<h3>Free agents with skill</h3>" + (P.fa.length ? '<p class="small" style="margin:-2px 2px 8px">Still free in your league, in the top 30% at their position for what they do with each look, and playing lately.</p><ul class="plist">' +
+      P.fa.map(r => row(r.p, right(r.o), line(r))).join("") + "</ul>" + '<div class="actions" style="margin-top:8px">' + extBtn(waiverUrl(L), "Add players in " + siteName(L)) + "</div>"
+      : '<div class="card"><p class="small" style="margin:0">No free agent with enough looks stands out for skill right now.</p></div>');
+    if (P.grow.length) h += "<h3>Roles growing</h3>" + '<p class="small" style="margin:-2px 2px 8px">Rostered players with at least average skill whose share over their last four games is well above their season.</p><ul class="plist">' +
+      P.grow.map(r => row(r.p, right(r.o), line(r, owner(r)))).join("") + "</ul>";
+    if (P.alpha.length) h += "<h3>Does it all</h3>" + '<p class="small" style="margin:-2px 2px 8px">Rostered players in the top 30% at their position for both role and skill: the safest bets for next season.</p><ul class="plist">' +
+      P.alpha.map(r => row(r.p, right(r.o), line(r, owner(r)))).join("") + "</ul>";
+    h += '<h3>Biggest roles in the NFL</h3><p class="small" style="margin:-2px 2px 8px">The largest shares of their team’s work at each position, playing lately, and the skill behind them.</p>';
+    SKR_POS.forEach(pos => {
+      if (!P.lead[pos].length) return;
+      h += '<p class="small" style="margin:10px 2px 4px"><b>' + pos + '</b></p><div class="card" style="padding:4px 0;overflow-x:auto"><table class="otable"><tbody>' + P.lead[pos].map((o, i) => {
+        const r = P.own[o.id], who = r ? (r.t === P.me ? "yours" : esc(r.t.name)) : "free agent";
+        return '<tr class="' + (r && r.t === P.me ? "me" : "") + '"><td><b>' + (i + 1) + "</b></td><td><b>" + esc(o.q[0]) + "</b><small>" + esc(o.T) + " · " + who + " · skill " + top(o.ep).replace("top", "top").replace("bottom", "bottom") + '</small></td><td class="obar"><span style="width:' + Math.round(o.role / Math.max(0.01, P.lead[pos][0].role) * 100) + '%"></span></td><td class="onum">' + pc(o.role) + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+    });
+    if (n > 1) {
+      h += '<h3>Every team in your league</h3><p class="small" style="margin:-2px 2px 8px">Each team’s six busiest backs, receivers and tight ends with enough looks: their average skill and role, as a percentile among every NFL player at their position.</p>' +
+        '<div class="card" style="padding:4px 0;overflow-x:auto"><table class="otable"><tbody>' + P.teams.map(x => '<tr class="' + (x.t === P.me ? "me" : "") + '"><td><b>' + x.rk + "</b></td><td><b>" + esc(x.t.name) + "</b><small>skill " + Math.round(x.ep) + " · role " + Math.round(x.rp) + " · " + x.core.length + " players</small></td>" +
+          '<td class="obar"><span style="width:' + Math.round(x.ep) + '%"></span></td><td class="onum">' + Math.round(x.ep) + "</td></tr>").join("") + "</tbody></table></div>";
+    }
+    const B = P.base, a = (pos, k, f) => B[pos] && B[pos].mu[k] != null ? f(B[pos].mu[k]) : "–";
+    h += '<p class="small muted" style="margin:10px 4px 0">Every game this season for the player’s current NFL team (traded players count from their first game with it); his team’s totals come only from the games he played, so injuries don’t shrink his share. Skill for receivers and tight ends = yards and first downs a target (NFL average: WRs ' + a("WR", 0, r1) + " yards, " + a("WR", 1, pc) + "; TEs " + a("TE", 0, r1) + ", " + a("TE", 1, pc) +
+      "); for backs = yards after contact a carry (" + a("RB", 0, r1) + "), broken tackles a touch and first downs a carry or target (" + a("RB", 2, pc) + "). Each rate is pulled toward the NFL average by " + SKR_K.WR + " targets (backs " + SKR_K.RB + " looks) so a few long plays can’t make a star. Top 30% skill with a role below the middle = skill waiting; top 30% for both = does it all; top 40% role with bottom 25% skill = volume over skill. A role change = last four games 25% and 4 points of share off his season. Doesn’t see routes run, quarterback play or who else is on the depth chart. Stats: Sleeper.</p>";
+    h += '<button type="button" class="btn ghost" data-skrwk="1" style="width:100%;margin-top:10px"><i class=ic-pulse aria-hidden=true></i> Workload: who’s earning his points</button>' +
+      '<button type="button" class="btn ghost" data-skrlal="1" style="width:100%;margin-top:8px"><i class=ic-twins aria-hidden=true></i> Look-alikes: what players like yours did the next season</button>';
+    body.innerHTML = h;
+    wireRows(body);
+    body.querySelectorAll("[data-skrwk]").forEach(b => b.addEventListener("click", () => openWorkload(L)));
+    body.querySelectorAll("[data-skrlal]").forEach(b => b.addEventListener("click", () => openLookAlikes(L)));
+    body.querySelectorAll("[data-skrbuy]").forEach(b => b.addEventListener("click", () => {
+      const [tid, pid] = b.dataset.skrbuy.split("|");
+      closeSheet(); const li = leagues.indexOf(L); if (tr.league !== li) { tr.ppr = null; tr.dyn = null; tr.keep = null; tr.hide = null; tr.target = null; } const tm = L.detail.teams.find(x => String(x.id) === tid), pl = tm && (tm.roster || []).find(x => String(x.id) === pid); tr.league = li; tr.mode = "grade"; tr.other = tm ? tm.id : tid; tr.give.clear(); tr.get = new Set([pl ? pl.id : pid]); tr.side = "get"; setTab("trade");
+    }));
+  } catch(e){ body.innerHTML = '<div class="err">Couldn’t sort out skill and role: ' + esc(e.message) + "</div>"; }
 }
 
 /* ===================== With and without: who steps up when a teammate sits ===================== */
@@ -14649,6 +14896,7 @@ async function edgeDynasty(L, el){
     '<button type="button" class="btn ghost" data-lalopen="1" style="width:100%;margin-top:10px"><i class=ic-twins aria-hidden=true></i> Look-alikes: what players like yours did the next season</button>' +
     '<button type="button" class="btn ghost" data-tdlopen="1" style="width:100%;margin-top:10px"><i class=ic-target aria-hidden=true></i> Touchdown luck: buy the unlucky, sell the lucky</button>' +
     '<button type="button" class="btn ghost" data-wkldopen="1" style="width:100%;margin-top:10px"><i class=ic-pulse aria-hidden=true></i> Workload: buy the work, sell the big plays</button>' +
+    '<button type="button" class="btn ghost" data-skropen="1" style="width:100%;margin-top:10px"><i class=ic-star aria-hidden=true></i> Skill and role: buy skill before the role grows</button>' +
     '<button type="button" class="btn ghost" data-rwopen="1" style="width:100%;margin-top:10px"><i class=ic-star aria-hidden=true></i> Rookie watch: this year’s class in your league</button>' +
     (L.meta.platform === "flea" ? '<button type="button" class="btn ghost" data-hbopen="1" style="width:100%;margin-top:10px"><i class=ic-compass aria-hidden=true></i> How teams were built: draft, trades or waivers</button>' : "") +
     (["flea", "sleeper"].includes(L.meta.platform) ? '<button type="button" class="btn ghost" data-pbopen="1" style="width:100%;margin-top:10px"><i class=ic-list aria-hidden=true></i> Pick bank: who owns every future pick</button>' : "");
@@ -14671,6 +14919,7 @@ async function edgeDynasty(L, el){
   el.querySelectorAll("[data-lalopen]").forEach(b => b.addEventListener("click", () => openLookAlikes(L)));
   el.querySelectorAll("[data-tdlopen]").forEach(b => b.addEventListener("click", () => openTdLuck(L)));
   el.querySelectorAll("[data-wkldopen]").forEach(b => b.addEventListener("click", () => openWorkload(L)));
+  el.querySelectorAll("[data-skropen]").forEach(b => b.addEventListener("click", () => openSkillRole(L)));
   el.querySelectorAll("[data-rwopen]").forEach(b => b.addEventListener("click", () => openRookieWatch(L)));
   el.querySelectorAll("[data-hbopen]").forEach(b => b.addEventListener("click", () => openHowBuilt(L)));
   el.querySelectorAll("[data-pbopen]").forEach(b => b.addEventListener("click", () => openPickBank(L)));
