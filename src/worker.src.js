@@ -714,6 +714,25 @@ async function effStats(season, week) {
   return json({ season: Number(season), week: Number(week), players, teams }, 200, 1800);
 }
 
+// One week of long plays for every back, receiver and tight end (Big plays): { season, week, players: { sleeperId: [targets,
+//   catches, catches of 20+ yards, catches of 40+, longest catch, longest touchdown catch, touchdown catches of 40+, carries,
+//   rushing yards, runs of 40+, longest run, longest touchdown run] } }. Sleeper counts catches by length (rec_20_29,
+//   rec_30_39, rec_40p) but runs only at 40+, and gives the longest play and longest touchdown of each kind per game, so the
+//   app can tell how much of a player's scoring came on plays of 40+ yards and whether his big catches usually bring that much.
+async function bigStats(season, week) {
+  const r = await fetch("https://api.sleeper.app/v1/stats/nfl/regular/" + season + "/" + week, { headers: UA });
+  if (!r.ok) return json({ error: "Stats unavailable for week " + week + " (" + r.status + ")" }, 502, 0);
+  const all = await r.json(), players = {};
+  const n = v => Math.round(Number(v) || 0);
+  for (const id in all) {
+    const s = all[id] || {};
+    if (!/^\d+$/.test(id) || !(s.rec_tgt || s.rush_att)) continue;
+    players[id] = [n(s.rec_tgt), n(s.rec), n(s.rec_20_29) + n(s.rec_30_39) + n(s.rec_40p), n(s.rec_40p), n(s.rec_lng), n(s.rec_td_lng), n(s.rec_td_40p),
+      n(s.rush_att), n(s.rush_yd), n(s.rush_40p), n(s.rush_lng), n(s.rush_td_lng)];
+  }
+  return json({ season: Number(season), week: Number(week), players }, 200, 1800);
+}
+
 // One week's raw scoring stats for every offensive player, so the app can score them under any league's rules (bonuses
 // and long touchdowns included): { keys: [statName, ...], players: { sleeperId: [keyIndex, value, keyIndex, value, ...] } }.
 const RSTAT_SKIP = /_lng$|_ypa$|_ypc$|_ypr$|_ypt$|_rtg$|_pct$|_air_yd$|_yar$|^bonus_(def|sack|tkl)|^rec_drop$|^rush_btkl$|^rush_yac$|^rush_tkl_loss/;
@@ -1130,6 +1149,11 @@ export default {
         const season = url.searchParams.get("season") || "", week = Number(url.searchParams.get("week") || 0), fresh = url.searchParams.get("fresh") === "1";
         if (!/^\d{4}$/.test(season) || !(week >= 1 && week <= 18)) return json({ error: "Bad season or week" }, 400, 0);
         return cached(ctx, "estats1/" + season + "/" + week + "/" + (fresh ? 1 : 0), fresh ? 600 : 43200, () => effStats(season, week));
+      }
+      if (p === "/api/bstats") {
+        const season = url.searchParams.get("season") || "", week = Number(url.searchParams.get("week") || 0), fresh = url.searchParams.get("fresh") === "1";
+        if (!/^\d{4}$/.test(season) || !(week >= 1 && week <= 18)) return json({ error: "Bad season or week" }, 400, 0);
+        return cached(ctx, "bstats1/" + season + "/" + week + "/" + (fresh ? 1 : 0), fresh ? 600 : 43200, () => bigStats(season, week));
       }
       if (p === "/api/rstats") {
         const season = url.searchParams.get("season") || "", week = Number(url.searchParams.get("week") || 0), fresh = url.searchParams.get("fresh") === "1";
